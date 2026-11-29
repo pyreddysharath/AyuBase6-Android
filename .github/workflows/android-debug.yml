@@ -140,7 +140,9 @@ jobs:
           REPO=pyreddysharath/AyuBase6.com
           NAME="0.1.${VERSION_CODE}"
           SIZE=$(stat -c %s out/AyuBase6.apk)
-          gh release create "app-v${VERSION_CODE}" out/AyuBase6.apk -R "$REPO" --latest \
+          # the same file again under a name and link of its own: the app's Download button uses this one, so a phone can never reuse an older AyuBase6.apk it saved before
+          cp out/AyuBase6.apk "out/AyuBase6-${NAME}.apk"
+          gh release create "app-v${VERSION_CODE}" out/AyuBase6.apk "out/AyuBase6-${NAME}.apk" -R "$REPO" --latest \
             --title "AyuBase6 for Android ${NAME}" \
             --notes "Android app ${NAME}. Download: https://github.com/${REPO}/releases/latest/download/AyuBase6.apk"
           # The version file the website and the app read (small; committed to the website's main branch).
@@ -149,7 +151,7 @@ jobs:
           {
             "versionCode": ${VERSION_CODE},
             "versionName": "${NAME}",
-            "url": "https://github.com/${REPO}/releases/latest/download/AyuBase6.apk",
+            "url": "https://github.com/${REPO}/releases/download/app-v${VERSION_CODE}/AyuBase6-${NAME}.apk",
             "sizeBytes": ${SIZE},
             "date": "$(date -u +%d-%b-%Y)",
             "minAndroid": "8.0"
