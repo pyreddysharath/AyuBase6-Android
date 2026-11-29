@@ -651,7 +651,17 @@
     window.addEventListener('pagehide', function(){ sync(); });
     setInterval(sync, 5000);   // sends only when something changed
     setTimeout(function(){ ready = true; if(pendingTap){ var d = pendingTap; pendingTap = null; openTap(d); } }, 600);
-    // no automatic update check any more: App Updates → Check for update is manual
+    // Automatic update check: when the app opens, when it comes to the front, and every 2 hours while open (at most one try per 2 hours).
+    // A newer version shows the dot on the footer icon and the App Updates tab; Check for update still works by hand.
+    var lastAuto = 0;
+    function autoUpdate(){
+      if(state.store === 'play' || upd.phase === 'downloading' || upd.phase === 'checking') return;
+      if(Date.now() - lastAuto < 7200000) return;
+      lastAuto = Date.now(); state.updateCheck();
+    }
+    storeP.then(autoUpdate);
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) autoUpdate(); });
+    setInterval(autoUpdate, 600000);
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once:true }); else start();
 })();
