@@ -657,8 +657,15 @@
     function autoUpdate(){
       if(state.store === 'play' || upd.phase === 'downloading' || upd.phase === 'checking') return;
       if(Date.now() - lastAuto < 7200000) return;
-      lastAuto = Date.now(); state.updateCheck();
+      lastAuto = Date.now();
+      state.updateCheck().then(function(){
+        // right after the app opens the network is often not ready yet: a failed check is tried again after 10 s, 30 s, 1 min and 2 min
+        if(!upd.error){ retries = 0; return; }
+        if(retries < 4){ var wait = [10000, 30000, 60000, 120000][retries++]; setTimeout(function(){ lastAuto = 0; autoUpdate(); }, wait); }
+      });
     }
+    var retries = 0;
+    window.addEventListener('online', function(){ lastAuto = 0; retries = 0; autoUpdate(); });
     storeP.then(autoUpdate);
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) autoUpdate(); });
     setInterval(autoUpdate, 600000);
