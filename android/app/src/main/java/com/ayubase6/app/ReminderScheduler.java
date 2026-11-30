@@ -577,7 +577,7 @@ final class ReminderScheduler {
             } catch (Exception | OutOfMemoryError e) { pic = false; }
         }
         boolean own = false;
-        if (!pic && (acts.containsKey(A_EYES_START) || acts.containsKey(A_BREATHE_START) || acts.containsKey(A_DONE) || countMs > 0)) {   // the app's own drawing: Start, the countdown, Done / Not yet
+        if (!pic && (acts.containsKey(A_EYES_START) || acts.containsKey(A_BREATHE_START) || acts.containsKey(A_DONE) || countMs > 0 || (tapKey != null && (tapKey.endsWith("break") || tapKey.endsWith("breathe"))))) {   // the app's own drawing: Start, the countdown, Done / Not yet
             try {
                 PendingIntent start = acts.containsKey(A_EYES_START) ? acts.get(A_EYES_START) : acts.get(A_BREATHE_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
                 int tint = NotificationArt.titleColor(c, theme);
