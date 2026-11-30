@@ -527,6 +527,7 @@ final class ReminderScheduler {
         show(c, tag, title, body, silent, theme, section, tapKey, actions, vibrate, sound, 0L);
     }
 
+    private static long nextTimeoutMs = 0;   // set just before show(): that one notification removes itself after this many ms
     static void show(Context c, String tag, String title, String body, boolean silent, NotificationArt.Theme theme, String section, String tapKey, String[] actions, boolean vibrate, String sound, long countMs) {
         ensureChannels(c);
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
@@ -570,6 +571,7 @@ final class ReminderScheduler {
         }
         // Care (My Day Plan and Health Breaks): closes by itself after the chosen minutes, when that is switched on
         try { if (theme == NotificationArt.ROUTINES && !silent) { JSONObject ar = loadRules(c); int am = ar == null ? 0 : ar.optInt("autoDismissMin", 0); if (am > 0 && am <= 240) b.setTimeoutAfter(am * 60000L); } } catch (Throwable ignored) { }
+        if (nextTimeoutMs > 0) { b.setTimeoutAfter(nextTimeoutMs); nextTimeoutMs = 0; }
         // Posture check: the sitting picture opens under the text (the standard picture style, so its own buttons are normal buttons)
         boolean pic = false;
         if (tapKey != null && tapKey.endsWith("posture")) {
@@ -911,9 +913,10 @@ final class ReminderScheduler {
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
         NotificationArt.Theme theme = NotificationArt.ROUTINES;   // Eyes belongs to Care
         // The same notification as before (title, text, the bell) with the countdown where Start was
-        show(c, tag, title == null || title.isEmpty() ? "Eyes (20-20-20)" : title, "Look 20 feet away until the time runs out.", true, theme, "alerts", "break",
+        final String t = title == null || title.isEmpty() ? "Eyes (20-20-20)" : title;
+        show(c, tag, t, "Look 20 feet away until the time runs out.", true, theme, "alerts", "break",
             new String[]{A_OFF_THIS}, false, "", 20000L);
-        eyesDone(c, tag, title, theme, "alerts", startedAt);
+        eyesDone(c, tag, t, theme, "alerts", startedAt);
     }
     private static void eyesDone(Context c, String tag, String title, NotificationArt.Theme theme, String section, long startedAt) {
         try {
@@ -934,7 +937,8 @@ final class ReminderScheduler {
             boolean there = false;
             for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == idFor(tag)) there = true;
             if (!there) return;
-            show(c, tag, title, "✓ 20 seconds done. Back to your screen.", true, NotificationArt.forKey(section, "break"), section, "break");
+            nextTimeoutMs = 2000L;   // the system removes the "done" message after 2 seconds (the alarm below is the backup)
+            show(c, tag, title == null || title.isEmpty() ? "Eyes (20-20-20)" : title, "✓ 20 seconds done. Back to your screen.", true, NotificationArt.ROUTINES, section, "break");
             chime(c);
             eyesClearSoon(c, tag, title, section);
         } catch (Exception ignored) {}
@@ -949,7 +953,7 @@ final class ReminderScheduler {
                 .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, title).putExtra(EXTRA_SECTION, section == null ? "" : section);
             PendingIntent pi = PendingIntent.getBroadcast(c, 7051, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             long at = System.currentTimeMillis() + 2000L;
-            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.set(AlarmManager.RTC_WAKEUP, at, pi);
+            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Exception ignored) {}
     }
     /** A short sound when the 20 seconds are over (follows the phone's sound mode: silent stays silent). */
