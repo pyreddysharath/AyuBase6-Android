@@ -77,6 +77,8 @@ jobs:
 
       - name: Bundle the web app
         run: |
+          # The app patches exact texts of the page, so it bundles the readable (unminified) build of the web app.
+          python3 web/tools/build.py --dev
           WEB_DIR=web npm run prepare-www
           npx cap sync android
           echo "WEB_SHA=$(git -C web rev-parse --short HEAD)" >> "$GITHUB_ENV"
