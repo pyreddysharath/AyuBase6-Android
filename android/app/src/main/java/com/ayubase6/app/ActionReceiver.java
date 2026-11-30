@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** A button on a reminder was tapped (Done, Not yet, Turn off this, Turn off all): carry it out without opening the app. */
+/** A button on a reminder was tapped (Done, Not yet, Start): carry it out without opening the app. */
 public class ActionReceiver extends BroadcastReceiver {
     static final String EXTRA_ACTION = "ayu_action", EXTRA_TAG = "ayu_tag", EXTRA_TITLE = "ayu_title", EXTRA_BODY = "ayu_body";
 
@@ -16,6 +16,9 @@ public class ActionReceiver extends BroadcastReceiver {
         if (ReminderScheduler.A_EYES_DONE.equals(intent.getAction())) {   // Eyes (20-20-20): the countdown is over
             ReminderScheduler.eyesFinished(app, tag, title, intent.getStringExtra(ReminderScheduler.EXTRA_SECTION)); return;
         }
+        if (ReminderScheduler.A_BREATHE_STEP.equals(intent.getAction())) {   // Breathing: the next stage
+            ReminderScheduler.breatheStep(app, tag, title, intent.getIntExtra("ayu_step", 0), intent.getLongExtra("ayu_started", System.currentTimeMillis())); return;
+        }
         if (ReminderScheduler.A_EYES_CLEAR.equals(intent.getAction())) {   // Eyes (20-20-20): the "done" message has been up for 2 seconds
             if (tag != null) ReminderScheduler.cancel(app, tag); return;
         }
@@ -24,6 +27,9 @@ public class ActionReceiver extends BroadcastReceiver {
         }
         if (ReminderScheduler.A_SNOOZE_OFF.equals(action) && key != null) {   // "Stop alarm" on the Snoozed note
             ReminderScheduler.cancelAlarmSnooze(app, key); AyuRemindersPlugin.alarmChanged(); return;
+        }
+        if (ReminderScheduler.A_BREATHE_START.equals(action) && tag != null) {   // Breathing: Start begins the 4 rounds (also on a Preview)
+            ReminderScheduler.breatheStart(app, tag, title); return;
         }
         if (ReminderScheduler.A_EYES_START.equals(action) && tag != null) {   // Eyes (20-20-20): Start begins the countdown (also on a Preview)
             ReminderScheduler.eyesStart(app, tag, title); return;

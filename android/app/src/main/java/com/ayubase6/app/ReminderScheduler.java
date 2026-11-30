@@ -426,14 +426,14 @@ final class ReminderScheduler {
         show(c, tag, title, body, silent, theme, section, tapKey, new String[0]);
     }
 
-    // ── Buttons on reminders, the same as the website's: Checks "✓ Done" / "Not yet", the others "Turn off this" / "Turn off all" ──
-    static final String A_DONE = "done", A_NOT_YET = "not-yet", A_OFF_THIS = "disable-this", A_OFF_ALL = "disable-all", A_TAKEN = "taken", A_SKIP = "skipped", A_SNOOZE10 = "snooze10";
+    // ── Buttons on reminders, the same as the website's: Checks "✓ Done" / "Not yet", Eyes and Breathing "▶ Start"; a tap on the notification opens the reminder, where it can be turned off ──
+    static final String A_DONE = "done", A_NOT_YET = "not-yet", A_TAKEN = "taken", A_SKIP = "skipped", A_SNOOZE10 = "snooze10";
     static String[] actionsFor(String key) {
         if (key.startsWith("routine-")) return new String[]{A_DONE, A_NOT_YET};
         if (key.matches("^med[A-Za-z0-9]+$")) return new String[]{A_TAKEN, A_SNOOZE10, A_SKIP};   // Medicine
-        if ("break".equals(key)) return new String[]{A_EYES_START, A_OFF_THIS};   // Eyes (20-20-20): Start begins the 20-second countdown
-        if (key.matches("^(break|walk|drink|eyeex|posture|stretch|breathe|stand)$")) return new String[]{A_OFF_THIS};   // "Turn off all" was dropped: one wrong tap silenced everything
-        return new String[0];   // My Reminders: no buttons, as on the website
+        if ("break".equals(key)) return new String[]{A_EYES_START};   // Eyes (20-20-20): Start begins the 20-second countdown
+        if ("breathe".equals(key)) return new String[]{A_BREATHE_START};   // Breathing: Start begins the 4 rounds
+        return new String[0];   // the others have no buttons, as on the website
     }
     /** A button label in the section colour (Day Plan "✓ Done"). */
     static CharSequence tinted(Context c, NotificationArt.Theme t, String label) {
@@ -448,9 +448,7 @@ final class ReminderScheduler {
             case A_TAKEN: return "✓ Taken";
             case A_SKIP: return "Skip";
             case A_SNOOZE10: return "Snooze";
-            case A_EYES_START: return "▶ Start";
-            case A_OFF_THIS: return "Turn off this";
-            default: return "Turn off all";
+            default: return "▶ Start";   // Eyes and Breathing
         }
     }
 
@@ -484,7 +482,7 @@ final class ReminderScheduler {
 
     /** The reminder as the app draws it. Closed (`open` false): one line of text with Start and the bell beside it.
      *  Open: the whole text, then Start and the bell on the last line (without Start the bell stays beside the text). */
-    private static android.widget.RemoteViews offView(Context c, String title, String body, android.graphics.Bitmap bell, PendingIntent off, PendingIntent start, boolean open, long countMs, PendingIntent done, PendingIntent notYet, int tint) {
+    private static android.widget.RemoteViews offView(Context c, String title, String body, PendingIntent start, boolean open, long countMs, PendingIntent done, PendingIntent notYet, int tint) {
         android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_reminder);
         v.setTextViewText(R.id.nr_title, title == null ? "" : title);
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
@@ -492,7 +490,8 @@ final class ReminderScheduler {
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
         boolean row = open && (start != null || counting || done != null);
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
-        v.setViewVisibility(R.id.nr_off_side, row || off == null ? android.view.View.GONE : android.view.View.VISIBLE);
+        v.setViewVisibility(R.id.nr_off_side, android.view.View.GONE);
+        v.setViewVisibility(R.id.nr_off, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_start_side, !row && start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
         v.setViewVisibility(R.id.nr_start, start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
         v.setViewVisibility(R.id.nr_count_side, !row && counting ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -503,10 +502,6 @@ final class ReminderScheduler {
                 v.setChronometerCountDown(id, true); v.setChronometer(id, base, "%s", true);
             }
         }
-        if (off != null) {
-            v.setImageViewBitmap(R.id.nr_off, bell); v.setImageViewBitmap(R.id.nr_off_side, bell);
-            v.setOnClickPendingIntent(R.id.nr_off, off); v.setOnClickPendingIntent(R.id.nr_off_side, off);
-        } else v.setViewVisibility(R.id.nr_off, android.view.View.GONE);
         // Day Plan: Done and Not yet are drawn here so that Done can be in the section colour
         v.setViewVisibility(R.id.nr_done, row && done != null ? android.view.View.VISIBLE : android.view.View.GONE);
         v.setViewVisibility(R.id.nr_notyet, row && notYet != null ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -582,13 +577,11 @@ final class ReminderScheduler {
             } catch (Exception | OutOfMemoryError e) { pic = false; }
         }
         boolean own = false;
-        if (!pic && (acts.containsKey(A_OFF_THIS) || acts.containsKey(A_DONE))) {   // "Turn off this" is a bell icon at the bottom right; on Eyes, Start sits on the same line
+        if (!pic && (acts.containsKey(A_EYES_START) || acts.containsKey(A_BREATHE_START) || acts.containsKey(A_DONE) || countMs > 0)) {   // the app's own drawing: Start, the countdown, Done / Not yet
             try {
-                boolean dark = (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-                android.graphics.Bitmap bell = art("belloff" + theme.key() + dark, () -> NotificationArt.bellOff(theme, dark));
-                PendingIntent off = acts.get(A_OFF_THIS), start = acts.get(A_EYES_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
+                PendingIntent start = acts.containsKey(A_EYES_START) ? acts.get(A_EYES_START) : acts.get(A_BREATHE_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
                 int tint = NotificationArt.titleColor(c, theme);
-                android.widget.RemoteViews small = offView(c, title, body, bell, off, start, false, countMs, dn, ny, tint), big = offView(c, title, body, bell, off, start, true, countMs, dn, ny, tint);
+                android.widget.RemoteViews small = offView(c, title, body, start, false, countMs, dn, ny, tint), big = offView(c, title, body, start, true, countMs, dn, ny, tint);
                 small.setTextColor(R.id.nr_title, NotificationArt.titleColor(c, theme)); big.setTextColor(R.id.nr_title, NotificationArt.titleColor(c, theme));
                 b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big).setCustomHeadsUpContentView(small);
                 b.setLargeIcon((android.graphics.Bitmap) null);   // no picture at the top right: the text uses the full width
@@ -611,7 +604,7 @@ final class ReminderScheduler {
             } catch (Throwable ignored) { }
         }
         for (java.util.Map.Entry<String, PendingIntent> e : acts.entrySet()) {
-            if (own && (A_OFF_THIS.equals(e.getKey()) || A_EYES_START.equals(e.getKey()) || A_DONE.equals(e.getKey()) || A_NOT_YET.equals(e.getKey()))) continue;   // already in the app's own drawing
+            if (own && (A_EYES_START.equals(e.getKey()) || A_BREATHE_START.equals(e.getKey()) || A_DONE.equals(e.getKey()) || A_NOT_YET.equals(e.getKey()))) continue;   // already in the app's own drawing
             b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, actionLabel(e.getKey())), e.getValue()).setAuthenticationRequired(false).build());   // works from the lock screen without unlocking
         }
         try {
@@ -737,16 +730,13 @@ final class ReminderScheduler {
                 for (int i = 0; i < sn.length(); i++) { JSONObject o = sn.optJSONObject(i); if (o != null && !key.equals(o.optString("key"))) keep.put(o); }
                 keep.put(new JSONObject().put("t", now + 10).put("key", key).put("title", title == null ? "" : title).put("body", body == null ? "" : body));
                 saveSnoozes(c, keep);
-            } else if ((A_OFF_THIS.equals(action) || A_OFF_ALL.equals(action)) && rules != null) {
-                mutate(rules, key, action, today);
-                addPending(c, key, action);
             }
         } catch (Exception e) { Log.w(TAG, "action " + action + " failed", e); }
         if (rules != null) saveRules(c, rules);
         if (tag != null) cancel(c, tag);
         reschedule(c);
     }
-    /** The change a button makes to the stored rules (Done: ticked for today; Turn off: that reminder, or all Reminders, off). */
+    /** The change a button makes to the stored rules (Done: ticked for today). */
     private static void mutate(JSONObject rules, String key, String action, String today) throws org.json.JSONException {
         if (rules == null) return;
         if (A_DONE.equals(action) && key.startsWith("routine-")) {
@@ -758,14 +748,6 @@ final class ReminderScheduler {
             if (done == null) { done = new org.json.JSONArray(); ck.put("done", done); }
             for (int i = 0; i < done.length(); i++) if (item.equals(done.optString(i))) return;
             done.put(item);
-        } else if (A_OFF_THIS.equals(action)) {
-            if ("eyeex".equals(key)) { rules.put("exercise", JSONObject.NULL); return; }
-            org.json.JSONArray r = rules.optJSONArray("reminders"), keep = new org.json.JSONArray();
-            if (r != null) for (int i = 0; i < r.length(); i++) { JSONObject o = r.optJSONObject(i); if (o != null && !key.equals(o.optString("key"))) keep.put(o); }
-            rules.put("reminders", keep);
-        } else if (A_OFF_ALL.equals(action)) {
-            // the Reminders switch off: Eyes, Walk, Water, Eye Exercise and My Reminders; Checks has its own switch
-            rules.put("reminders", new org.json.JSONArray()); rules.put("exercise", JSONObject.NULL); rules.put("custom", new org.json.JSONArray());
         }
     }
 
@@ -915,7 +897,7 @@ final class ReminderScheduler {
         // The same notification as before (title, text, the bell) with the countdown where Start was
         final String t = title == null || title.isEmpty() ? "Eyes (20-20-20)" : title;
         show(c, tag, t, "Look 20 feet away until the time runs out.", true, theme, "alerts", "break",
-            new String[]{A_OFF_THIS}, false, "", 20000L);
+            new String[0], false, "", 20000L);
         eyesDone(c, tag, t, theme, "alerts", startedAt);
     }
     private static void eyesDone(Context c, String tag, String title, NotificationArt.Theme theme, String section, long startedAt) {
@@ -954,6 +936,45 @@ final class ReminderScheduler {
             PendingIntent pi = PendingIntent.getBroadcast(c, 7051, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             long at = System.currentTimeMillis() + 2000L;
             if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (Exception ignored) {}
+    }
+    // ── Breathing: Start begins 4 rounds of breathe in 4, hold 4, breathe out 4, hold 4; the same notification shows the stage and counts it down ──
+    static final String A_BREATHE_START = "breathe-start", A_BREATHE_STEP = "com.ayubase6.app.BREATHE_STEP";
+    private static final String[] BREATHE_STAGES = {"Breathe in", "Hold", "Breathe out", "Hold"};
+    private static final int BREATHE_SECS = 4, BREATHE_ROUNDS = 4, BREATHE_STEPS = BREATHE_STAGES.length * BREATHE_ROUNDS;
+    /** Start was tapped: stage 1 of 16 begins now; each following stage is drawn by an alarm at the right second. */
+    static void breatheStart(Context c, String tag, String title) { breatheStep(c, tag, title, 0, System.currentTimeMillis()); }
+    static void breatheStep(Context c, String tag, String title, int step, long startedAt) {
+        try {
+            ensureChannels(c);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null || !NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+            if (step > 0) {   // swiped away in between: the exercise stops
+                boolean there = false;
+                for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == idFor(tag)) there = true;
+                if (!there) return;
+            }
+            final String t = title == null || title.isEmpty() ? "Breathing" : title;
+            if (step >= BREATHE_STEPS) {   // done: the message stays 2 seconds, then goes
+                nextTimeoutMs = 2000L;
+                show(c, tag, t, "✓ " + BREATHE_ROUNDS + " rounds complete. Back to your day.", true, NotificationArt.ROUTINES, "alerts", "breathe", new String[0]);
+                chime(c);
+                eyesClearSoon(c, tag, t, "alerts");
+                return;
+            }
+            boolean exact = canExact(c);
+            if (!exact && step > 0) return;   // without exact alarms the stages cannot change on time: handled below as one countdown
+            String text = exact ? BREATHE_STAGES[step % BREATHE_STAGES.length] + " · round " + (step / BREATHE_STAGES.length + 1) + " of " + BREATHE_ROUNDS
+                : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
+            long ms = exact ? BREATHE_SECS * 1000L : BREATHE_STEPS * BREATHE_SECS * 1000L;
+            show(c, tag, t, text, true, NotificationArt.ROUTINES, "alerts", "breathe", new String[0], false, "", ms);
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent i = new Intent(c, ActionReceiver.class).setAction(A_BREATHE_STEP)
+                .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, t).putExtra("ayu_step", exact ? step + 1 : BREATHE_STEPS).putExtra("ayu_started", startedAt);
+            PendingIntent pi = PendingIntent.getBroadcast(c, 7060, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            long at = exact ? startedAt + (step + 1) * BREATHE_SECS * 1000L - 300L : startedAt + BREATHE_STEPS * BREATHE_SECS * 1000L - 1300L;   // a moment early, so the countdown never shows a minus
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Exception ignored) {}
     }
     /** A short sound when the 20 seconds are over (follows the phone's sound mode: silent stays silent). */
