@@ -160,9 +160,29 @@ public class MainActivity extends BridgeActivity {
         try { UpdateCheck.schedule(this); } catch (Exception ignored) {}
     }
 
+    // Right after an install (and when the app is opened from the installer) the phone can hand over the screen edges late, so the page
+    // sat cropped for a while and then grew to full screen. The edges are asked for again when the window gets focus and a few times shortly after.
+    private void reapplyInsets() {
+        try {
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+            getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            final android.view.View content = findViewById(android.R.id.content);
+            if (content != null) { androidx.core.view.ViewCompat.requestApplyInsets(content); content.requestLayout(); }
+            if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().requestLayout();
+        } catch (Throwable ignored) {}
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus) return;
+        reapplyInsets();
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        for (long d : new long[]{120, 400, 900, 1800}) h.postDelayed(this::reapplyInsets, d);
+    }
+
     // Announcements: no notification while the app is in use (the banner shows in the app)
     @Override public void onResume() {
-        super.onResume(); AnnouncementCheck.appVisible = true;
+        super.onResume(); AnnouncementCheck.appVisible = true; reapplyInsets();
         try { ReminderScheduler.cancel(this, AyuRemindersPlugin.BACK_TAG); } catch (Exception ignored) {}   // back in the app: the "Tap to return" note goes
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
     }
