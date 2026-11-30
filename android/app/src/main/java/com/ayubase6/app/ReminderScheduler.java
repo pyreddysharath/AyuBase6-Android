@@ -964,9 +964,14 @@ final class ReminderScheduler {
             }
             boolean exact = canExact(c);
             if (!exact && step > 0) return;   // without exact alarms the stages cannot change on time: handled below as one countdown
-            String text = exact ? BREATHE_STAGES[step % BREATHE_STAGES.length] + " · round " + (step / BREATHE_STAGES.length + 1) + " of " + BREATHE_ROUNDS
-                : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
-            long ms = exact ? BREATHE_SECS * 1000L : BREATHE_STEPS * BREATHE_SECS * 1000L;
+            // All four stages are listed; the finished ones have a tick, the current one an arrow (its countdown sits where Start was), the next ones a circle.
+            int cur = step % BREATHE_STAGES.length, round = step / BREATHE_STAGES.length + 1;
+            StringBuilder sb = new StringBuilder(BREATHE_STAGES[cur]).append(" \u00B7 round ").append(round).append(" of ").append(BREATHE_ROUNDS);
+            for (int k = 0; k < BREATHE_STAGES.length; k++) sb.append('\n').append(k < cur ? "\u2713 " : k == cur ? "\u25B6 " : "\u25CB ").append(BREATHE_STAGES[k]);
+            String text = exact ? sb.toString() : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
+            // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
+            long stageEnd = startedAt + (step + 1) * BREATHE_SECS * 1000L;
+            long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : BREATHE_STEPS * BREATHE_SECS * 1000L;
             show(c, tag, t, text, true, NotificationArt.ROUTINES, "alerts", "breathe", new String[0], false, "", ms);
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
