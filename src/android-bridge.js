@@ -456,7 +456,22 @@
     }, function(){ upd.phase = ''; upd.error = 'install'; updEvent(); });
   }
   state.updateInstall = function(){ return openInstaller(); };
+  // Update was tapped: ask the site once more for the newest version first (a newer one may have come out since the last check),
+  // then download that one. If the site cannot be reached, the version found earlier is used.
+  var starting = false;
   state.updateStart = function(){
+    if(state.store === 'play') return startNow();
+    if(!upd.latest || upd.phase === 'downloading' || starting) return Promise.resolve();
+    starting = true;
+    return fetchWithin('config/android-app.json?t=' + Date.now(), 4000)
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(cfg){
+        var mine = (upd.mine && upd.mine.code) || 0;
+        if(cfg && Number(cfg.versionCode) > mine && /^https:\/\//.test(String(cfg.url || ''))){ upd.latest = cfg; updEvent(); }
+      }).catch(noop)
+      .then(function(){ starting = false; return startNow(); });
+  };
+  function startNow(){
     if(state.store === 'play'){ P.openUrl({ url:PLAY_URL }).catch(noop); return Promise.resolve(); }   // Google Play installs the updates
     var cfg = upd.latest; if(!cfg) return Promise.resolve();
     if(state.selfInstall === false || typeof P.updateDownload !== 'function'){   // no installer in the app: the browser downloads it, the person opens the file
@@ -473,7 +488,8 @@
     }, function(e){
       upd.phase = ''; upd.error = /cancel/i.test(String(e && e.message || e)) ? '' : 'download'; updEvent();
     });
-  };
+  }
+  ;
   // × on the progress bar: stop the download (the part already downloaded is deleted)
   var installOnReturn = false;
   storeP.then(function(){ if(state.selfInstall !== false && typeof P.updateCancel === 'function') state.updateCancel = function(){ return P.updateCancel().catch(noop); }; });
