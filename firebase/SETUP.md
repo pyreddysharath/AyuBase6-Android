@@ -2,7 +2,7 @@
 
 What this gives the app: real Google sign-in, one trial record per Google account (so a reinstall does not restart the 30 days), and a gift list for family and friends.
 
-In the Android app the launch screen with Google sign-in, the profile circle and the trial record are on by default. Guests are locked (a lock on the switches, only Water and two medicines ring); signed-in users are not locked until Play billing exists. The website (ayubase6.com) is unchanged and has no sign-in. Until `google-services.json` is added to the build, the app uses a simulated sign-in ("Test user").
+In the Android app the launch screen with Google sign-in, the profile circle and the trial record are on by default. Guests are locked (a lock on every reminder switch, nothing rings); signed-in users are not locked until Play billing exists. The website (ayubase6.com) is unchanged and has no sign-in. Until `google-services.json` is added to the build, the app uses a simulated sign-in ("Test user").
 
 You need: a Google account, about 20 minutes, and access to this GitHub repository's settings.
 

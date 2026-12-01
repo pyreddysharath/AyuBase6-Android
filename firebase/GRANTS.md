@@ -21,9 +21,9 @@ Dates must have the type `timestamp` (pick the date from the calendar box; there
 |---|---|
 | `premium` | Full access: all reminders and alarms. Shown as **Premium**. With `expiryDate`, it ends on that date and the person goes back to their normal trial or free state. |
 | `trial` | A custom free trial. Everything is on until `expiryDate`, with the days left counted down to it. For example, set `expiryDate` 60 days ahead to give 60 days. Without `expiryDate`, the normal 30-day trial applies. |
-| `guest` | The guest allowance only (Water and the first two medicine reminders), even if the person has trial days left. Locked switches show a lock. Use it to end a trial early, or to test the guest view on your own account. With `expiryDate`, it applies only until that date. (The old value `free` still works and means the same.) |
+| `guest` | The guest allowance only (nothing), even if the person has trial days left. Locked switches show a lock. Use it to end a trial early, or to test the guest view on your own account. With `expiryDate`, it applies only until that date. (The old value `free` still works and means the same.) |
 
-Locking is on for guests (not signed in, or plan `guest`): their locked switches show a lock and only Water and two medicines ring. An ended trial is not locked yet, until Play billing exists.
+Locking is on for guests (not signed in, or plan `guest`): every reminder switch shows a lock and nothing rings. An ended trial is not locked yet, until Play billing exists.
 
 ## Examples
 
