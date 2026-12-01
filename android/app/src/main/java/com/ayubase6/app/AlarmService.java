@@ -374,6 +374,7 @@ public class AlarmService extends Service {
     private String shownBody() {
         String b = body == null ? "" : body.trim();
         if (b.equalsIgnoreCase("Your alarm.") || b.equalsIgnoreCase("Your alarm")) return java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(new java.util.Date());
+        if (b.equalsIgnoreCase("Good morning! Time to start your day.") || b.equalsIgnoreCase("Time to start your day.")) return "";   // the wake-up alarm shows no text
         return body;
     }
 
@@ -403,7 +404,7 @@ public class AlarmService extends Service {
             // expanded / pop-up: title, time, full pills, and the alarm clock in the section's colour
             android.widget.RemoteViews v = new android.widget.RemoteViews(getPackageName(), R.layout.notif_alarm);
             v.setTextViewText(R.id.na_title, ttl); v.setTextColor(R.id.na_title, col);
-            v.setTextViewText(R.id.na_text, shownBody());
+            v.setTextViewText(R.id.na_text, shownBody()); if (shownBody().isEmpty()) v.setViewVisibility(R.id.na_text, android.view.View.GONE);
             v.setImageViewBitmap(R.id.na_icon, NotificationArt.alarm(theme()));
             if (snz) { v.setTextViewText(R.id.na_snooze, "Snooze"); v.setOnClickPendingIntent(R.id.na_snooze, action("snooze", 7311)); }
             else v.setViewVisibility(R.id.na_snooze, android.view.View.GONE);
@@ -412,7 +413,7 @@ public class AlarmService extends Service {
             // collapsed: one row, small Snooze / Stop on the right, no alarm clock
             android.widget.RemoteViews sm = new android.widget.RemoteViews(getPackageName(), R.layout.notif_alarm_small);
             sm.setTextViewText(R.id.nas_title, ttl); sm.setTextColor(R.id.nas_title, col);
-            sm.setTextViewText(R.id.nas_text, shownBody());
+            sm.setTextViewText(R.id.nas_text, shownBody()); if (shownBody().isEmpty()) sm.setViewVisibility(R.id.nas_text, android.view.View.GONE);
             if (snz) sm.setOnClickPendingIntent(R.id.nas_snooze, action("snooze", 7311)); else sm.setViewVisibility(R.id.nas_snooze, android.view.View.GONE);
             sm.setOnClickPendingIntent(R.id.nas_stop, action("stop", 7312));
             if (routine) { sm.setViewVisibility(R.id.nas_done, android.view.View.VISIBLE); sm.setOnClickPendingIntent(R.id.nas_done, action("done", 7313)); }

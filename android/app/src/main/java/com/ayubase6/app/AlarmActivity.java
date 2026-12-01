@@ -104,6 +104,7 @@ public class AlarmActivity extends Activity {
         titleView.setText(name);
         titleView.setVisibility(name.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         String msg = s.body == null ? "" : s.body.trim();
+        if (msg.equalsIgnoreCase("Good morning! Time to start your day.") || msg.equalsIgnoreCase("Time to start your day.")) msg = "";   // the wake-up alarm shows no text
         if (msg.equalsIgnoreCase("Your alarm.") || msg.equalsIgnoreCase("Your alarm") || "alarm-wake".equals(s.key)) msg = "";   // the Day Plan alarm shows only the time
         bodyView.setText(msg);
         bodyView.setVisibility(msg.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
