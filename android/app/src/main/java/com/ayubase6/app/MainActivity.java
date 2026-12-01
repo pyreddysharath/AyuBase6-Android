@@ -19,6 +19,9 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void showStartScreen() {
+        // With the web launch screen the page draws everything itself from its first paint (the lotus, the petals, the drop). A plain page-coloured cover over the
+        // page would hide the start of that animation, so no cover is added: the window already has the same colour until the page paints.
+        if (WEB_LAUNCH) return;
         try {
             // Everything is placed from the start screen's own real size (as fractions of its width and height), so nothing changes size or moves if the window settles (system bars, density) while it is showing
             final android.view.View[] kids = new android.view.View[4];   // 0 green, 1 blue, 2 logo, 3 tip
