@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // One trial record per Google account. The app writes it once, with the server's own clock; nobody can change or delete it.
+    match /trials/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['email', 'name', 'start'])
+                    && request.resource.data.start == request.time;
+      allow update, delete: if false;
+    }
+
+    // Gifted access (family, friends): written only from the Firebase console. The signed-in person can read their own row.
+    // Document id = the Gmail address in lower case.  Fields: plan ("premium"), start (timestamp, optional), expiry (timestamp; leave out for lifetime).
+    match /grants/{email} {
+      allow read: if request.auth != null && request.auth.token.email_verified == true
+                  && request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

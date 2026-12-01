@@ -67,6 +67,14 @@ dependencies {
     implementation "androidx.core:core:$androidxCoreVersion"
     // Google Mobile Ads SDK, only for the WebView API for Ads (the website's AdSense in the app; no AdMob account needed)
     implementation "com.google.android.gms:play-services-ads:23.6.0"
+    // Real Google sign-in and the trial record (Firebase). Works only when google-services.json is present at build time;
+    // without it the app runs as before and the page keeps its simulated sign-in.
+    implementation platform("com.google.firebase:firebase-bom:34.5.0")
+    implementation "com.google.firebase:firebase-auth"
+    implementation "com.google.firebase:firebase-firestore"
+    implementation "androidx.credentials:credentials:1.5.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')

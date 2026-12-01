@@ -12,6 +12,12 @@
   var P = (typeof C.registerPlugin === 'function') ? C.registerPlugin('AyuReminders') : (C.Plugins && C.Plugins.AyuReminders);
   if(!P) return;
   state.native = true;
+  // Real Google sign-in and the plan record (Firebase): the page uses it when the build has Firebase (available is true)
+  window.ayuAuth = {
+    state: function(){ return P.authState ? P.authState() : Promise.resolve({ available:false }); },
+    signIn: function(){ return P.authSignIn ? P.authSignIn() : Promise.resolve({ available:false, error:'unavailable' }); },
+    signOut: function(){ return P.authSignOut ? P.authSignOut() : Promise.resolve({ signed:false }); }
+  };
   function noop(){}
   function ls(k, v){ try{ if(arguments.length > 1) localStorage.setItem(k, v); else return localStorage.getItem(k); }catch(e){} }
 

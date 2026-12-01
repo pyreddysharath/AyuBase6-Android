@@ -1,0 +1,178 @@
+package com.ayubase6.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.CancellationSignal;
+
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.Timestamp;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Executor;
+
+/**
+ * Real Google sign-in (Firebase Authentication) and the plan record in Firestore.
+ *   trials/{uid}        written once, with the server's own clock: { email, name, start }
+ *   grants/{email}      written by the owner in the Firebase console: { plan, start, expiry }  (no expiry = lifetime)
+ * Everything here is optional: without google-services.json (no Firebase in the build) available() is false and the page
+ * keeps its simulated sign-in. The last answer is kept on the phone, so the plan still shows offline.
+ */
+final class AyuAuth {
+    private AyuAuth() { }
+
+    interface Result { void done(JSONObject state, String error); }
+
+    private static final String PREFS = "ayu_auth";
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    static boolean available(Context c) {
+        try {
+            if (FirebaseApp.getApps(c).isEmpty()) FirebaseApp.initializeApp(c);
+            return !FirebaseApp.getApps(c).isEmpty() && webClientId(c) != null;
+        } catch (Throwable t) { return false; }
+    }
+
+    private static String webClientId(Context c) {
+        try {
+            int id = c.getResources().getIdentifier("default_web_client_id", "string", c.getPackageName());
+            return id == 0 ? null : c.getString(id);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** The state the page shows: who is signed in, the trial start and a gift, if any. */
+    private static JSONObject base(boolean signed) {
+        JSONObject o = new JSONObject();
+        try { o.put("available", true); o.put("signed", signed); } catch (Exception ignored) { }
+        return o;
+    }
+
+    /** The answer kept from the last time Firebase was reachable (offline start). */
+    static JSONObject cached(Context c) {
+        try {
+            String s = prefs(c).getString("state", null);
+            if (s != null) { JSONObject o = new JSONObject(s); o.put("offline", true); return o; }
+        } catch (Throwable ignored) { }
+        JSONObject o = base(false);
+        return o;
+    }
+
+    private static void remember(Context c, JSONObject o) { try { prefs(c).edit().putString("state", o.toString()).apply(); } catch (Throwable ignored) { } }
+
+    static void signIn(final Activity a, final Result cb) {
+        final Context c = a.getApplicationContext();
+        if (!available(c)) { cb.done(null, "unavailable"); return; }
+        try {
+            GetSignInWithGoogleOption opt = new GetSignInWithGoogleOption.Builder(webClientId(c)).build();
+            GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
+            Executor ex = androidx.core.content.ContextCompat.getMainExecutor(a);
+            CredentialManager.create(a).getCredentialAsync(a, req, new CancellationSignal(), ex,
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override public void onResult(GetCredentialResponse r) {
+                        try {
+                            Credential cred = r.getCredential();
+                            if (cred instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(cred.getType())) {
+                                String idToken = GoogleIdTokenCredential.createFrom(cred.getData()).getIdToken();
+                                AuthCredential ac = GoogleAuthProvider.getCredential(idToken, null);
+                                FirebaseAuth.getInstance().signInWithCredential(ac).addOnCompleteListener(task -> {
+                                    if (task.isSuccessful()) refresh(c, cb); else cb.done(null, "signin");
+                                });
+                            } else cb.done(null, "signin");
+                        } catch (Throwable t) { cb.done(null, "signin"); }
+                    }
+                    @Override public void onError(GetCredentialException e) {
+                        cb.done(null, e instanceof GetCredentialCancellationException ? "cancelled" : "signin");
+                    }
+                });
+        } catch (Throwable t) { cb.done(null, "signin"); }
+    }
+
+    static void signOut(Context c, Result cb) {
+        try { if (available(c)) FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) { }
+        try { prefs(c).edit().remove("state").apply(); } catch (Throwable ignored) { }
+        cb.done(base(false), null);
+    }
+
+    /** Reads the account, makes the trial record if this account has none, and looks for a gift. */
+    static void refresh(final Context c, final Result cb) {
+        try {
+            if (!available(c)) { cb.done(null, "unavailable"); return; }
+            final FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+            if (u == null) { JSONObject o = base(false); remember(c, o); cb.done(o, null); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            final String email = u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT);
+            final DocumentReference tref = db.collection("trials").document(u.getUid());
+            tref.get().addOnCompleteListener(t1 -> {
+                if (!t1.isSuccessful()) { cb.done(cached(c), null); return; }
+                DocumentSnapshot ts = t1.getResult();
+                if (ts != null && ts.exists()) { gift(c, u, email, ts, db, cb); return; }
+                Map<String, Object> m = new HashMap<>();
+                m.put("email", email);
+                m.put("name", u.getDisplayName() == null ? "" : u.getDisplayName());
+                m.put("start", FieldValue.serverTimestamp());
+                tref.set(m).addOnCompleteListener(t2 -> {
+                    if (!t2.isSuccessful()) { cb.done(cached(c), null); return; }
+                    tref.get().addOnCompleteListener(t3 -> {
+                        if (!t3.isSuccessful()) { cb.done(cached(c), null); return; }
+                        gift(c, u, email, t3.getResult(), db, cb);
+                    });
+                });
+            });
+        } catch (Throwable t) { cb.done(cached(c), null); }
+    }
+
+    private static void gift(final Context c, final FirebaseUser u, final String email, final DocumentSnapshot trial, FirebaseFirestore db, final Result cb) {
+        final JSONObject o = base(true);
+        try {
+            o.put("name", u.getDisplayName() == null ? "" : u.getDisplayName());
+            o.put("email", email);
+            Timestamp st = trial == null ? null : trial.getTimestamp("start", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+            o.put("trialStart", st == null ? System.currentTimeMillis() : st.toDate().getTime());
+        } catch (Exception ignored) { }
+        if (email.isEmpty()) { remember(c, o); cb.done(o, null); return; }
+        db.collection("grants").document(email).get().addOnCompleteListener(t -> {
+            try {
+                if (t.isSuccessful() && t.getResult() != null && t.getResult().exists()) {
+                    DocumentSnapshot g = t.getResult();
+                    Timestamp exp = g.getTimestamp("expiry");
+                    Timestamp st = g.getTimestamp("start");
+                    long now = System.currentTimeMillis();
+                    boolean started = st == null || st.toDate().getTime() <= now;
+                    boolean live = exp == null || exp.toDate().getTime() > now;
+                    if (started && live) {
+                        JSONObject gj = new JSONObject();
+                        gj.put("plan", g.getString("plan") == null ? "premium" : g.getString("plan"));
+                        gj.put("expiry", exp == null ? 0 : exp.toDate().getTime());   // 0 = lifetime
+                        o.put("grant", gj);
+                    }
+                }
+            } catch (Exception ignored) { }
+            if (t.isSuccessful()) remember(c, o);
+            cb.done(t.isSuccessful() ? o : cached(c), null);
+        });
+    }
+}

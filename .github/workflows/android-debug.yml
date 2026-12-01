@@ -72,6 +72,14 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      # Firebase (real Google sign-in and the plan record). Optional secret GOOGLE_SERVICES_JSON_B64 = base64 of google-services.json.
+      # Without it the app builds as before and the page keeps its simulated sign-in.
+      - name: Firebase config (if set)
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json; echo "Firebase config added"; else echo "No Firebase config: simulated sign-in only"; fi
+
       - name: Install
         run: npm ci
 

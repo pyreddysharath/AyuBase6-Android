@@ -115,6 +115,27 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void wakeShiftClear(PluginCall call) { ReminderScheduler.clearWakeShift(getContext()); call.resolve(); }
 
+    // ── Google sign-in and the plan record (Firebase). All optional: without Firebase in the build, available is false ──
+    private void authReply(PluginCall call, org.json.JSONObject st, String err) {
+        try {
+            JSObject r = st == null ? new JSObject() : JSObject.fromJSONObject(st);
+            if (err != null) { r.put("error", err); r.put("available", !"unavailable".equals(err)); }
+            call.resolve(r);
+        } catch (Exception e) { call.reject("auth"); }
+    }
+    @PluginMethod
+    public void authState(PluginCall call) {
+        if (!AyuAuth.available(getContext())) { authReply(call, null, "unavailable"); return; }
+        AyuAuth.refresh(getContext(), (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
+    public void authSignIn(PluginCall call) {
+        if (getActivity() == null) { authReply(call, null, "signin"); return; }
+        getActivity().runOnUiThread(() -> AyuAuth.signIn(getActivity(), (st, err) -> authReply(call, st, err)));
+    }
+    @PluginMethod
+    public void authSignOut(PluginCall call) { AyuAuth.signOut(getContext(), (st, err) -> authReply(call, st, err)); }
+
     @PluginMethod
     public void takeActions(PluginCall call) {
         JSObject r = new JSObject();

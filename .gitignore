@@ -6,3 +6,5 @@ web/
 keystore.properties
 local.properties
 .DS_Store
+
+android/app/google-services.json
