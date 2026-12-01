@@ -35,27 +35,49 @@ Google sign-in only works for apps whose signing key is registered here. Add the
 | Test builds from the workflow ("debug") | the workflow's debug keystore | see the note below |
 | Google Play (later) | Google's App Signing key | Play Console, Test and release, App signing |
 
-**Release keystore.** On your computer, with Java installed, run (replace the file name and alias with yours):
+**What a fingerprint is.** It is a line of letters and numbers, like `A1:B2:C3:...` (20 pairs for SHA-1, 32 pairs for SHA-256). You do not type the keytool command into Firebase. The command is run once on your computer to print the fingerprint, and you then paste only the printed value into Firebase.
+
+**A. Get the fingerprint of your release key (on your computer)**
+
+1. Open a terminal: Windows, press the Windows key, type `cmd` and press Enter. Mac, open Terminal.
+2. Go to the folder that holds your release keystore file (the `.jks` file) with `cd`, for example `cd Downloads`.
+3. Copy this command, replace `release.jks` with your file name and `YOUR_ALIAS` with your key alias, and press Enter:
 
 ```
 keytool -list -v -keystore release.jks -alias YOUR_ALIAS
 ```
 
-It asks for the keystore password and prints `SHA1:` and `SHA256:` lines. Copy both.
+4. It asks for the keystore password. Type it (nothing shows while you type) and press Enter.
+5. The output includes lines like these. Your values will differ:
 
-**Debug keystore.** If you have the `debug.keystore` the workflow uses (secret `DEBUG_KEYSTORE_B64`), run:
+```
+Certificate fingerprints:
+         SHA1: 5A:3F:...:9C
+         SHA256: 7B:21:...:E4
+```
+
+6. Select the part after `SHA1:` (the pairs of letters and numbers separated by colons) and copy it. Do the same later for the part after `SHA256:`.
+
+If the terminal says `keytool is not recognized`, Java is not installed on that computer. In that case tell Claude: it will add a step to the build that prints the fingerprints, and you can copy them from the build log. They are public values, not secrets.
+
+If you do not have the keystore file at all, the same applies: ask Claude for the build step.
+
+**B. Same for the debug key (test builds)**
+
+The workflow's debug keystore (`debug.keystore`) is separate. If you do not have it on your computer, skip this and ask Claude for the build step that prints its fingerprint. If you have it:
 
 ```
 keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android
 ```
 
-If you do not have either file on your computer, tell Claude: it can add a step to the build that prints the fingerprints (they are public values, not secrets).
+**C. Paste them into Firebase**
 
-**Adding them in Firebase:**
+1. Firebase console, gear icon, **Project settings**, **General** tab, **Your apps**, select `com.ayubase6.app`.
+2. Scroll to **SHA certificate fingerprints** and click **Add fingerprint**.
+3. A box appears. Paste only the value (for example `5A:3F:...:9C`, without the word `SHA1:`). Click **Save**.
+4. The fingerprint is added to the list. Click **Add fingerprint** again and paste the SHA-256 value the same way. Repeat for the debug key.
 
-1. Click the **gear icon**, then **Project settings**, then the **General** tab.
-2. Scroll to **Your apps**, select the Android app `com.ayubase6.app`.
-3. Click **Add fingerprint**, paste the SHA-1, click **Save**. Repeat for the SHA-256 and for each key.
+You should end with at least two rows (SHA-1 and SHA-256) for each key you install builds from.
 
 ## Step 4. Turn on Google sign-in
 
