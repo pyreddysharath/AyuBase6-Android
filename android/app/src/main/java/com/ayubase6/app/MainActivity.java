@@ -122,7 +122,12 @@ public class MainActivity extends BridgeActivity {
                 // stops above them. With gesture navigation (a thin line) nothing is tappable there and the page stays full screen.
                 androidx.core.graphics.Insets tap = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.tappableElement());
                 int bar = Math.max(tap.bottom, 0);
-                v.setPadding(tap.left, sb.top, tap.right, bar);
+                // The strip under the clock and icons is taller than they are (up to about 40% of the bar). The page starts a quarter of the bar higher,
+                // so that empty gap is gone. Not done when a camera notch reaches below the bar.
+                int barOnly = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;
+                int top = sb.top;
+                if (barOnly > 0 && sb.top <= barOnly) top = sb.top - Math.round(sb.top * 0.25f);
+                v.setPadding(tap.left, top, tap.right, bar);
                 // The page is told there is no top bar to avoid (the strip above it is already taken), so the top is the same from the first frame
                 androidx.core.view.WindowInsetsCompat.Builder nb = new androidx.core.view.WindowInsetsCompat.Builder(insets)
                     .setInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars(), androidx.core.graphics.Insets.NONE)
