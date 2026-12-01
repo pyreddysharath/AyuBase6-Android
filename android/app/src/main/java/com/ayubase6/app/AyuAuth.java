@@ -158,8 +158,8 @@ final class AyuAuth {
             try {
                 if (t.isSuccessful() && t.getResult() != null && t.getResult().exists()) {
                     DocumentSnapshot g = t.getResult();
-                    Timestamp exp = ts(g, "expiry", "Expiry Date");
-                    Timestamp st = ts(g, "start", "Start Date");
+                    Timestamp exp = ts(g, "expiryDate", "expiry", "Expiry Date");
+                    Timestamp st = ts(g, "startDate", "start", "Start Date");
                     long now = System.currentTimeMillis();
                     boolean started = st == null || st.toDate().getTime() <= now;
                     boolean live = exp == null || exp.toDate().getTime() > now;
