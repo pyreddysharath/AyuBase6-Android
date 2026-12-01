@@ -2,7 +2,7 @@
 
 What this gives the app: real Google sign-in, one trial record per Google account (so a reinstall does not restart the 30 days), and a gift list for family and friends.
 
-In the Android app the launch screen with Google sign-in, the profile circle and the trial record are on by default. Nothing is locked yet: no paused alerts, no greyed switches and no Subscribe, until Play billing exists. The website (ayubase6.com) is unchanged and has no sign-in. Until `google-services.json` is added to the build, the app uses a simulated sign-in ("Test user").
+In the Android app the launch screen with Google sign-in, the profile circle and the trial record are on by default. Guests are locked (a lock on the switches, only Water and two medicines ring); signed-in users are not locked until Play billing exists. The website (ayubase6.com) is unchanged and has no sign-in. Until `google-services.json` is added to the build, the app uses a simulated sign-in ("Test user").
 
 You need: a Google account, about 20 minutes, and access to this GitHub repository's settings.
 
@@ -112,7 +112,7 @@ If sign-in says "did not finish": check that the fingerprint of the build you in
 
 | Field name | Type | Value |
 |---|---|---|
-| `plan` | string | `premium`, `trial` or `free` (see `firebase/GRANTS.md` for what each does) |
+| `plan` | string | `premium`, `trial` or `guest` (see `firebase/GRANTS.md` for what each does) |
 | `startDate` | timestamp | optional: the first day of access. Leave it out to start at once |
 | `expiryDate` | timestamp | leave the field out for lifetime access |
 | `note` | string | optional: your own reminder, for example "Brother, lifetime". The app ignores it |
