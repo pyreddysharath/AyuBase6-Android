@@ -20,6 +20,8 @@
     // the person's app data in their Google account (see the page's cloud sync)
     cloudLoad: function(){ return P.cloudLoad ? P.cloudLoad() : Promise.resolve({ error:'unavailable' }); },
     cloudSave: function(data, enc){ return P.cloudSave ? P.cloudSave({ data:data, enc:enc||'raw' }) : Promise.resolve({ error:'unavailable' }); },
+    cloudPrefLoad: function(){ return P.cloudPrefLoad ? P.cloudPrefLoad() : Promise.resolve({ error:'unavailable' }); },
+    cloudPrefSave: function(on){ return P.cloudPrefSave ? P.cloudPrefSave({ on:!!on }) : Promise.resolve({ error:'unavailable' }); },
     cloudDelete: function(){ return P.cloudDelete ? P.cloudDelete() : Promise.resolve({ error:'unavailable' }); }
   };
   function noop(){}

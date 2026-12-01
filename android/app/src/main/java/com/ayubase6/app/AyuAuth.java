@@ -249,9 +249,46 @@ final class AyuAuth {
             final DocumentReference m = available(c) ? cloudDoc("main") : null;
             final DocumentReference p = available(c) ? cloudDoc("prev") : null;
             if (m == null || p == null) { cb.done(null, "signin"); return; }
+            final DocumentReference pf = cloudDoc("pref");
             FirebaseFirestore.getInstance().runTransaction((Transaction.Function<Void>) tr -> {
-                tr.delete(m); tr.delete(p); return null;
+                tr.delete(m); tr.delete(p);
+                if (pf != null) { Map<String, Object> o = new HashMap<>(); o.put("on", false); o.put("updatedAt", FieldValue.serverTimestamp()); tr.set(pf, o); }
+                return null;
             }).addOnCompleteListener(t -> {
+                JSONObject o = new JSONObject();
+                try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
+                cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : "offline");
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** The person's answer to "Save your app data to the cloud?" is kept in the account too, so a reinstall does not ask again. */
+    static void cloudPrefLoad(Context c, final Result cb) {
+        try {
+            DocumentReference d = available(c) ? cloudDoc("pref") : null;
+            if (d == null) { cb.done(null, "signin"); return; }
+            d.get(Source.SERVER).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) { cb.done(null, "offline"); return; }
+                JSONObject o = new JSONObject();
+                try {
+                    DocumentSnapshot r = t.getResult();
+                    boolean has = r != null && r.exists() && r.getBoolean("on") != null;
+                    o.put("ok", true); o.put("exists", has);
+                    if (has) o.put("on", r.getBoolean("on"));
+                } catch (Exception ignored) { }
+                cb.done(o, null);
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    static void cloudPrefSave(Context c, boolean on, final Result cb) {
+        try {
+            DocumentReference d = available(c) ? cloudDoc("pref") : null;
+            if (d == null) { cb.done(null, "signin"); return; }
+            Map<String, Object> m = new HashMap<>();
+            m.put("on", on);
+            m.put("updatedAt", FieldValue.serverTimestamp());
+            d.set(m).addOnCompleteListener(t -> {
                 JSONObject o = new JSONObject();
                 try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
                 cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : "offline");

@@ -28,6 +28,13 @@ service cloud.firestore {
                             && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
     }
 
+    // The answer to "Save your app data to the cloud?" (on or off), so a reinstall does not ask again.
+    match /users/{uid}/backup/pref {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.data.keys().hasOnly(['on', 'updatedAt'])
+                            && request.resource.data.on is bool;
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

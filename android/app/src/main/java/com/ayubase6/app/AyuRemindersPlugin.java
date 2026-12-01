@@ -147,6 +147,10 @@ public class AyuRemindersPlugin extends Plugin {
         AyuAuth.cloudSave(getContext(), d, enc, (st, err) -> authReply(call, st, err));
     }
     @PluginMethod
+    public void cloudPrefLoad(PluginCall call) { AyuAuth.cloudPrefLoad(getContext(), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void cloudPrefSave(PluginCall call) { AyuAuth.cloudPrefSave(getContext(), Boolean.TRUE.equals(call.getBoolean("on", false)), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
     public void cloudDelete(PluginCall call) { AyuAuth.cloudDelete(getContext(), (st, err) -> authReply(call, st, err)); }
 
     @PluginMethod
