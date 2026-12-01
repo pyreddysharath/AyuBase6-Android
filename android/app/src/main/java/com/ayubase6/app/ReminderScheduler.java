@@ -861,7 +861,7 @@ final class ReminderScheduler {
         saveSnoozes(c, keep);
     }
 
-    static void cancel(Context c, String tag) { NotificationManagerCompat.from(c).cancel(idFor(tag)); dropEmptySummaries(c); }
+    static void cancel(Context c, String tag) { NotificationManagerCompat.from(c).cancel(idFor(tag)); dropEmptySummaries(c, idFor(tag)); }   // the one just cancelled may still be listed for a moment: it does not count, so its section header goes with it at once
 
     // ── One stack per section: Care (sky blue), Reminders (lime), Mind ──
     private static String groupKey(NotificationArt.Theme t) { return t == NotificationArt.ROUTINES ? "ayu-care" : t == NotificationArt.MIND ? "ayu-mind" : "ayu-reminders"; }
@@ -893,13 +893,14 @@ final class ReminderScheduler {
         } catch (RuntimeException ignored) { }
     }
     /** Takes a section's header away when none of its notifications is left. */
-    static void dropEmptySummaries(Context c) {
+    static void dropEmptySummaries(Context c) { dropEmptySummaries(c, -1); }
+    static void dropEmptySummaries(Context c, int ignoreId) {
         try {
             android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null || android.os.Build.VERSION.SDK_INT < 23) return;
             java.util.Set<String> live = new java.util.HashSet<>();
             for (android.service.notification.StatusBarNotification sb : nm.getActiveNotifications()) {
-                if (sb.getId() >= 9101 && sb.getId() <= 9103) continue;
+                if ((sb.getId() >= 9101 && sb.getId() <= 9103) || sb.getId() == ignoreId) continue;
                 String g = sb.getNotification().getGroup();
                 if (g != null) live.add(g);
             }
