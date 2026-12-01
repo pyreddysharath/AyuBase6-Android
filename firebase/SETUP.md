@@ -112,7 +112,7 @@ If sign-in says "did not finish": check that the fingerprint of the build you in
 
 | Field name | Type | Value |
 |---|---|---|
-| `plan` | string | `premium` (any text works for now; the app only checks that the row exists) |
+| `plan` | string | `premium`, `trial` or `free` (see `firebase/GRANTS.md` for what each does) |
 | `startDate` | timestamp | optional: the first day of access. Leave it out to start at once |
 | `expiryDate` | timestamp | leave the field out for lifetime access |
 | `note` | string | optional: your own reminder, for example "Brother, lifetime". The app ignores it |

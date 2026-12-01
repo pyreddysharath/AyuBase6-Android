@@ -163,10 +163,14 @@ final class AyuAuth {
                     long now = System.currentTimeMillis();
                     boolean started = st == null || st.toDate().getTime() <= now;
                     boolean live = exp == null || exp.toDate().getTime() > now;
-                    if (started && live) {
+                    // plan: premium (full access), trial (a custom trial ending on the expiry date) or free (back to the free allowance).
+                    // Capitals and spaces do not matter; a missing plan means premium; anything else is ignored.
+                    String pl = str(g, "plan", "Plan");
+                    pl = pl == null ? "premium" : pl.trim().toLowerCase(Locale.ROOT);
+                    boolean known = pl.equals("premium") || pl.equals("trial") || pl.equals("free");
+                    if (started && live && known) {
                         JSONObject gj = new JSONObject();
-                        String pl = str(g, "plan", "Plan");
-                        gj.put("plan", pl == null ? "premium" : pl);
+                        gj.put("plan", pl);
                         gj.put("expiry", exp == null ? 0 : exp.toDate().getTime());   // 0 = lifetime
                         o.put("grant", gj);
                     }
