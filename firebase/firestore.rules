@@ -19,6 +19,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // The person's own app data (reminders, health records, settings), one newest copy and one previous copy. Only the owner can read, write or delete it.
+    match /users/{uid}/backup/{doc} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && doc in ['main', 'prev']
+                            && request.resource.data.keys().hasOnly(['data', 'enc', 'updatedAt'])
+                            && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

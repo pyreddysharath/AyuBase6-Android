@@ -26,6 +26,9 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
+import com.google.firebase.firestore.Transaction;
+import com.google.firebase.firestore.WriteBatch;
 
 import org.json.JSONObject;
 
@@ -179,6 +182,81 @@ final class AyuAuth {
             if (t.isSuccessful()) remember(c, o);
             cb.done(t.isSuccessful() ? o : cached(c), null);
         });
+    }
+
+    // ── The person's app data in their own account: users/{uid}/backup/main (newest) and /prev (the copy before it) ──
+    private static DocumentReference cloudDoc(String name) {
+        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+        if (u == null) return null;
+        return FirebaseFirestore.getInstance().collection("users").document(u.getUid()).collection("backup").document(name);
+    }
+
+    private static JSONObject cloudAnswer(DocumentSnapshot d) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("ok", true);
+            boolean has = d != null && d.exists() && d.getString("data") != null;
+            o.put("exists", has);
+            if (has) {
+                o.put("data", d.getString("data"));
+                String enc = d.getString("enc");
+                o.put("enc", enc == null ? "raw" : enc);
+                Timestamp t = d.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                o.put("updatedAt", t == null ? 0 : t.toDate().getTime());
+            }
+        } catch (Exception ignored) { }
+        return o;
+    }
+
+    /** Reads the newest cloud copy straight from the server (never from a stale cache). */
+    static void cloudLoad(Context c, final Result cb) {
+        try {
+            DocumentReference m = available(c) ? cloudDoc("main") : null;
+            if (m == null) { cb.done(null, "signin"); return; }
+            m.get(Source.SERVER).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) cb.done(null, "offline"); else cb.done(cloudAnswer(t.getResult()), null);
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Saves the data; the old newest copy becomes the previous one. A transaction fails when offline instead of queueing a stale write. */
+    static void cloudSave(Context c, final String data, final String enc, final Result cb) {
+        try {
+            final DocumentReference m = available(c) ? cloudDoc("main") : null;
+            final DocumentReference p = available(c) ? cloudDoc("prev") : null;
+            if (m == null || p == null) { cb.done(null, "signin"); return; }
+            FirebaseFirestore.getInstance().runTransaction((Transaction.Function<Void>) tr -> {
+                DocumentSnapshot cur = tr.get(m);
+                if (cur.exists() && cur.getData() != null) tr.set(p, cur.getData());
+                Map<String, Object> n = new HashMap<>();
+                n.put("data", data);
+                n.put("enc", enc);
+                n.put("updatedAt", FieldValue.serverTimestamp());
+                tr.set(m, n);
+                return null;
+            }).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) { cb.done(null, "offline"); return; }
+                m.get(Source.SERVER).addOnCompleteListener(t2 -> {
+                    if (!t2.isSuccessful()) cb.done(null, "offline"); else cb.done(cloudAnswer(t2.getResult()), null);
+                });
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Deletes both cloud copies. */
+    static void cloudDelete(Context c, final Result cb) {
+        try {
+            final DocumentReference m = available(c) ? cloudDoc("main") : null;
+            final DocumentReference p = available(c) ? cloudDoc("prev") : null;
+            if (m == null || p == null) { cb.done(null, "signin"); return; }
+            FirebaseFirestore.getInstance().runTransaction((Transaction.Function<Void>) tr -> {
+                tr.delete(m); tr.delete(p); return null;
+            }).addOnCompleteListener(t -> {
+                JSONObject o = new JSONObject();
+                try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
+                cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : "offline");
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
     }
 
     /** A field of the gift row under the first of these names it has (the console fields may be typed in lower case or with capitals and spaces). */

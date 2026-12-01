@@ -16,7 +16,11 @@
   window.ayuAuth = {
     state: function(){ return P.authState ? P.authState() : Promise.resolve({ available:false }); },
     signIn: function(){ return P.authSignIn ? P.authSignIn() : Promise.resolve({ available:false, error:'unavailable' }); },
-    signOut: function(){ return P.authSignOut ? P.authSignOut() : Promise.resolve({ signed:false }); }
+    signOut: function(){ return P.authSignOut ? P.authSignOut() : Promise.resolve({ signed:false }); },
+    // the person's app data in their Google account (see the page's cloud sync)
+    cloudLoad: function(){ return P.cloudLoad ? P.cloudLoad() : Promise.resolve({ error:'unavailable' }); },
+    cloudSave: function(data, enc){ return P.cloudSave ? P.cloudSave({ data:data, enc:enc||'raw' }) : Promise.resolve({ error:'unavailable' }); },
+    cloudDelete: function(){ return P.cloudDelete ? P.cloudDelete() : Promise.resolve({ error:'unavailable' }); }
   };
   function noop(){}
   function ls(k, v){ try{ if(arguments.length > 1) localStorage.setItem(k, v); else return localStorage.getItem(k); }catch(e){} }

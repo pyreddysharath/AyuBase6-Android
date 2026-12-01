@@ -136,6 +136,19 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void authSignOut(PluginCall call) { AyuAuth.signOut(getContext(), (st, err) -> authReply(call, st, err)); }
 
+    // ── The person's app data in their Google account ──
+    @PluginMethod
+    public void cloudLoad(PluginCall call) { AyuAuth.cloudLoad(getContext(), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void cloudSave(PluginCall call) {
+        String d = call.getString("data");
+        if (d == null) { authReply(call, null, "nodata"); return; }
+        String enc = call.getString("enc", "raw");
+        AyuAuth.cloudSave(getContext(), d, enc, (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
+    public void cloudDelete(PluginCall call) { AyuAuth.cloudDelete(getContext(), (st, err) -> authReply(call, st, err)); }
+
     @PluginMethod
     public void takeActions(PluginCall call) {
         JSObject r = new JSObject();

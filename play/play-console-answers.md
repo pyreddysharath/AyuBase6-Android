@@ -39,10 +39,11 @@ https://ayubase6.com/privacy.html
   - **Device or other IDs** (advertising ID): collected and shared, for **Advertising or marketing**; not processed ephemerally; collection is required for ads (people can refuse Advertising in the app's cookie settings).
   - **App activity → App interactions** and **App info and performance → Diagnostics**: collected by the ads SDK for ads and analytics of ads.
   - **Approximate location**: may be derived from the IP address by the ads SDK, for advertising.
-- Everything the person enters (health readings, routines, reminders, choices): **stays on the device; not collected**.
+- Everything the person enters (health readings, routines, reminders, choices): **stays on the device** for guests. For people **signed in with Google** it is also **saved to their account in the cloud (Firebase)** so it can be restored on a new phone. Declare: **Health and fitness → Health info** and **Fitness info**, and **App activity** if you list reminders there — **collected, not shared**, optional (only when signed in), purpose **App functionality** (also tick **Account management** for the sign-in). Also declare **Personal info → Email address, Name** (sign-in and trial), purpose **App functionality / Account management**.
 - Feedback form: **name and message** are sent to the developer when the person submits feedback — **Personal info → Name**, **Messages → Other in-app messages**: collected, not shared, optional, for **App functionality / Developer communications**.
 - Data encrypted in transit: **Yes** (HTTPS).
-- People can ask for data deletion: **Yes** — on-device data is deleted by clearing the app's data or uninstalling; for feedback, through the Feedback form.
+- People can ask for data deletion: **Yes** — in the app: menu → **Delete my cloud data** removes the cloud copy; on-device data is deleted by clearing the app's data or uninstalling; for feedback, through the Feedback form. Enter this in Play Console's "Delete account / data" section as an in-app path (a web link for it can come later if you add accounts to the website).
+- Privacy policy wording to add: *"If you sign in with Google, AyuBase6 saves a copy of your app data (reminders, health records and settings) in your own account on Google Firebase, so you can restore it on a new phone. Only you can read it. You can delete it any time from the menu (Delete my cloud data). Guests' data never leaves the phone."*
 - Check Google's current "Mobile Ads SDK data disclosure" page before submitting; it lists exactly what the ads SDK collects.
 
 ### Exact alarms (`SCHEDULE_EXACT_ALARM`)
