@@ -108,12 +108,18 @@ If sign-in says "did not finish": check that the fingerprint of the build you in
 
 1. Firestore, **Data** tab, **Start collection** (first time) or **Add document** in `grants`.
 2. Collection ID: `grants`. **Document ID**: their Gmail address in lower case, for example `name@gmail.com`.
-3. Add these fields:
-   - `plan` (string): `premium`
-   - `start` (timestamp): optional, the first day of access
-   - `expiry` (timestamp): leave this field out for lifetime access
-4. Click **Save**. Their app picks it up at the next launch or within 3 hours, and shows "Premium · gifted".
-5. To end a gift, delete the document or set `expiry` to a past date.
+3. Add these fields. The names must be spelled exactly like this (capital letters and spaces count):
+
+| Field name | Type | Value |
+|---|---|---|
+| `Plan` (or `plan`) | string | `premium` |
+| `Start Date` (or `start`) | timestamp | optional: the first day of access |
+| `Expiry Date` (or `expiry`) | timestamp | leave the field out for lifetime access |
+
+   **Date fields must have the type `timestamp`**, not `string`. In the Firestore console, set the Type dropdown to `timestamp`, then pick the date and time from the calendar box. There is no format to type (no dd-MMM-yyyy). The console shows it like `31 December 2026 at 00:00:00 UTC+5:30`. A date typed as text is ignored.
+   **Expiry:** access ends at the exact moment you set. To end after the last full day, pick the next day at 00:00 (for example, last day 30 December, set 31 December 00:00). Leave the field out for lifetime.
+4. Click **Save**. Their app picks it up at the next launch or within 3 hours, and shows **Premium**.
+5. To end a gift, delete the document or set the expiry to a past date.
 
 ## What is stored
 

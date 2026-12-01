@@ -158,14 +158,15 @@ final class AyuAuth {
             try {
                 if (t.isSuccessful() && t.getResult() != null && t.getResult().exists()) {
                     DocumentSnapshot g = t.getResult();
-                    Timestamp exp = g.getTimestamp("expiry");
-                    Timestamp st = g.getTimestamp("start");
+                    Timestamp exp = ts(g, "expiry", "Expiry Date");
+                    Timestamp st = ts(g, "start", "Start Date");
                     long now = System.currentTimeMillis();
                     boolean started = st == null || st.toDate().getTime() <= now;
                     boolean live = exp == null || exp.toDate().getTime() > now;
                     if (started && live) {
                         JSONObject gj = new JSONObject();
-                        gj.put("plan", g.getString("plan") == null ? "premium" : g.getString("plan"));
+                        String pl = str(g, "plan", "Plan");
+                        gj.put("plan", pl == null ? "premium" : pl);
                         gj.put("expiry", exp == null ? 0 : exp.toDate().getTime());   // 0 = lifetime
                         o.put("grant", gj);
                     }
@@ -174,5 +175,15 @@ final class AyuAuth {
             if (t.isSuccessful()) remember(c, o);
             cb.done(t.isSuccessful() ? o : cached(c), null);
         });
+    }
+
+    /** A field of the gift row under the first of these names it has (the console fields may be typed in lower case or with capitals and spaces). */
+    private static Timestamp ts(DocumentSnapshot g, String... names) {
+        for (String n : names) { try { Timestamp t = g.getTimestamp(n); if (t != null) return t; } catch (RuntimeException ignored) { } }
+        return null;
+    }
+    private static String str(DocumentSnapshot g, String... names) {
+        for (String n : names) { try { String v = g.getString(n); if (v != null && !v.isEmpty()) return v; } catch (RuntimeException ignored) { } }
+        return null;
     }
 }
