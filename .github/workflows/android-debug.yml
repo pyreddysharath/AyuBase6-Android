@@ -72,6 +72,33 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      # Prints the public fingerprints (SHA-1 and SHA-256) of the signing keys, for Firebase (Google sign-in).
+      # They are not secrets. They show on the run's summary page and in this step's log. Passwords are never printed.
+      - name: Print signing fingerprints (for Firebase)
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          {
+            echo "### Signing fingerprints"
+            echo "Copy each value into Firebase: Project settings, General, Your apps, Add fingerprint."
+            echo
+            echo "**Debug key (test builds)**"
+            echo '```'
+            keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android 2>/dev/null | grep -E "SHA1:|SHA256:" | sed 's/^ *//' || true
+            echo '```'
+            if [ -n "$RELEASE_KEYSTORE_B64" ] && [ -n "$RELEASE_KEYSTORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ]; then
+              echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fp.jks"
+              echo
+              echo "**Release key (APK on ayubase6.com)**"
+              echo '```'
+              keytool -list -v -keystore "$RUNNER_TEMP/fp.jks" -alias "$RELEASE_KEY_ALIAS" -storepass "$RELEASE_KEYSTORE_PASSWORD" 2>/dev/null | grep -E "SHA1:|SHA256:" | sed 's/^ *//' || true
+              echo '```'
+              rm -f "$RUNNER_TEMP/fp.jks"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Firebase (real Google sign-in and the plan record). Optional secret GOOGLE_SERVICES_JSON_B64 = base64 of google-services.json.
       # Without it the app builds as before and the page keeps its simulated sign-in.
       - name: Firebase config (if set)
