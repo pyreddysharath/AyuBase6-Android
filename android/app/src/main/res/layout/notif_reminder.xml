@@ -20,4 +20,11 @@
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="1dp" />   <!-- a spacer (a plain View is not allowed in a notification layout: the notification would not show) -->
         <ImageView android:id="@+id/nr_off" android:layout_width="34dp" android:layout_height="34dp" android:contentDescription="Turn off this reminder" />
     </LinearLayout>
+    <LinearLayout android:id="@+id/nr_med" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" android:visibility="gone">
+        <TextView android:id="@+id/nr_taken" android:layout_width="0dp" android:layout_weight="1" android:layout_height="34dp" android:gravity="center" android:text="✓ Taken" android:textStyle="bold" android:textSize="14sp" android:textColor="@color/med_taken_fg" android:background="@drawable/med_btn_taken" />
+        <TextView android:layout_width="8dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/nr_snooze" android:layout_width="0dp" android:layout_weight="1" android:layout_height="34dp" android:gravity="center" android:text="Snooze" android:textStyle="bold" android:textSize="14sp" android:textColor="@color/med_snooze_fg" android:background="@drawable/med_btn_snooze" />
+        <TextView android:layout_width="8dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/nr_skip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="34dp" android:gravity="center" android:text="Skip" android:textStyle="bold" android:textSize="14sp" android:textColor="@color/med_skip_fg" android:background="@drawable/med_btn_skip" />
+    </LinearLayout>
 </LinearLayout>

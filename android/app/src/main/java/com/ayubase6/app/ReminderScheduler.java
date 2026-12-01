@@ -577,11 +577,17 @@ final class ReminderScheduler {
             } catch (Exception | OutOfMemoryError e) { pic = false; }
         }
         boolean own = false;
-        if (!pic && (acts.containsKey(A_EYES_START) || acts.containsKey(A_BREATHE_START) || acts.containsKey(A_DONE) || countMs > 0 || (tapKey != null && (tapKey.endsWith("break") || tapKey.endsWith("breathe"))))) {   // the app's own drawing: Start, the countdown, Done / Not yet
+        if (!pic && (acts.containsKey(A_TAKEN) || acts.containsKey(A_EYES_START) || acts.containsKey(A_BREATHE_START) || acts.containsKey(A_DONE) || countMs > 0 || (tapKey != null && (tapKey.endsWith("break") || tapKey.endsWith("breathe"))))) {   // the app's own drawing: Start, the countdown, Done / Not yet
             try {
                 PendingIntent start = acts.containsKey(A_EYES_START) ? acts.get(A_EYES_START) : acts.get(A_BREATHE_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
                 int tint = NotificationArt.titleColor(c, theme);
                 android.widget.RemoteViews small = offView(c, title, body, start, false, countMs, dn, ny, tint), big = offView(c, title, body, start, true, countMs, dn, ny, tint);
+                if (acts.containsKey(A_TAKEN)) for (android.widget.RemoteViews rv : new android.widget.RemoteViews[]{small, big}) {   // Medicine: Taken, Snooze, Skip as three tints of the section colour
+                    rv.setViewVisibility(R.id.nr_med, android.view.View.VISIBLE);
+                    rv.setOnClickPendingIntent(R.id.nr_taken, acts.get(A_TAKEN));
+                    if (acts.containsKey(A_SNOOZE10)) rv.setOnClickPendingIntent(R.id.nr_snooze, acts.get(A_SNOOZE10)); else rv.setViewVisibility(R.id.nr_snooze, android.view.View.GONE);
+                    if (acts.containsKey(A_SKIP)) rv.setOnClickPendingIntent(R.id.nr_skip, acts.get(A_SKIP)); else rv.setViewVisibility(R.id.nr_skip, android.view.View.GONE);
+                }
                 small.setTextColor(R.id.nr_title, NotificationArt.titleColor(c, theme)); big.setTextColor(R.id.nr_title, NotificationArt.titleColor(c, theme));
                 b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big).setCustomHeadsUpContentView(small);
                 b.setLargeIcon((android.graphics.Bitmap) null);   // no picture at the top right: the text uses the full width
@@ -604,7 +610,7 @@ final class ReminderScheduler {
             } catch (Throwable ignored) { }
         }
         for (java.util.Map.Entry<String, PendingIntent> e : acts.entrySet()) {
-            if (own && (A_EYES_START.equals(e.getKey()) || A_BREATHE_START.equals(e.getKey()) || A_DONE.equals(e.getKey()) || A_NOT_YET.equals(e.getKey()))) continue;   // already in the app's own drawing
+            if (own && (A_EYES_START.equals(e.getKey()) || A_BREATHE_START.equals(e.getKey()) || A_DONE.equals(e.getKey()) || A_NOT_YET.equals(e.getKey()) || A_TAKEN.equals(e.getKey()) || A_SNOOZE10.equals(e.getKey()) || A_SKIP.equals(e.getKey()))) continue;   // already in the app's own drawing
             b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, actionLabel(e.getKey())), e.getValue()).setAuthenticationRequired(false).build());   // works from the lock screen without unlocking
         }
         try {
