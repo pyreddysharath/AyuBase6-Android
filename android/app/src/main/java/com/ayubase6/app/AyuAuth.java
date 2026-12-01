@@ -153,6 +153,7 @@ final class AyuAuth {
         try {
             o.put("name", u.getDisplayName() == null ? "" : u.getDisplayName());
             o.put("email", email);
+            o.put("photo", u.getPhotoUrl() == null ? "" : u.getPhotoUrl().toString());
             Timestamp st = trial == null ? null : trial.getTimestamp("start", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
             o.put("trialStart", st == null ? System.currentTimeMillis() : st.toDate().getTime());
         } catch (Exception ignored) { }
