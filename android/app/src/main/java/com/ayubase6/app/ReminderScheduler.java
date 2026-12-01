@@ -565,8 +565,10 @@ final class ReminderScheduler {
             acts.put(a, PendingIntent.getBroadcast(c, (tag + "|" + a).hashCode(), ai, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         // Care (My Day Plan and Health Breaks): closes by itself after the chosen minutes, when that is switched on
-        try { if (theme == NotificationArt.ROUTINES && !silent) { JSONObject ar = loadRules(c); int am = ar == null ? 0 : ar.optInt("autoDismissMin", 0); if (am > 0 && am <= 240) b.setTimeoutAfter(am * 60000L); } } catch (Throwable ignored) { }
-        if (nextTimeoutMs > 0) { b.setTimeoutAfter(nextTimeoutMs); nextTimeoutMs = 0; }
+        long sweepMs = 0;   // when this notification removes itself, its section header is checked a moment later
+        try { if (theme == NotificationArt.ROUTINES && !silent) { JSONObject ar = loadRules(c); int am = ar == null ? 0 : ar.optInt("autoDismissMin", 0); if (am > 0 && am <= 240) { b.setTimeoutAfter(am * 60000L); sweepMs = am * 60000L; } } } catch (Throwable ignored) { }
+        if (nextTimeoutMs > 0) { b.setTimeoutAfter(nextTimeoutMs); sweepMs = nextTimeoutMs; nextTimeoutMs = 0; }
+        sweepHooks(c, b, tag, sweepMs);
         // Posture check: the sitting picture opens under the text (the standard picture style, so its own buttons are normal buttons)
         boolean pic = false;
         if (tapKey != null && tapKey.endsWith("posture")) {
@@ -875,6 +877,19 @@ final class ReminderScheduler {
                 .setGroup(g).setGroupSummary(true).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .setSilent(true).setOnlyAlertOnce(true).setAutoCancel(true).build();
             NotificationManagerCompat.from(c).notify(summaryId(g), n);
+        } catch (RuntimeException ignored) { }
+    }
+    /** The section header (the quiet "Care" line) must not stay behind: it is checked when a reminder is swiped away and when one removes itself. */
+    static final String A_SWEEP = "com.ayubase6.app.SWEEP";
+    private static void sweepHooks(Context c, NotificationCompat.Builder b, String tag, long afterMs) {
+        try {
+            Intent si = new Intent(c, ActionReceiver.class).setAction(A_SWEEP);
+            b.setDeleteIntent(PendingIntent.getBroadcast(c, 7052, si, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            if (afterMs > 0) {
+                AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + afterMs + 1500L,
+                    PendingIntent.getBroadcast(c, (String.valueOf(tag) + "|sweep").hashCode(), si, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            }
         } catch (RuntimeException ignored) { }
     }
     /** Takes a section's header away when none of its notifications is left. */

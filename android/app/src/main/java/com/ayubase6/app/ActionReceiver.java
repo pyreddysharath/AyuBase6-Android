@@ -13,6 +13,11 @@ public class ActionReceiver extends BroadcastReceiver {
         final Context app = context.getApplicationContext();
         final String key = intent.getStringExtra(ReminderScheduler.EXTRA_KEY), action = intent.getStringExtra(EXTRA_ACTION);
         final String tag = intent.getStringExtra(EXTRA_TAG), title = intent.getStringExtra(EXTRA_TITLE), body = intent.getStringExtra(EXTRA_BODY);
+        if (ReminderScheduler.A_SWEEP.equals(intent.getAction())) {   // a reminder was swiped away or removed itself: drop the section header if nothing is left under it
+            final PendingResult pr = goAsync();
+            new Thread(() -> { try { Thread.sleep(700); } catch (InterruptedException ignored) { } try { ReminderScheduler.dropEmptySummaries(app); } finally { pr.finish(); } }, "ayu-sweep").start();
+            return;
+        }
         if (ReminderScheduler.A_EYES_DONE.equals(intent.getAction())) {   // Eyes (20-20-20): the countdown is over
             ReminderScheduler.eyesFinished(app, tag, title, intent.getStringExtra(ReminderScheduler.EXTRA_SECTION)); return;
         }
