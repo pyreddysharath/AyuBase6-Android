@@ -5,6 +5,9 @@ import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    /** The launch screen (animated logo, corner shapes, sign-in) is drawn by the page. While it loads the phone shows only the page colour, so the logo and shapes are not shown twice. Set to false to bring the old logo splash back. */
+    private static final boolean WEB_LAUNCH = true;
+
     // Start screen (logo + name + "Life Basics") stays over the page until the page has drawn its first screen
     // (the page tells us through the plugin), or 8 s at most, so there is no white screen.
     static volatile boolean bootReady = false;
@@ -42,7 +45,7 @@ public class MainActivity extends BridgeActivity {
             ov.setBackgroundColor(0xFFF6F8FB);   // the app's page colour, as the start screen before it
             // Two soft corner shapes in the logo's colours: green top-left, blue bottom-right (one big circle each; the earlier version with a smaller second circle is commit 37231e4)
             final int[][] sh = { {0xFFA9D58C, 230}, {0xFF93BFE8, 217} };
-            for (int k = 0; k < 2; k++) {
+            for (int k = 0; k < 2 && !WEB_LAUNCH; k++) {
                 int[] d = sh[k];
                 android.view.View v = new android.view.View(this);
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
@@ -65,9 +68,9 @@ public class MainActivity extends BridgeActivity {
                 pulse.start();
                 iv.setTag(pulse);
             } catch (Throwable ignored) {}
-            kids[2] = iv; ov.addView(iv);
+            if (!WEB_LAUNCH) { kids[2] = iv; ov.addView(iv); }   // with the web launch screen the phone shows only the page colour: the page draws the logo and the corner shapes itself
             // One short tip under the logo (from the kept copy; nothing when there is none)
-            final String tip = StartTips.pick(this);
+            final String tip = WEB_LAUNCH ? null : StartTips.pick(this);
             if (tip != null) {
                 android.widget.TextView tv = new android.widget.TextView(this);
                 tv.setText("\u201C" + tip + "\u201D"); tv.setTextColor(0xFF334155); tv.setTextSize(13f); tv.setGravity(android.view.Gravity.CENTER);

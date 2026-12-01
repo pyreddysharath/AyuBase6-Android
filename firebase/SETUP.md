@@ -2,7 +2,7 @@
 
 What this gives the app: real Google sign-in, one trial record per Google account (so a reinstall does not restart the 30 days), and a gift list for family and friends.
 
-Nothing here changes what Google Play users see. The sign-in screen and profile appear only when the plan test switch is on. Until `google-services.json` is added to the build, the app keeps its simulated sign-in.
+In the Android app the launch screen with Google sign-in, the profile circle and the trial record are on by default. Nothing is locked yet: no paused alerts, no greyed switches and no Subscribe, until Play billing exists. The website (ayubase6.com) is unchanged and has no sign-in. Until `google-services.json` is added to the build, the app uses a simulated sign-in ("Test user").
 
 You need: a Google account, about 20 minutes, and access to this GitHub repository's settings.
 
@@ -59,18 +59,20 @@ When the app is on Google Play, Google signs it with its own key. Then: Play Con
 
 ## Step 4. Turn on Google sign-in
 
-1. In the left menu click **Build**, then **Authentication**, then **Get started**.
-2. Open the **Sign-in method** tab, click **Google**.
-3. Switch **Enable** on.
-4. **Public-facing name** `AyuBase6`. **Support email**: choose your email.
-5. Click **Save**.
+1. In the left menu click **Authentication**. It is under **Project shortcuts**, or open **Product categories** and then **Security**. If the left menu looks different, use **Search for products** at the top and type `Authentication`.
+2. On the Authentication page click **Get started** (scroll to the top of the page if you only see "Learn more" cards).
+3. Open the **Sign-in method** tab and click **Google**.
+4. Switch **Enable** on.
+5. **Public-facing name**: `AyuBase6`. **Support email**: choose your email.
+6. Click **Save**.
 
 ## Step 5. Create the database and its rules
 
-1. Left menu: **Build**, then **Firestore Database**, then **Create database**.
-2. **Edition**: Standard. **Location**: `asia-south1 (Mumbai)`. Click **Next**.
-3. Choose **Start in production mode**. Click **Create**.
-4. Open the **Rules** tab. Delete what is there, paste the full contents of `firebase/firestore.rules` from this repository, click **Publish**.
+1. In the left menu open **Product categories**, then **Databases and storage**, then **Firestore**. (Or use **Search for products** and type `Firestore`.)
+2. Click **Create database**.
+3. **Edition**: Standard. **Location**: `asia-south1 (Mumbai)`. Click **Next**.
+4. Choose **Start in production mode**. Click **Create**.
+5. Open the **Rules** tab. Delete what is there, paste the full contents of `firebase/firestore.rules` from this repository, and click **Publish**.
 
 ## Step 6. Download the config file
 
@@ -93,17 +95,18 @@ Do this after Steps 3 and 4 (the file must be downloaded after Google sign-in is
 ## Step 8. Build and try it
 
 1. GitHub, **Actions**, **Android debug APK**, **Run workflow**. In the log, the step "Firebase config (if set)" should say `Firebase config added`.
-2. Install the new build.
-3. Footer, **Backup & Restore**, **App updates**: tap seven times quickly on an empty space to switch plan test mode on. The app reloads.
-4. On the launch screen tap **Sign in with Google** and choose your account.
-5. Open the profile circle: it should show your name and email and "Free trial · 30 days left".
-6. In the Firebase console, Firestore Database, **Data** tab: a `trials` collection now holds one document for your account.
+2. Install the new build and open it. The launch screen animates, then shows **Sign in with Google** and **Continue as guest**.
+3. Tap **Sign in with Google** and choose your account. (After you sign in once, later launches show only the short animation and open the home screen.)
+4. Tap the profile circle (bottom left): it shows your name and email and "Signed in. Everything is on."
+5. In the Firebase console, **Firestore**, **Data** tab: a `trials` collection now holds one document for your account, with the start date. Uninstalling and signing in again keeps that same date.
 
-If sign-in says "did not finish": check that the fingerprint of the build you installed is in Step 3 (a release APK and a debug APK have different fingerprints), and that the config file was downloaded after Step 4.
+If sign-in says "did not finish": check that the fingerprint of the build you installed is in Step 3 (a release APK and a debug APK have different fingerprints), and that the config file was downloaded after Step 4 and after the fingerprints were added.
+
+**Optional, for testing only: test mode.** It switches the locking on so you can try the guest and expired states. Open Backup & Restore, App updates, and tap seven times quickly on an empty space. The app reloads and the profile card shows a Test mode section with buttons for each state. Use **Turn test mode off** to go back. Normal users never see this.
 
 ## Gifts (family, friends)
 
-1. Firestore Database, **Data** tab, **Start collection** (first time) or **Add document** in `grants`.
+1. Firestore, **Data** tab, **Start collection** (first time) or **Add document** in `grants`.
 2. Collection ID: `grants`. **Document ID**: their Gmail address in lower case, for example `name@gmail.com`.
 3. Add these fields:
    - `plan` (string): `premium`
