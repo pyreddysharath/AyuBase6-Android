@@ -260,8 +260,10 @@
     if(alarmList().length && perm !== 'granted'){ try{ window.Notification.requestPermission(); }catch(e){} }
     setTimeout(function(){ sync(true); }, 100);
   });
+  // Plan test mode (off by default): while the plan is locked the page keeps only the free allowance in the rules
+  function planFilter(r){ try{ return (typeof window.ayuPlanFilter === 'function') ? window.ayuPlanFilter(r) : r; }catch(e){ return r; } }
   function currentRules(){
-    try{ return addVibrate(addAlarm(addAnchors((window.ayuPush && typeof ayuPush.buildRules === 'function') ? ayuPush.buildRules() : null))); }catch(e){ return null; }
+    try{ return planFilter(addVibrate(addAlarm(addAnchors((window.ayuPush && typeof ayuPush.buildRules === 'function') ? ayuPush.buildRules() : null)))); }catch(e){ return null; }
   }
   // Vibrate switches (Checks, Health Breaks and each section, each Personal Reminder) go to the phone only, not to the server rules.
   function addVibrate(rules){
