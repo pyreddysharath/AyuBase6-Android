@@ -100,11 +100,6 @@ public class MainActivity extends BridgeActivity {
         } catch (Throwable ignored) {}
     }
 
-    static volatile String sbJs = null;
-    void applySbJs() {
-        try { if (sbJs != null && getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().evaluateJavascript(sbJs, null); } catch (Throwable ignored) {}
-    }
-
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AyuRemindersPlugin.class);
@@ -127,13 +122,7 @@ public class MainActivity extends BridgeActivity {
                 // stops above them. With gesture navigation (a thin line) nothing is tappable there and the page stays full screen.
                 androidx.core.graphics.Insets tap = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.tappableElement());
                 int bar = Math.max(tap.bottom, 0);
-                v.setPadding(tap.left, 0, tap.right, bar);
-                // The page now draws under the status bar (launch screen and background included); it is told the bar height in CSS pixels
-                final int sbPx = Math.round(sb.top / v.getResources().getDisplayMetrics().density);
-                final String js = "document.documentElement.style.setProperty('--ayu-sb','" + sbPx + "px');try{localStorage.setItem('ayuBase6-sb','" + sbPx + "px')}catch(e){}";
-                sbJs = js;
-                applySbJs();
-                v.postDelayed(MainActivity.this::applySbJs, 400); v.postDelayed(MainActivity.this::applySbJs, 1500); v.postDelayed(MainActivity.this::applySbJs, 4000);
+                v.setPadding(tap.left, sb.top, tap.right, bar);
                 // The page is told there is no top bar to avoid (the strip above it is already taken), so the top is the same from the first frame
                 androidx.core.view.WindowInsetsCompat.Builder nb = new androidx.core.view.WindowInsetsCompat.Builder(insets)
                     .setInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars(), androidx.core.graphics.Insets.NONE)
