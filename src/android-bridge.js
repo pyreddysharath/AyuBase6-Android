@@ -25,6 +25,8 @@
     cloudPrefSave: function(on){ return P.cloudPrefSave ? P.cloudPrefSave({ on:!!on }) : Promise.resolve({ error:'unavailable' }); },
     cloudDelete: function(){ return P.cloudDelete ? P.cloudDelete() : Promise.resolve({ error:'unavailable' }); }
   };
+  // Free-trial notices (7, 3 and 1 days before the end, and at the end): the page hands over the end time
+  window.ayuTrialNotices = function(end, on){ try{ if(P.trialNotices) P.trialNotices({ end:Number(end)||0, on:!!on }); }catch(e){} };
   function noop(){}
   function ls(k, v){ try{ if(arguments.length > 1) localStorage.setItem(k, v); else return localStorage.getItem(k); }catch(e){} }
 
