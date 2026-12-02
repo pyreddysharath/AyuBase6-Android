@@ -2,13 +2,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // One trial record per Google account. The app writes it once, with the server's own clock; nobody can change or delete it.
+    // One trial record per Google account. The app writes it once, with the server's own clock; nobody can change it; only the owner can delete it (account deletion).
     match /trials/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
                     && request.resource.data.keys().hasOnly(['email', 'name', 'start'])
                     && request.resource.data.start == request.time;
-      allow update, delete: if false;
+      allow update: if false;
+      // the owner can delete it (Delete my account, ayubase6.com/delete-account.html); a new sign-in later starts a new record
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // Gifted access (family, friends): written only from the Firebase console. The signed-in person can read their own row.

@@ -15,14 +15,14 @@ https://ayubase6.com/privacy.html
 **Yes, my app contains ads.** (Google AdSense, shown in the app through Google's WebView API for Ads, only after the person agrees to Advertising.)
 
 ### App access
-**All functionality is available without special access.** (No login.)
+**Some or all functionality is restricted by login** once the trial and locking are switched on (guests can look around but cannot add reminders). Give the reviewers a **test Google account** (create a new Gmail account just for this; any Google account starts a free 30-day trial automatically) with its email and password, and the steps: open the app, tap **Sign in with Google**, choose that account. If everything is still unlocked for guests at the time of upload, answer **All functionality is available without special access** instead. Never put the password in this repository.
 
 ### Content rating (IARC questionnaire)
 - Category: **Reference, News, or Educational** is not right; choose **"All other app types"**.
 - Violence, sexuality, language, controlled substances, gambling: **No** to all.
 - Users can interact or share content: **No** (feedback goes only to the developer).
 - Shares the user's location: **No**.
-- Digital purchases: **No**.
+- Digital purchases: **No** while the app is free. **Yes** once the paid plan (Google Play Billing) is added.
 - Expected rating: Everyone / 3+.
 
 ### Target audience and content
@@ -42,7 +42,8 @@ https://ayubase6.com/privacy.html
 - Everything the person enters (health readings, routines, reminders, choices): **stays on the device** for guests. For people **signed in with Google** it is also **saved to their account in the cloud (Firebase)** so it can be restored on a new phone. Declare: **Health and fitness → Health info** and **Fitness info**, and **App activity** if you list reminders there — **collected, not shared**, optional (only when signed in), purpose **App functionality** (also tick **Account management** for the sign-in). Also declare **Personal info → Email address, Name** (sign-in and trial), purpose **App functionality / Account management**.
 - Feedback form: **name and message** are sent to the developer when the person submits feedback — **Personal info → Name**, **Messages → Other in-app messages**: collected, not shared, optional, for **App functionality / Developer communications**.
 - Data encrypted in transit: **Yes** (HTTPS).
-- People can ask for data deletion: **Yes** — in the app: menu → **Backup & Restore → Delete my cloud data** removes the cloud copy; on-device data is deleted by clearing the app's data or uninstalling; for feedback, through the Feedback form. Enter this in Play Console's "Delete account / data" section as an in-app path (a web link for it can come later if you add accounts to the website).
+- People can ask for data deletion: **Yes**. In the app: menu → **Backup & Restore → Delete my cloud data** removes the cloud copy, and **Delete my account** opens the account deletion page. On the website: the profile icon → **Delete my account**. Web link to enter in Play Console (Data safety → Data deletion, and App content → Account deletion): **https://ayubase6.com/delete-account.html**. It deletes the cloud copy, the trial record (name, email, trial start date) and the Firebase sign-in record. On-device data is removed by clearing the app's data or uninstalling; feedback through the Feedback form.
+- Data types for signed-in people, add: **Personal info → Name** and **Email address** (from Google sign-in and the trial record; collected, not shared, for **App functionality** and **Account management**; deletable), and **Health and fitness / App activity** data saved in the cloud copy (collected, not shared, for **App functionality**, optional, deletable).
 - Privacy policy wording to add: *"If you sign in with Google, AyuBase6 saves a copy of your app data (reminders, health records and settings) in your own account on Google Firebase, so you can restore it on a new phone. Only you can read it. You can delete it any time from the menu (Delete my cloud data). Guests' data never leaves the phone."*
 - Check Google's current "Mobile Ads SDK data disclosure" page before submitting; it lists exactly what the ads SDK collects.
 
@@ -62,3 +63,17 @@ Used only for the reminders the person turns on.
 
 ## After going live
 - The website's Get the app can point to the Play Store, and the in-app update card can open the Play page (small change; ask Claude).
+
+## Account deletion (Play requirement for apps with sign-in)
+- In-app path: menu → Backup & Restore → **Delete my account** (opens https://ayubase6.com/delete-account.html). Web link for the Console: the same address.
+- The page signs the person in with Google again, then deletes the cloud copy (`users/{uid}/backup/*`), the trial record (`trials/{uid}`) and the Firebase user. Needs the Firestore rules in `firebase/firestore.rules` published (owner may delete `trials/{uid}`).
+- Known trade-off: someone can delete the account and sign in again for a new 30-day trial. Once Google Play Billing is in, Play limits a free trial to one per Google account.
+
+## Before the first upload (checklist)
+1. Publish `firebase/firestore.rules` in the Firebase console (Firestore Database → Rules), including the trial-record delete rule.
+2. `privacy.html` (updated 02-Dec-2026) lists sign-in, cloud saving, the trial record and account deletion; Data safety answers match it.
+3. Raise `play/version.properties` code; run the publish workflow; take the `.aab` artifact.
+4. Add the test Google account details in App access (if guests are locked).
+5. Closed test (check the current tester and day requirement), then production.
+6. Payments: not built. Create the subscription (₹365 a year, 30-day free trial) in Play Console and add Play Billing in the app before charging; until then the app is free.
+7. Keep the website's Download App tab (APK) until the moment the Play listing is live, then point it to the Play Store link.
