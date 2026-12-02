@@ -67,6 +67,14 @@ public class AyuRemindersPlugin extends Plugin {
         call.resolve();
     }
 
+    /** The launch screen is over: the whole screen is held as a picture while the page takes its top strip back, then the picture fades out. */
+    @PluginMethod
+    public void launchFinish(final PluginCall call) {
+        final android.app.Activity a = getActivity();
+        if (a == null) { MainActivity.launchFull = false; call.resolve(); return; }
+        a.runOnUiThread(new Runnable() { @Override public void run() { MainActivity.finishLaunch(a, call); } });
+    }
+
     /** The colour of the strip behind the clock and signal icons: the section colour, sent by the page when the section changes. */
     @PluginMethod
     public void setBarColor(final PluginCall call) {

@@ -16,6 +16,35 @@ public class MainActivity extends BridgeActivity {
     static volatile int barColor = 0xFFF6F8FB;
     // While the launch screen shows, the page uses the whole screen (the launch picture also covers the strip behind the clock and icons)
     static volatile boolean launchFull = false;
+    // The launch screen is over. The page needs its top strip back (the page moves down), and that move would show as a jerk. So the whole screen is copied into a picture first,
+    // the picture covers the screen while the page settles under it, then it fades away to the home page.
+    static void finishLaunch(final android.app.Activity a, final com.getcapacitor.PluginCall call) {
+        final com.getcapacitor.JSObject res = new com.getcapacitor.JSObject();
+        try {
+            final android.view.View decor = a.getWindow().getDecorView();
+            final int w = decor.getWidth(), h = decor.getHeight();
+            if (!launchFull || w <= 0 || h <= 0) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); return; }
+            final android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
+            android.view.PixelCopy.request(a.getWindow(), bmp, new android.view.PixelCopy.OnPixelCopyFinishedListener() {
+                @Override public void onPixelCopyFinished(int copyResult) {
+                    try {
+                        if (copyResult != android.view.PixelCopy.SUCCESS) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); return; }
+                        final android.widget.ImageView iv = new android.widget.ImageView(a);
+                        iv.setImageBitmap(bmp); iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+                        ((android.view.ViewGroup) decor).addView(iv, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                        launchFull = false; applyInsetsAgain(a);
+                        res.put("snap", true); call.resolve(res);
+                        hd.postDelayed(new Runnable() { @Override public void run() {
+                            iv.animate().alpha(0f).setDuration(450).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() { @Override public void run() {
+                                try { ((android.view.ViewGroup) decor).removeView(iv); } catch (Throwable ignored) {}
+                            } }).start();
+                        } }, 380);
+                    } catch (Throwable t) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); }
+                }
+            }, hd);
+        } catch (Throwable t) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); }
+    }
     static void applyInsetsAgain(android.app.Activity a) {
         try { android.view.View v = a.findViewById(android.R.id.content); if (v != null) androidx.core.view.ViewCompat.requestApplyInsets(v); } catch (Throwable ignored) {}
     }
