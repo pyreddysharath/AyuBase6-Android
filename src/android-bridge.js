@@ -16,6 +16,7 @@
   window.ayuAuth = {
     state: function(){ return P.authState ? P.authState() : Promise.resolve({ available:false }); },
     signIn: function(){ return P.authSignIn ? P.authSignIn() : Promise.resolve({ available:false, error:'unavailable' }); },
+    deleteAccount: function(){ return P.authDeleteAccount ? P.authDeleteAccount() : Promise.resolve({ error:'unavailable' }); },
     signOut: function(){ return P.authSignOut ? P.authSignOut() : Promise.resolve({ signed:false }); },
     // the person's app data in their Google account (see the page's cloud sync)
     cloudLoad: function(){ return P.cloudLoad ? P.cloudLoad() : Promise.resolve({ error:'unavailable' }); },

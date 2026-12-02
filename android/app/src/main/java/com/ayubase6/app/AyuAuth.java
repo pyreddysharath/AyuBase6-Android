@@ -20,6 +20,7 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.firestore.DocumentReference;
@@ -259,6 +260,75 @@ final class AyuAuth {
                 JSONObject o = new JSONObject();
                 try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
                 cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : "offline");
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    // ── Delete the account: the cloud copies, the trial record and the sign-in itself. Google is asked again only when Firebase wants a recent sign-in. ──
+    private interface Cred { void got(AuthCredential ac, String error); }
+
+    private static void googleCredential(final Activity a, final Cred cb) {
+        final Context c = a.getApplicationContext();
+        try {
+            GetSignInWithGoogleOption opt = new GetSignInWithGoogleOption.Builder(webClientId(c)).build();
+            GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
+            Executor ex = androidx.core.content.ContextCompat.getMainExecutor(a);
+            CredentialManager.create(a).getCredentialAsync(a, req, new CancellationSignal(), ex,
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override public void onResult(GetCredentialResponse r) {
+                        try {
+                            Credential cred = r.getCredential();
+                            if (cred instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(cred.getType())) {
+                                String idToken = GoogleIdTokenCredential.createFrom(cred.getData()).getIdToken();
+                                cb.got(GoogleAuthProvider.getCredential(idToken, null), null);
+                            } else cb.got(null, "signin");
+                        } catch (Throwable t) { cb.got(null, "signin"); }
+                    }
+                    @Override public void onError(GetCredentialException e) {
+                        cb.got(null, e instanceof GetCredentialCancellationException ? "cancelled" : "signin");
+                    }
+                });
+        } catch (Throwable t) { cb.got(null, "signin"); }
+    }
+
+    private static void removeUser(final Activity a, final FirebaseUser u, final boolean retry, final Result cb) {
+        final Context c = a.getApplicationContext();
+        u.delete().addOnCompleteListener(t -> {
+            if (t.isSuccessful()) {
+                try { FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) { }
+                try { prefs(c).edit().remove("state").apply(); } catch (Throwable ignored) { }
+                cb.done(base(false), null);
+                return;
+            }
+            Exception e = t.getException();
+            if (retry && e instanceof FirebaseAuthRecentLoginRequiredException) {
+                a.runOnUiThread(() -> googleCredential(a, (ac, err) -> {
+                    if (ac == null) { cb.done(null, err == null ? "signin" : err); return; }
+                    u.reauthenticate(ac).addOnCompleteListener(t2 -> {
+                        if (!t2.isSuccessful()) cb.done(null, "signin"); else removeUser(a, u, false, cb);
+                    });
+                }));
+            } else cb.done(null, "offline");
+        });
+    }
+
+    static void deleteAccount(final Activity a, final Result cb) {
+        final Context c = a.getApplicationContext();
+        try {
+            if (!available(c)) { cb.done(null, "unavailable"); return; }
+            final FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+            if (u == null) { cb.done(null, "signin"); return; }
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            String uid = u.getUid();
+            WriteBatch b = db.batch();
+            DocumentReference bk = db.collection("users").document(uid);
+            b.delete(bk.collection("backup").document("main"));
+            b.delete(bk.collection("backup").document("prev"));
+            b.delete(bk.collection("backup").document("pref"));
+            b.delete(db.collection("trials").document(uid));
+            b.commit().addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) { cb.done(null, "offline"); return; }
+                removeUser(a, u, true, cb);
             });
         } catch (Throwable t) { cb.done(null, "offline"); }
     }
