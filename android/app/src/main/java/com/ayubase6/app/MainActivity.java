@@ -14,6 +14,11 @@ public class MainActivity extends BridgeActivity {
     // The status-bar strip at the top is reserved by the app itself, from the very first frame (it never moves or fills in later), and painted in the section colour
     // (the page tells us the colour through the plugin). The bottom stays full screen under the gesture bar.
     static volatile int barColor = 0xFFF6F8FB;
+    // While the launch screen shows, the page uses the whole screen (the launch picture also covers the strip behind the clock and icons)
+    static volatile boolean launchFull = false;
+    static void applyInsetsAgain(android.app.Activity a) {
+        try { android.view.View v = a.findViewById(android.R.id.content); if (v != null) androidx.core.view.ViewCompat.requestApplyInsets(v); } catch (Throwable ignored) {}
+    }
     static void applyBarColor(android.app.Activity a) {
         try { android.view.View v = a.findViewById(android.R.id.content); if (v != null) v.setBackgroundColor(barColor); } catch (Throwable ignored) {}
     }
@@ -130,6 +135,7 @@ public class MainActivity extends BridgeActivity {
                 int barOnly = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;
                 int top = sb.top;
                 if (barOnly > 0 && sb.top <= barOnly) top = sb.top - Math.round(sb.top * 0.25f);
+                if (launchFull) top = 0;
                 v.setPadding(tap.left, top, tap.right, bar);
                 // The page is told there is no top bar to avoid (the strip above it is already taken), so the top is the same from the first frame
                 androidx.core.view.WindowInsetsCompat.Builder nb = new androidx.core.view.WindowInsetsCompat.Builder(insets)
