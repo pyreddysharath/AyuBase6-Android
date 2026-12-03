@@ -266,6 +266,7 @@
     try{ rules.alarmTap = localStorage.getItem('ayuAlarmTap') === 'app' ? 'app' : 'clock'; }catch(e){}   // what tapping the phone's time opens (the phone's Clock unless AyuBase6 is chosen)
     return rules;
   }
+  state.muteSet = function(o){ return (P.muteSet ? P.muteSet({ until: Number(o && o.until) || 0 }) : Promise.resolve()).catch(noop); };   // Mute notifications: 0 = not muted
   state.previewTone = function(tone){ return P.previewTone({ tone:String(tone || 'rise') }); };
   state.stopPreview = function(){ return P.stopPreview().catch(noop); };
   state.saveTone = function(b64){ return P.saveTone({ base64:b64 }); };
