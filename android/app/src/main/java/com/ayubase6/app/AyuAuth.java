@@ -16,6 +16,7 @@ import androidx.credentials.exceptions.GetCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.AuthCredential;
@@ -159,7 +160,19 @@ final class AyuAuth {
             o.put("trialStart", st == null ? System.currentTimeMillis() : st.toDate().getTime());
         } catch (Exception ignored) { }
         if (email.isEmpty()) { remember(c, o); cb.done(o, null); return; }
+        // The gift row may sit in "grants" or "Grants" (capitals do not matter for the collection name; the document id stays the lower-case email).
         db.collection("grants").document(email).get().addOnCompleteListener(t -> {
+            if (t.isSuccessful() && t.getResult() != null && t.getResult().exists()) { giftDone(c, o, t, cb); return; }
+            db.collection("Grants").document(email).get().addOnCompleteListener(t2 -> {
+                if (t2.isSuccessful() && t2.getResult() != null && t2.getResult().exists()) giftDone(c, o, t2, cb);
+                else giftDone(c, o, t, cb);   // neither has it (or the second could not be read): the first answer decides
+            });
+        });
+    }
+
+    private static void giftDone(final Context c, final JSONObject o, final Task<DocumentSnapshot> t, final Result cb) {
+        {
+
             try {
                 if (t.isSuccessful() && t.getResult() != null && t.getResult().exists()) {
                     DocumentSnapshot g = t.getResult();
@@ -193,7 +206,7 @@ final class AyuAuth {
             } catch (Exception ignored) { }
             if (t.isSuccessful()) remember(c, o);
             cb.done(t.isSuccessful() ? o : cached(c), null);
-        });
+        }
     }
 
     // ── The person's app data in their own account: users/{uid}/backup/main (newest) and /prev (the copy before it) ──
@@ -378,23 +391,32 @@ final class AyuAuth {
     }
 
     /** A field of the gift row under the first of these names it has (the console fields may be typed in lower case or with capitals and spaces). */
-    private static Timestamp ts(DocumentSnapshot g, String... names) {
-        for (String n : names) { try { Timestamp t = g.getTimestamp(n); if (t != null) return t; } catch (RuntimeException ignored) { } }
+    /** The value of the first of these fields, whatever its capitals, spaces or dashes ("Plan", "expiry date", "Expiry-Date"). */
+    private static Object field(DocumentSnapshot g, String... names) {
+        Map<String, Object> d = g.getData();
+        if (d == null) return null;
+        for (String n : names) {
+            String k = norm(n);
+            for (Map.Entry<String, Object> e : d.entrySet()) { if (e.getValue() != null && norm(e.getKey()).equals(k)) return e.getValue(); }
+        }
         return null;
+    }
+    private static String norm(String s) { return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""); }
+    private static Timestamp ts(DocumentSnapshot g, String... names) {
+        Object v = field(g, names);
+        return v instanceof Timestamp ? (Timestamp) v : null;
     }
     /** A number field (a number, or text such as "60"); 0 when missing or not valid. */
     private static double num(DocumentSnapshot g, String... names) {
-        for (String n : names) {
-            try {
-                Object v = g.get(n);
-                if (v instanceof Number) { double d = ((Number) v).doubleValue(); if (d > 0 && d < 36500) return d; }
-                else if (v instanceof String) { double d = Double.parseDouble(((String) v).trim()); if (d > 0 && d < 36500) return d; }
-            } catch (RuntimeException ignored) { }
-        }
+        try {
+            Object v = field(g, names);
+            if (v instanceof Number) { double d = ((Number) v).doubleValue(); if (d > 0 && d < 36500) return d; }
+            else if (v instanceof String) { double d = Double.parseDouble(((String) v).trim()); if (d > 0 && d < 36500) return d; }
+        } catch (RuntimeException ignored) { }
         return 0;
     }
     private static String str(DocumentSnapshot g, String... names) {
-        for (String n : names) { try { String v = g.getString(n); if (v != null && !v.isEmpty()) return v; } catch (RuntimeException ignored) { } }
-        return null;
+        Object v = field(g, names);
+        return (v instanceof String && !((String) v).isEmpty()) ? (String) v : null;
     }
 }

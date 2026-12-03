@@ -21,6 +21,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Same rule for a collection typed with a capital letter ("Grants"): the app looks in both names.
+    match /Grants/{email} {
+      allow read: if request.auth != null && request.auth.token.email_verified == true
+                  && request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+
     // The person's own app data (reminders, health records, settings), one newest copy and one previous copy. Only the owner can read, write or delete it.
     match /users/{uid}/backup/{doc} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
