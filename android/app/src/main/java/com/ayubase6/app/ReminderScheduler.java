@@ -224,8 +224,18 @@ final class ReminderScheduler {
     private static String tapKey(Context c, JSONObject rules, org.json.JSONArray sn, long t, String key) {
         if (!"alarm-wake".equals(key)) return key;
         try {
-            if (rules != null) for (ReminderRules.Due d : ReminderRules.due(rules, local(t), t))
-                if (d.key.startsWith("alarm-") && !"alarm-wake".equals(d.key) && AlarmService.config(c, d.key) != null) return d.key;
+            if (rules != null) {
+                // the rules drop every other alarm in a minute where the wake-up alarm is due (only it rings), so look again without the wake-up alarm
+                JSONObject copy = new JSONObject(rules.toString());
+                org.json.JSONArray all = copy.optJSONArray("alarms"), rest = new org.json.JSONArray();
+                for (int i = 0; all != null && i < all.length(); i++) {
+                    JSONObject al = all.optJSONObject(i);
+                    if (al != null && !"wake".equals(al.optString("id"))) rest.put(al);
+                }
+                copy.put("alarms", rest);
+                for (ReminderRules.Due d : ReminderRules.due(copy, local(t), t))
+                    if (d.key.startsWith("alarm-") && AlarmService.config(c, d.key) != null) return d.key;
+            }
             for (int i = 0; sn != null && i < sn.length(); i++) {
                 JSONObject o = sn.optJSONObject(i);
                 if (o != null && o.optLong("t") == t && o.optBoolean("alarm", false) && !"alarm-wake".equals(o.optString("key", "alarm-rem"))) return o.optString("key", "alarm-rem");
