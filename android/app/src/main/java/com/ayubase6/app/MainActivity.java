@@ -182,6 +182,8 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             android.webkit.WebView wv = getBridge().getWebView();
             wv.getSettings().setTextZoom(100);
+            // No stretch or bounce at the top and bottom of the page: the locked header and the bottom banner stay still. To bring the bounce back, remove this line.
+            wv.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
             // Ads: the website's AdSense runs in the app through Google's WebView API for Ads.
             wv.getSettings().setJavaScriptEnabled(true);
             wv.getSettings().setDomStorageEnabled(true);
