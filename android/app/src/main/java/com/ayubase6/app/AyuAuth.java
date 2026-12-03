@@ -166,8 +166,18 @@ final class AyuAuth {
                     Timestamp exp = ts(g, "expiryDate", "expiry", "Expiry Date");
                     Timestamp st = ts(g, "startDate", "start", "Start Date");
                     long now = System.currentTimeMillis();
+                    // "days" (optional): the row also runs for that many days, counted from startDate, or from the account's trial start when there is no startDate.
+                    // When both a date and days are given, the later end wins. Every field is optional; one that is missing or not valid is ignored.
+                    long expMs = exp == null ? 0 : exp.toDate().getTime();
+                    double days = num(g, "days", "Days");
+                    if (days > 0) {
+                        long from = st != null ? st.toDate().getTime() : o.optLong("trialStart", now);
+                        if (from <= 0) from = now;
+                        long daysEnd = from + Math.round(days * 86400000d);
+                        if (daysEnd > expMs) expMs = daysEnd;
+                    }
                     boolean started = st == null || st.toDate().getTime() <= now;
-                    boolean live = exp == null || exp.toDate().getTime() > now;
+                    boolean live = expMs == 0 || expMs > now;
                     // plan: premium (full access), trial (a custom trial ending on the expiry date) or guest (back to the guest allowance; "free" still works as guest).
                     // Capitals and spaces do not matter; a missing plan means premium; anything else is ignored.
                     String pl = str(g, "plan", "Plan");
@@ -176,7 +186,7 @@ final class AyuAuth {
                     if (started && live && known) {
                         JSONObject gj = new JSONObject();
                         gj.put("plan", pl);
-                        gj.put("expiry", exp == null ? 0 : exp.toDate().getTime());   // 0 = lifetime
+                        gj.put("expiry", expMs);   // 0 = lifetime
                         o.put("grant", gj);
                     }
                 }
@@ -371,6 +381,17 @@ final class AyuAuth {
     private static Timestamp ts(DocumentSnapshot g, String... names) {
         for (String n : names) { try { Timestamp t = g.getTimestamp(n); if (t != null) return t; } catch (RuntimeException ignored) { } }
         return null;
+    }
+    /** A number field (a number, or text such as "60"); 0 when missing or not valid. */
+    private static double num(DocumentSnapshot g, String... names) {
+        for (String n : names) {
+            try {
+                Object v = g.get(n);
+                if (v instanceof Number) { double d = ((Number) v).doubleValue(); if (d > 0 && d < 36500) return d; }
+                else if (v instanceof String) { double d = Double.parseDouble(((String) v).trim()); if (d > 0 && d < 36500) return d; }
+            } catch (RuntimeException ignored) { }
+        }
+        return 0;
     }
     private static String str(DocumentSnapshot g, String... names) {
         for (String n : names) { try { String v = g.getString(n); if (v != null && !v.isEmpty()) return v; } catch (RuntimeException ignored) { } }

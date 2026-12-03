@@ -11,6 +11,7 @@ One document per person, in the Firestore collection `grants`. You edit these in
 | `plan` | string | yes | `premium`, `trial`, `guest` (capitals do not matter) | What the person gets. See below. A missing plan counts as `premium`. Any other text is ignored. |
 | `startDate` | timestamp | no | a date and time | The row starts to apply on this moment. Leave the field out to apply at once. |
 | `expiryDate` | timestamp | no | a date and time | The row stops applying on this moment. Leave the field out for no end (permanent). |
+| `days` | number | no | a whole or part number of days, e.g. `60` | The row also runs for this many days, counted from `startDate` (or, with no `startDate`, from the day the account's free trial started). With both `expiryDate` and `days`, the later end wins. Leave it out if not needed. A missing, zero, negative or non-number value is ignored. |
 | `note` | string | no | any harmless text | Your own reminder. The app ignores it. Do not write anything private: the person's phone can read their own row. |
 
 Dates must have the type `timestamp` (pick the date from the calendar box; there is no format to type). A date saved as text is ignored. The console does not accept an empty date: delete the field instead of leaving it blank.
