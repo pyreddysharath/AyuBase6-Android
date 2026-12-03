@@ -25,6 +25,11 @@
     cloudPrefSave: function(on){ return P.cloudPrefSave ? P.cloudPrefSave({ on:!!on }) : Promise.resolve({ error:'unavailable' }); },
     cloudDelete: function(){ return P.cloudDelete ? P.cloudDelete() : Promise.resolve({ error:'unavailable' }); }
   };
+  // Google Play subscription: { available, active, expiry, renewing }; available is false until a subscription id is set in AyuBilling.java
+  window.ayuBilling = {
+    state: function(){ return P.billingState ? P.billingState() : Promise.resolve({ available:false }); },
+    buy: function(product){ return P.billingBuy ? P.billingBuy({ product:product||'' }) : Promise.resolve({ available:false, error:'unavailable' }); }
+  };
   // Free-trial notices (7, 3 and 1 days before the end, and at the end): the page hands over the end time
   window.ayuTrialNotices = function(end, on){ try{ if(P.trialNotices) P.trialNotices({ end:Number(end)||0, on:!!on }); }catch(e){} };
   function noop(){}

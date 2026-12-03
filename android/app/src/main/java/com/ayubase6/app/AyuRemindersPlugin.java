@@ -152,6 +152,17 @@ public class AyuRemindersPlugin extends Plugin {
         if (getActivity() == null) { authReply(call, null, "signin"); return; }
         getActivity().runOnUiThread(() -> AyuAuth.signIn(getActivity(), (st, err) -> authReply(call, st, err)));
     }
+    // ── Google Play subscription (off until a subscription id is listed in AyuBilling.PRODUCTS) ──
+    private void billingReply(PluginCall call, boolean avail, boolean active, String product, long expiry, boolean renewing, String err) {
+        JSObject o = new JSObject(); o.put("available", avail); o.put("active", active); o.put("product", product); o.put("expiry", expiry); o.put("renewing", renewing);
+        if (err != null && err.length() > 0) o.put("error", err);
+        call.resolve(o);
+    }
+    @PluginMethod
+    public void billingState(PluginCall call) { AyuBilling.state(getContext(), (a, ac, p, e, r, er) -> billingReply(call, a, ac, p, e, r, er)); }
+    @PluginMethod
+    public void billingBuy(PluginCall call) { AyuBilling.buy(getActivity(), call.getString("product"), (a, ac, p, e, r, er) -> billingReply(call, a, ac, p, e, r, er)); }
+
     @PluginMethod
     public void authSignOut(PluginCall call) { AyuAuth.signOut(getContext(), (st, err) -> authReply(call, st, err)); }
 
