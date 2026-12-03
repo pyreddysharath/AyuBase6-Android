@@ -126,6 +126,14 @@ final class ReminderScheduler {
     }
 
     // ── A quiet note two hours before an alarm rings ("Alarm at 6:30 AM"), also on the lock screen ──
+    // ── Mute all: until this time nothing rings or shows (the switches stay as they are); the page sets it, 0 = not muted ──
+    static final String PREF_MUTE = "muteUntil";
+    static boolean muted(Context c) { return System.currentTimeMillis() < prefs(c).getLong(PREF_MUTE, 0); }
+    static void setMute(Context c, long untilMs) {
+        prefs(c).edit().putLong(PREF_MUTE, Math.max(0, untilMs)).apply();
+        if (untilMs > System.currentTimeMillis()) { cancel(c, UPCOMING_TAG); }
+        try { reschedule(c); } catch (Throwable ignored) { }
+    }
     static final String UPCOMING_TAG = "alarm-upcoming";
     static final String A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
     /** "Dismiss" on the note before an alarm: that ring is skipped (a repeating alarm rings next time as scheduled). */
@@ -140,7 +148,7 @@ final class ReminderScheduler {
             for (ReminderRules.Due d : ReminderRules.due(rules, local(t), t))
                 if (d.key.startsWith("alarm-") && AlarmService.config(c, d.key) != null) { ring = t; key = d.key; title = d.title; break; }
         }
-        if (ring == 0) { cancel(c, UPCOMING_TAG); return; }
+        if (ring == 0 || muted(c)) { cancel(c, UPCOMING_TAG); return; }
         long ms = ring * 60000L, left = ms - System.currentTimeMillis();
         if (prefs(c).getLong(PREF_UP_DISMISSED, 0) == ms) { cancel(c, UPCOMING_TAG); return; }   // "Dismiss" was tapped for this ring
         if (left > UPCOMING_MS) {   // not yet: come back two hours before it
@@ -333,6 +341,12 @@ final class ReminderScheduler {
     private static void onAlarmInner(Context c, long target) {
         JSONObject rules = loadRules(c);
         long now = System.currentTimeMillis() / 60000L;
+        if (muted(c)) {   // Mute all: what is due now is skipped (not queued); "Not yet" reminders that fell inside the mute are dropped too
+            org.json.JSONArray sn0 = snoozes(c), keep0 = new org.json.JSONArray();
+            for (int i = 0; i < sn0.length(); i++) { JSONObject o = sn0.optJSONObject(i); if (o != null && o.optLong("t") > now) keep0.put(o); }
+            saveSnoozes(c, keep0);
+            return;
+        }
         if (rules != null && target > 0) {
             long from = Math.max(target, now - MAX_LATE_MIN);
             Map<String, ReminderRules.Due> latest = new LinkedHashMap<>();

@@ -169,6 +169,12 @@ public class AyuRemindersPlugin extends Plugin {
     public void cloudPrefLoad(PluginCall call) { AyuAuth.cloudPrefLoad(getContext(), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
     public void cloudPrefSave(PluginCall call) { AyuAuth.cloudPrefSave(getContext(), Boolean.TRUE.equals(call.getBoolean("on", false)), (st, err) -> authReply(call, st, err)); }
+    /** Mute all: "until" = the time (ms) the mute ends, 0 = not muted. Reminders and alarms due before then are skipped. */
+    @PluginMethod
+    public void muteSet(PluginCall call) {
+        try { ReminderScheduler.setMute(getContext(), (long) call.getDouble("until", 0d).doubleValue()); } catch (Throwable ignored) { }
+        call.resolve();
+    }
     @PluginMethod
     public void trialNotices(PluginCall call) {
         try { TrialNotice.plan(getContext(), (long) call.getDouble("end", 0d).doubleValue(), call.getBoolean("on", false)); } catch (Exception ignored) { }
