@@ -219,6 +219,21 @@ final class ReminderScheduler {
     }
 
     /** What tapping the phone's time / next alarm opens: this alarm in AyuBase6, or the phone's own Clock app. tapOut[0] = "app" or "clock". */
+    /** What tapping the phone's alarm time opens. When the Care wake-up alarm and an Alarm & Clock alarm are due in the same minute, the Alarm & Clock alarm wins;
+     *  with no such alarm at that minute it stays the wake-up alarm. Which alarm rings is not changed. */
+    private static String tapKey(Context c, JSONObject rules, org.json.JSONArray sn, long t, String key) {
+        if (!"alarm-wake".equals(key)) return key;
+        try {
+            if (rules != null) for (ReminderRules.Due d : ReminderRules.due(rules, local(t), t))
+                if (d.key.startsWith("alarm-") && !"alarm-wake".equals(d.key) && AlarmService.config(c, d.key) != null) return d.key;
+            for (int i = 0; sn != null && i < sn.length(); i++) {
+                JSONObject o = sn.optJSONObject(i);
+                if (o != null && o.optLong("t") == t && o.optBoolean("alarm", false) && !"alarm-wake".equals(o.optString("key", "alarm-rem"))) return o.optString("key", "alarm-rem");
+            }
+        } catch (Exception ignored) {}
+        return key;
+    }
+
     private static PendingIntent showIntent(Context c, JSONObject rules, String ringKey, String[] tapOut) {
         String sec = "alarm-wake".equals(ringKey) ? "routines" : "alerts";
         Intent open = new Intent(c, MainActivity.class)
@@ -272,7 +287,7 @@ final class ReminderScheduler {
                 boolean rings = ringKey != null;
                 if (canExact(c) && rings) {
                     String[] tap = new String[1];
-                    PendingIntent show = showIntent(c, rules, ringKey, tap);
+                    PendingIntent show = showIntent(c, rules, tapKey(c, rules, sn, next, ringKey), tap);
                     am.setAlarmClock(new AlarmManager.AlarmClockInfo(ms, show), pi);
                     clockMs = ms; clockTap = tap[0];
                 }
@@ -282,7 +297,7 @@ final class ReminderScheduler {
                 // so the phone shows it (lock screen, status bar) and it rings on time
                 if (!rings && nextRing > 0 && nextRing != next && canExact(c)) {
                     String[] tap = new String[1];
-                    PendingIntent show = showIntent(c, rules, nextRingKey, tap);
+                    PendingIntent show = showIntent(c, rules, tapKey(c, rules, sn, nextRing, nextRingKey), tap);
                     long rms = nextRing * 60000L;
                     am.setAlarmClock(new AlarmManager.AlarmClockInfo(rms, show), ringIntent(c, nextRing));
                     clockMs = rms; clockTap = tap[0];
