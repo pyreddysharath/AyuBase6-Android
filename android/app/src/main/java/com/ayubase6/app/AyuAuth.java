@@ -42,7 +42,7 @@ import java.util.concurrent.Executor;
 /**
  * Real Google sign-in (Firebase Authentication) and the plan record in Firestore.
  *   trials/{uid}        written once, with the server's own clock: { email, name, start }
- *   grants/{email}      written by the owner in the Firebase console: { plan, start, expiry }  (no expiry = lifetime)
+ *   grants/{email}      written by the owner in the Firebase console: { plan, start, expiry, admin }  (no expiry = lifetime; admin true = admin tools)
  * Everything here is optional: without google-services.json (no Firebase in the build) available() is false and the page
  * keeps its simulated sign-in. The last answer is kept on the phone, so the plan still shows offline.
  */
@@ -176,6 +176,9 @@ final class AyuAuth {
             try {
                 if (t.isSuccessful() && t.getResult() != null && t.getResult().exists()) {
                     DocumentSnapshot g = t.getResult();
+                    // admin (optional, true/false): set only in the Firebase console; it lets that person use the admin tools in the app's menu. Cached with the rest of the answer for offline use.
+                    Object av = field(g, "admin", "isAdmin");
+                    if (av instanceof Boolean ? (Boolean) av : (av instanceof String && ((String) av).trim().equalsIgnoreCase("true"))) o.put("admin", true);
                     Timestamp exp = ts(g, "expiryDate", "expiry", "Expiry Date");
                     Timestamp st = ts(g, "startDate", "start", "Start Date");
                     long now = System.currentTimeMillis();
