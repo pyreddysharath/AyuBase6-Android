@@ -128,8 +128,8 @@ final class ReminderScheduler {
     // ── A quiet note two hours before an alarm rings ("Alarm at 6:30 AM"), also on the lock screen ──
     static final String UPCOMING_TAG = "alarm-upcoming";
     static final String A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
-    /** "Dismiss" on the note before an alarm: the note goes away for this ring; the alarm still rings. */
-    static void dismissUpcoming(Context c, long ringMs) { prefs(c).edit().putLong(PREF_UP_DISMISSED, ringMs).apply(); cancel(c, UPCOMING_TAG); }
+    /** "Dismiss" on the note before an alarm: that ring is skipped (a repeating alarm rings next time as scheduled). */
+    static void dismissUpcoming(Context c, long ringMs) { prefs(c).edit().putLong(PREF_UP_DISMISSED, ringMs).apply(); cancel(c, UPCOMING_TAG); reschedule(c); }
     private static final long UPCOMING_MS = 2 * 60 * 60000L;
     private static void upcoming(Context c, AlarmManager am, JSONObject rules, long now) {
         Intent wi = new Intent(c, AlarmReceiver.class).setAction("com.ayubase6.app.UPCOMING");
@@ -241,7 +241,7 @@ final class ReminderScheduler {
                 if (due.isEmpty()) continue;
                 if (next == 0) next = t;
                 for (ReminderRules.Due d : due)
-                    if (nextRing == 0 && d.key.startsWith("alarm-") && AlarmService.config(c, d.key) != null) { nextRing = t; nextRingKey = d.key; }
+                    if (nextRing == 0 && d.key.startsWith("alarm-") && t * 60000L != prefs(c).getLong(PREF_UP_DISMISSED, 0) && AlarmService.config(c, d.key) != null) { nextRing = t; nextRingKey = d.key; }
                 if (nextRing != 0) break;
             }
         }
@@ -345,6 +345,7 @@ final class ReminderScheduler {
                 ReminderRules.Due d = e.getValue();
                 // Checks → Alarm rings (only if it is due now, not hours late); everything else is a notification
                 boolean isAlarm = d.key.startsWith("alarm-") && AlarmService.config(c, d.key) != null;
+                if (isAlarm && dueAt.getOrDefault(d.key, 0L) * 60000L == prefs(c).getLong(PREF_UP_DISMISSED, 0)) continue;   // "Dismiss" on the note: skip this ring
                 long late = now - dueAt.getOrDefault(d.key, 0L);
                 boolean ring = isAlarm && late <= 2;
                 if (isAlarm && !ring) AlarmLog.add(c, "late:" + d.key + ":" + late);
