@@ -14,7 +14,8 @@ service cloud.firestore {
     }
 
     // Gifted access (family, friends): written only from the Firebase console. The signed-in person can read their own row.
-    // Document id = the Gmail address in lower case.  Fields: plan ("premium"), start (timestamp, optional), expiry (timestamp; leave out for lifetime).
+    // Document id = the Gmail address in lower case.  Fields: plan ("premium"), start (timestamp, optional), expiry (timestamp; leave out for lifetime),
+    // admin (boolean, optional): true lets that person use the hidden test mode in the app. Nobody can write this from the app (write is false), so only you can set it in the console.
     match /grants/{email} {
       allow read: if request.auth != null && request.auth.token.email_verified == true
                   && request.auth.token.email.lower() == email;
