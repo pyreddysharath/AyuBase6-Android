@@ -405,7 +405,7 @@ final class AyuAuth {
     private static void addGrantRows(org.json.JSONArray rows, java.util.Set<String> seen, com.google.firebase.firestore.QuerySnapshot qs) throws Exception {
         for (DocumentSnapshot g : qs.getDocuments()) {
             String id = g.getId();
-            if (id.indexOf('@') <= 0) { String em = str(g, "email", "Email"); if (em != null && em.trim().length() > 0) id = em; }
+            if (id.indexOf('@') <= 0 && !id.startsWith("_")) { String em = str(g, "email", "Email"); if (em != null && em.trim().length() > 0) id = em; }
             id = id.trim().toLowerCase(Locale.ROOT);
             if (!seen.add(id)) continue;
             JSONObject r = new JSONObject();
@@ -419,6 +419,15 @@ final class AyuAuth {
             r.put("days", num(g, "days", "Days"));
             Object av = field(g, "admin", "isAdmin");
             r.put("admin", av instanceof Boolean ? (Boolean) av : (av instanceof String && ((String) av).trim().equalsIgnoreCase("true")));
+            if (g.getId().startsWith("_") && g.getData() != null) {
+                org.json.JSONArray raw = new org.json.JSONArray();
+                for (Map.Entry<String, Object> e : g.getData().entrySet()) {
+                    Object v = e.getValue();
+                    String sv = v instanceof Timestamp ? ((Timestamp) v).toDate().toString() : String.valueOf(v);
+                    org.json.JSONArray f = new org.json.JSONArray(); f.put(e.getKey()); f.put(sv); raw.put(f);
+                }
+                r.put("raw", raw);
+            }
             rows.put(r);
         }
     }
