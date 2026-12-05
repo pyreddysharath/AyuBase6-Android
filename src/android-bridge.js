@@ -626,6 +626,7 @@
   function openTap(d){
     if(!ready){ pendingTap = d; return; }
     var key = String(d && d.key || ''), section = String(d && d.section || '');
+    try{ if(window.ayuPlan && window.ayuPlan.close) window.ayuPlan.close(); }catch(e){}   // an open menu card or menu page is closed first, so the tapped section is what shows
     if(/^alarm-[a-z]+$/.test(key) && typeof window.ayuShowAlarm === 'function'){ window.ayuShowAlarm(key.slice(6), true); return; }   // the phone's next-alarm tap
     if(section === 'clock'){
       try{ if(typeof switchTab === 'function') switchTab('alerts'); if(window.ayuRemTab) window.ayuRemTab('alarm'); if(window.ayuClockTab) window.ayuClockTab(/^(timer|stopwatch|world)$/.test(key) ? key : 'timer');
