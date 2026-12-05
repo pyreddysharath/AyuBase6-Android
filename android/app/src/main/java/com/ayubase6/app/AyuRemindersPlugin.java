@@ -176,6 +176,18 @@ public class AyuRemindersPlugin extends Plugin {
         String enc = call.getString("enc", "raw");
         AyuAuth.cloudSave(getContext(), d, enc, (st, err) -> authReply(call, st, err));
     }
+    // ── Admin: the grants table ──
+    @PluginMethod
+    public void grantsList(PluginCall call) { AyuAuth.grantsList(getContext(), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void grantSave(PluginCall call) {
+        String email = call.getString("email");
+        if (email == null) { authReply(call, null, "offline"); return; }
+        AyuAuth.grantSave(getContext(), email, call.getString("plan", "premium"), (long) call.getDouble("start", 0d).doubleValue(), (long) call.getDouble("expiry", 0d).doubleValue(),
+                call.getDouble("days", 0d).doubleValue(), Boolean.TRUE.equals(call.getBoolean("admin", false)), (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
+    public void grantDelete(PluginCall call) { AyuAuth.grantDelete(getContext(), call.getString("email"), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
     public void cloudPrefLoad(PluginCall call) { AyuAuth.cloudPrefLoad(getContext(), (st, err) -> authReply(call, st, err)); }
     @PluginMethod

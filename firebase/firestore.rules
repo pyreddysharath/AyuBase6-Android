@@ -13,19 +13,27 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Gifted access (family, friends): written only from the Firebase console. The signed-in person can read their own row.
-    // Document id = the Gmail address in lower case.  Fields: plan ("premium"), start (timestamp, optional), expiry (timestamp; leave out for lifetime),
-    // admin (boolean, optional): true lets that person use the hidden test mode in the app. Nobody can write this from the app (write is false), so only you can set it in the console.
+    // An admin is a person whose own grants row says admin: true (set in the console, or by another admin from the app's Admin page).
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/grants/$(request.auth.token.email.lower()))
+          && get(/databases/$(database)/documents/grants/$(request.auth.token.email.lower())).data.get('admin', false) in [true, 'true'];
+    }
+
+    // Gifted access (family, friends). Document id = the Gmail address in lower case.
+    // Fields: plan ("premium", "trial" or "guest"), start (timestamp, optional), expiry (timestamp; leave out for lifetime), days (number, optional),
+    // admin (boolean, optional): true lets that person use the Admin page (including this table).
+    // The signed-in person can read their own row. Only an admin can read all rows and add, change or remove rows.
     match /grants/{email} {
-      allow read: if request.auth != null && request.auth.token.email_verified == true
-                  && request.auth.token.email.lower() == email;
-      allow write: if false;
+      allow read: if (request.auth != null && request.auth.token.email_verified == true
+                      && request.auth.token.email.lower() == email) || isAdmin();
+      allow write: if isAdmin();
     }
 
     // Same rule for a collection typed with a capital letter ("Grants"): the app looks in both names.
     match /Grants/{email} {
-      allow read: if request.auth != null && request.auth.token.email_verified == true
-                  && request.auth.token.email.lower() == email;
+      allow read: if (request.auth != null && request.auth.token.email_verified == true
+                      && request.auth.token.email.lower() == email) || isAdmin();
       allow write: if false;
     }
 

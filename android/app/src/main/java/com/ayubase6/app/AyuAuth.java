@@ -28,6 +28,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.Source;
 import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.WriteBatch;
@@ -389,6 +390,88 @@ final class AyuAuth {
                 JSONObject o = new JSONObject();
                 try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
                 cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : "offline");
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+
+    // ── Admin only (the Firestore rules decide who may): the grants table, shown and changed from the Admin page ──
+    private static String grantErr(Exception e) {
+        if (e instanceof FirebaseFirestoreException && ((FirebaseFirestoreException) e).getCode() == FirebaseFirestoreException.Code.PERMISSION_DENIED) return "denied";
+        return "offline";
+    }
+
+    static void grantsList(Context c, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            FirebaseFirestore.getInstance().collection("grants").get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) {
+                        JSONObject r = new JSONObject();
+                        r.put("email", g.getId());
+                        String pl = str(g, "plan", "Plan");
+                        r.put("plan", pl == null ? "premium" : pl.trim().toLowerCase(Locale.ROOT));
+                        Timestamp st = ts(g, "startDate", "start", "Start Date");
+                        Timestamp ex = ts(g, "expiryDate", "expiry", "Expiry Date");
+                        r.put("start", st == null ? 0 : st.toDate().getTime());
+                        r.put("expiry", ex == null ? 0 : ex.toDate().getTime());
+                        r.put("days", num(g, "days", "Days"));
+                        Object av = field(g, "admin", "isAdmin");
+                        r.put("admin", av instanceof Boolean ? (Boolean) av : (av instanceof String && ((String) av).trim().equalsIgnoreCase("true")));
+                        rows.put(r);
+                    }
+                    JSONObject o = new JSONObject();
+                    o.put("ok", true);
+                    o.put("rows", rows);
+                    cb.done(o, null);
+                } catch (Exception e) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    static void grantSave(Context c, String email, final String plan, final long start, final long expiry, final double days, final boolean admin, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            final String id = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+            if (id.isEmpty()) { cb.done(null, "offline"); return; }
+            final DocumentReference ref = FirebaseFirestore.getInstance().collection("grants").document(id);
+            ref.get(Source.SERVER).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) { cb.done(null, grantErr(t.getException())); return; }
+                Map<String, Object> out = new HashMap<>();
+                DocumentSnapshot old = t.getResult();
+                if (old != null && old.exists() && old.getData() != null) {
+                    // the older spellings of these fields are dropped, so the new values are the ones the app reads
+                    for (Map.Entry<String, Object> e : old.getData().entrySet()) {
+                        String n = norm(e.getKey());
+                        if (n.equals("start") || n.equals("startdate") || n.equals("expiry") || n.equals("expirydate") || n.equals("days") || n.equals("plan") || n.equals("admin") || n.equals("isadmin")) continue;
+                        out.put(e.getKey(), e.getValue());
+                    }
+                }
+                out.put("plan", ("trial".equals(plan) || "guest".equals(plan)) ? plan : "premium");
+                if (start > 0) out.put("start", new Timestamp(new java.util.Date(start)));
+                if (expiry > 0) out.put("expiry", new Timestamp(new java.util.Date(expiry)));
+                if (days > 0) out.put("days", days);
+                out.put("admin", admin);
+                ref.set(out).addOnCompleteListener(t2 -> {
+                    JSONObject o = new JSONObject();
+                    try { o.put("ok", t2.isSuccessful()); } catch (Exception ignored) { }
+                    cb.done(t2.isSuccessful() ? o : null, t2.isSuccessful() ? null : grantErr(t2.getException()));
+                });
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    static void grantDelete(Context c, String email, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            String id = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+            if (id.isEmpty()) { cb.done(null, "offline"); return; }
+            FirebaseFirestore.getInstance().collection("grants").document(id).delete().addOnCompleteListener(t -> {
+                JSONObject o = new JSONObject();
+                try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
+                cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : grantErr(t.getException()));
             });
         } catch (Throwable t) { cb.done(null, "offline"); }
     }

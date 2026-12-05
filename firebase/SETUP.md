@@ -74,6 +74,8 @@ When the app is on Google Play, Google signs it with its own key. Then: Play Con
 4. Choose **Start in production mode**. Click **Create**.
 5. Open the **Rules** tab. Delete what is there, paste the full contents of `firebase/firestore.rules` from this repository, and click **Publish**.
 
+**Admin Grants table (5 Dec 2026):** the Admin page can list, add, edit and remove grants. This needs the newest `firebase/firestore.rules` published (same steps: Rules tab, paste, Publish). Only a person whose own `grants` row has `admin` = true can do it; everyone else can still read only their own row.
+
 **Updating an existing project (cloud saving of app data):** open Firestore, then the **Rules** tab, paste the full current `firebase/firestore.rules` over the old rules and click **Publish**. Without this the app still works, but saving to the cloud fails and the crossed orange cloud stays on.
 
 ## Step 6. Download the config file
@@ -128,7 +130,7 @@ If sign-in says "did not finish": check that the fingerprint of the build you in
 ## What is stored
 
 - `trials/{uid}`: email, name and the trial start (server time). One per Google account.
-- `grants/{email}`: written only by you in the console. The app can only read its own row.
+- `grants/{email}`: written by you in the console or by an admin from the Admin page (Grants). A normal user can only read their own row.
 - `users/{uid}/backup/main` and `users/{uid}/backup/prev`: the signed-in person's app data (reminders, health records, settings), compressed. `main` is the newest copy, `prev` the copy before it. `users/{uid}/backup/pref`: the person's yes or no to cloud saving, so a reinstall does not ask again. Only that person can read, write or delete these ("Delete my cloud data" in Backup & Restore removes both). Guests and the website never write here.
 
 Before the Play Store release, add this to the Data Safety form and the privacy policy: Google account email and name are collected to run the free trial, and a signed-in person's app data (including health entries they typed) is stored in their account so it can be restored on a new phone. See `play/play-console-answers.md`.

@@ -23,7 +23,11 @@
     cloudSave: function(data, enc){ return P.cloudSave ? P.cloudSave({ data:data, enc:enc||'raw' }) : Promise.resolve({ error:'unavailable' }); },
     cloudPrefLoad: function(){ return P.cloudPrefLoad ? P.cloudPrefLoad() : Promise.resolve({ error:'unavailable' }); },
     cloudPrefSave: function(on){ return P.cloudPrefSave ? P.cloudPrefSave({ on:!!on }) : Promise.resolve({ error:'unavailable' }); },
-    cloudDelete: function(){ return P.cloudDelete ? P.cloudDelete() : Promise.resolve({ error:'unavailable' }); }
+    cloudDelete: function(){ return P.cloudDelete ? P.cloudDelete() : Promise.resolve({ error:'unavailable' }); },
+    // Admin only: the grants table (Firestore rules decide who may)
+    grantsList: function(){ return P.grantsList ? P.grantsList() : Promise.resolve({ error:'unavailable' }); },
+    grantSave: function(o){ return P.grantSave ? P.grantSave(o) : Promise.resolve({ error:'unavailable' }); },
+    grantDelete: function(email){ return P.grantDelete ? P.grantDelete({ email:email }) : Promise.resolve({ error:'unavailable' }); }
   };
   // Google Play subscription: { available, active, expiry, renewing }; available is false until a subscription id is set in AyuBilling.java
   window.ayuBilling = {
