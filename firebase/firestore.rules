@@ -14,10 +14,14 @@ service cloud.firestore {
     }
 
     // An admin is a person whose own grants row says admin: true (set in the console, or by another admin from the app's Admin page).
+    // The row may be in "grants" or "Grants" (as the app also accepts), and the field may be written admin, Admin or isAdmin.
+    function adminRow(p) {
+      return exists(p) && (get(p).data.get('admin', get(p).data.get('Admin', get(p).data.get('isAdmin', false))) in [true, 'true', 'True', 'TRUE']);
+    }
     function isAdmin() {
       return request.auth != null && request.auth.token.email_verified == true
-          && exists(/databases/$(database)/documents/grants/$(request.auth.token.email.lower()))
-          && get(/databases/$(database)/documents/grants/$(request.auth.token.email.lower())).data.get('admin', false) in [true, 'true'];
+          && (adminRow(/databases/$(database)/documents/grants/$(request.auth.token.email.lower()))
+              || adminRow(/databases/$(database)/documents/Grants/$(request.auth.token.email.lower())));
     }
 
     // Gifted access (family, friends). Document id = the Gmail address in lower case.
