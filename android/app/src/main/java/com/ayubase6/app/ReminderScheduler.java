@@ -116,6 +116,23 @@ final class ReminderScheduler {
         saveWakeActual(c, now, false);
         if (extra > 0) reschedule(c);
     }
+    /** "Start my day" on the note before the Wake-up Alarm: the person is up now, so the day starts at this minute (the same as pressing Stop). */
+    static void startMyDay(Context c, long ringMs) {
+        try {
+            int at = wakeAlarmAt(c);
+            JSONObject cur = wakeActual(c);
+            if (at >= 0 && (cur == null || cur.optBoolean("guess", true))) {
+                int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
+                if (delta <= 180) {
+                    int extra = delta - wakeTotal(c);
+                    if (extra > 0) addWakeShift(c, extra);
+                    saveWakeActual(c, now, false);
+                }
+            }
+        } catch (Exception ignored) {}
+        dismissUpcoming(c, ringMs);
+        AyuRemindersPlugin.alarmChanged();
+    }
     static void clearWakeShift(Context c) { prefs(c).edit().remove("wakeShift").apply(); }
 
     // ── Checks that only matter while the phone is in use ("Do not use mobile", "Sleep"): not sent to a phone that is put away ──
@@ -135,7 +152,7 @@ final class ReminderScheduler {
         try { reschedule(c); } catch (Throwable ignored) { }
     }
     static final String UPCOMING_TAG = "alarm-upcoming";
-    static final String A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
+    static final String A_UP_START = "upcoming-start", A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
     /** "Dismiss" on the note before an alarm: that ring is skipped (a repeating alarm rings next time as scheduled). */
     static void dismissUpcoming(Context c, long ringMs) { prefs(c).edit().putLong(PREF_UP_DISMISSED, ringMs).apply(); cancel(c, UPCOMING_TAG); reschedule(c); }
     private static final long UPCOMING_MS = 2 * 60 * 60000L;
@@ -169,6 +186,9 @@ final class ReminderScheduler {
         Intent dis = new Intent(c, ActionReceiver.class).setAction("com.ayubase6.app.ACTION." + A_UP_DISMISS)
             .putExtra(ActionReceiver.EXTRA_ACTION, A_UP_DISMISS).putExtra(ActionReceiver.EXTRA_TAG, UPCOMING_TAG).putExtra(EXTRA_RING_MS, ms);
         PendingIntent disPi = PendingIntent.getBroadcast(c, idFor(UPCOMING_TAG) + 7, dis, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent st = new Intent(c, ActionReceiver.class).setAction("com.ayubase6.app.ACTION." + A_UP_START)
+            .putExtra(ActionReceiver.EXTRA_ACTION, A_UP_START).putExtra(ActionReceiver.EXTRA_TAG, UPCOMING_TAG).putExtra(EXTRA_RING_MS, ms);
+        PendingIntent stPi = PendingIntent.getBroadcast(c, idFor(UPCOMING_TAG) + 8, st, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_UPDATES)
             .setSmallIcon(smallIcon(c))
             .setContentTitle("Alarm at " + when)
@@ -180,6 +200,8 @@ final class ReminderScheduler {
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Dismiss"), disPi).setAuthenticationRequired(false).build());
+        // The Wake-up Alarm (also when a Clock alarm is set for the same time: only the Wake-up Alarm rings): "Start my day" = I am up now
+        if ("alarm-wake".equals(key)) b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Start my day"), stPi).setAuthenticationRequired(false).build());
         sectionTitle(c, b, theme, "Alarm at " + when, label);
         try { nm.notify(idFor(UPCOMING_TAG), b.build()); } catch (SecurityException ignored) {}
     }
@@ -1034,6 +1056,7 @@ final class ReminderScheduler {
             // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
             long stageEnd = startedAt + (step + 1) * BREATHE_SECS * 1000L;
             long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : BREATHE_STEPS * BREATHE_SECS * 1000L;
+            nextTimeoutMs = ms + 1500L;   // if a late redraw never comes (phone asleep), the notification goes by itself instead of counting below zero
             show(c, tag, t, text, true, NotificationArt.ROUTINES, "alerts", "breathe", new String[0], false, "", ms);
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
