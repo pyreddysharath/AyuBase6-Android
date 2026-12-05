@@ -401,31 +401,49 @@ final class AyuAuth {
         return "offline";
     }
 
+    // Adds one collection's rows to the list (first collection wins when the same person is in both).
+    private static void addGrantRows(org.json.JSONArray rows, java.util.Set<String> seen, com.google.firebase.firestore.QuerySnapshot qs) throws Exception {
+        for (DocumentSnapshot g : qs.getDocuments()) {
+            String id = g.getId();
+            if (id.indexOf('@') <= 0) { String em = str(g, "email", "Email"); if (em != null && em.trim().length() > 0) id = em; }
+            id = id.trim().toLowerCase(Locale.ROOT);
+            if (!seen.add(id)) continue;
+            JSONObject r = new JSONObject();
+            r.put("email", id);
+            String pl = str(g, "plan", "Plan");
+            r.put("plan", pl == null ? "premium" : pl.trim().toLowerCase(Locale.ROOT));
+            Timestamp st = ts(g, "startDate", "start", "Start Date");
+            Timestamp ex = ts(g, "expiryDate", "expiry", "Expiry Date");
+            r.put("start", st == null ? 0 : st.toDate().getTime());
+            r.put("expiry", ex == null ? 0 : ex.toDate().getTime());
+            r.put("days", num(g, "days", "Days"));
+            Object av = field(g, "admin", "isAdmin");
+            r.put("admin", av instanceof Boolean ? (Boolean) av : (av instanceof String && ((String) av).trim().equalsIgnoreCase("true")));
+            rows.put(r);
+        }
+    }
+
+    // The list reads both "grants" and "Grants" (the app's own gift check does the same).
     static void grantsList(Context c, final Result cb) {
         try {
             if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
-            FirebaseFirestore.getInstance().collection("grants").get(Source.SERVER).addOnCompleteListener(t -> {
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            db.collection("grants").get(Source.SERVER).addOnCompleteListener(t1 -> {
                 try {
-                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
-                    org.json.JSONArray rows = new org.json.JSONArray();
-                    for (DocumentSnapshot g : t.getResult().getDocuments()) {
-                        JSONObject r = new JSONObject();
-                        r.put("email", g.getId());
-                        String pl = str(g, "plan", "Plan");
-                        r.put("plan", pl == null ? "premium" : pl.trim().toLowerCase(Locale.ROOT));
-                        Timestamp st = ts(g, "startDate", "start", "Start Date");
-                        Timestamp ex = ts(g, "expiryDate", "expiry", "Expiry Date");
-                        r.put("start", st == null ? 0 : st.toDate().getTime());
-                        r.put("expiry", ex == null ? 0 : ex.toDate().getTime());
-                        r.put("days", num(g, "days", "Days"));
-                        Object av = field(g, "admin", "isAdmin");
-                        r.put("admin", av instanceof Boolean ? (Boolean) av : (av instanceof String && ((String) av).trim().equalsIgnoreCase("true")));
-                        rows.put(r);
-                    }
-                    JSONObject o = new JSONObject();
-                    o.put("ok", true);
-                    o.put("rows", rows);
-                    cb.done(o, null);
+                    db.collection("Grants").get(Source.SERVER).addOnCompleteListener(t2 -> {
+                        try {
+                            boolean ok1 = t1.isSuccessful() && t1.getResult() != null, ok2 = t2.isSuccessful() && t2.getResult() != null;
+                            if (!ok1 && !ok2) { cb.done(null, grantErr(t1.getException())); return; }
+                            org.json.JSONArray rows = new org.json.JSONArray();
+                            java.util.Set<String> seen = new java.util.HashSet<>();
+                            if (ok1) addGrantRows(rows, seen, t1.getResult());
+                            if (ok2) addGrantRows(rows, seen, t2.getResult());
+                            JSONObject o = new JSONObject();
+                            o.put("ok", true);
+                            o.put("rows", rows);
+                            cb.done(o, null);
+                        } catch (Exception e) { cb.done(null, "offline"); }
+                    });
                 } catch (Exception e) { cb.done(null, "offline"); }
             });
         } catch (Throwable t) { cb.done(null, "offline"); }
