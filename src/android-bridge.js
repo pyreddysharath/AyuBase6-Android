@@ -599,6 +599,15 @@
     }).catch(function(){ toast('The file could not be saved.'); });
     return true;
   }
+  // A file the page kept (an uploaded lab report) is opened in another app on the phone.
+  window.ayuOpenBlob = function(url, name){
+    return fetch(url).then(function(r){ return r.blob(); }).then(function(b){
+      return new Promise(function(res, rej){ var fr = new FileReader(); fr.onload = function(){ res([b, String(fr.result).split(',')[1] || '']); }; fr.onerror = rej; fr.readAsDataURL(b); });
+    }).then(function(v){
+      var mime = v[0].type || (/\.pdf$/i.test(name || '') ? 'application/pdf' : 'application/octet-stream');
+      return P.openFile({ name:name || 'report', base64:v[1], mime:mime });
+    }).catch(function(){ toast('The file could not be opened.'); });
+  };
   var origClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function(){ if(saveDownload(this)) return; return origClick.apply(this, arguments); };
   var origDispatch = EventTarget.prototype.dispatchEvent;

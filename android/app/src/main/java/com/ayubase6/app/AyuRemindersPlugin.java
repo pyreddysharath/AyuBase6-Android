@@ -657,6 +657,28 @@ public class AyuRemindersPlugin extends Plugin {
         }
     }
 
+    /** Opens a file the person kept (an uploaded lab report) in another app: written to the app's cache and handed over with a read-only link. */
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        String name = call.getString("name", "report").replaceAll("[\\\\/:*?\"<>|]", "_");
+        String b64 = call.getString("base64", "");
+        String mime = call.getString("mime", "application/octet-stream");
+        try {
+            byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            if (data.length == 0) { call.reject("Empty file"); return; }
+            java.io.File dir = new java.io.File(getContext().getCacheDir(), "open");
+            if (!dir.exists()) dir.mkdirs();
+            java.io.File f = new java.io.File(dir, name);
+            try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) { os.write(data); }
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(Intent.createChooser(view, "Open " + name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open the file");
+        }
+    }
+
     // ── Checks alarm ringtones ──
     private android.media.MediaPlayer preview;
     private final android.os.Handler previewStop = new android.os.Handler(android.os.Looper.getMainLooper());
