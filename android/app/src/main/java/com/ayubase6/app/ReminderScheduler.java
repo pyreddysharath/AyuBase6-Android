@@ -1078,7 +1078,7 @@ final class ReminderScheduler {
                 return;
             }
             long len = step == 0 ? PALMS_RUB_MS : PALMS_REST_MS;
-            String text = step == 0 ? "Rub your palms together briskly until they feel warm." : "Cup your warm palms over your closed eyes. Relax.";
+            String text = step == 0 ? "1 of 2 \u00B7 Rub your palms together" : "2 of 2 \u00B7 Palms over your closed eyes";   // short enough for one line
             long ms = Math.max(1000L, stageStart + len + 600L - System.currentTimeMillis());   // the countdown ends a little after the stage, so a late redraw never shows a minus
             nextTimeoutMs = ms + 1500L;
             show(c, tag, t, text, true, NotificationArt.ROUTINES, "routines", "routine-palms", new String[0], false, "", ms);
