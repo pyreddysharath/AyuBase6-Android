@@ -100,6 +100,7 @@ final class ReminderRules {
             long anchorMin = (long) Math.floor(anchor / 60000d), ev = (long) Math.floor(every);
             return ev > 0 && epochMin > anchorMin && (epochMin - anchorMin) % ev == 0;
         }
+        if (r.optBoolean("afterFrom", false) && delta == 0) return false;   // the phone app: the first ring is one interval after From (the push server's rules keep From)
         return delta % every == 0;
     }
 

@@ -31,6 +31,14 @@ public class ReminderAnchorTest {
     }
 
     @Test
+    public void afterFromStartsOneIntervalLater() throws Exception {
+        String r = "{\"reminders\":[{\"key\":\"drink\",\"title\":\"Water\",\"body\":\"x\",\"every\":60,\"from\":540,\"to\":720,\"afterFrom\":true}]}";
+        List<Integer> want = new ArrayList<>();
+        for (int m = 600; m <= 720; m += 60) want.add(m);   // 10:00, 11:00, 12:00 (not 9:00)
+        assertEquals(want, dueMinutes(r, 29894400L));
+    }
+
+    @Test
     public void withoutAnchorStartsAtWindowStart() throws Exception {
         String r = "{\"reminders\":[{\"key\":\"drink\",\"title\":\"Water\",\"body\":\"x\",\"every\":60,\"from\":540,\"to\":720}]}";
         List<Integer> want = new ArrayList<>();

@@ -217,12 +217,13 @@
 
   // ── Hand the reminder rules to the phone ──
   var lastSent = null, busy = false, again = false;
-  // Reminders repeat every N minutes from the From time of their hours (the first ring is at From, the last on or before To),
-  // the same as on the website: no "anchor" is sent, so the phone counts from From. (Until 7 Dec 2026 the count started from the
+  // Reminders repeat every N minutes from the From time of their hours (the first ring is one interval after From, the last on or before To),
+  // the same as on the website: no "anchor" is sent, so the phone counts from From (and afterFrom skips From itself). (Until 7 Dec 2026 the count started from the
   // moment a reminder was turned on or changed, which scattered the first times.)
   var ANCHOR_KEY = 'ayuAndroidRemAnchor';
   function addAnchors(rules){
     try{ if(ls(ANCHOR_KEY)) ls(ANCHOR_KEY, ''); }catch(e){}   // the old per-reminder moments are not used any more
+    if(rules && Array.isArray(rules.reminders)) rules.reminders.forEach(function(r){ r.afterFrom = true; });   // the first ring is one interval after From
     return rules;
   }
   // "Next:" under Eyes, Walk and Water shows the time the phone will actually ring (counted from that moment).
