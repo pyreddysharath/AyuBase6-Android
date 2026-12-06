@@ -24,6 +24,9 @@ public class ActionReceiver extends BroadcastReceiver {
         if (ReminderScheduler.A_BREATHE_STEP.equals(intent.getAction())) {   // Breathing: the next stage
             ReminderScheduler.breatheStep(app, tag, title, intent.getIntExtra("ayu_step", 0), intent.getLongExtra("ayu_started", System.currentTimeMillis())); return;
         }
+        if (ReminderScheduler.A_PALMS_STEP.equals(intent.getAction())) {   // Rub palms: the next stage
+            ReminderScheduler.palmsStep(app, tag, title, intent.getIntExtra("ayu_step", 0), intent.getLongExtra("ayu_started", System.currentTimeMillis())); return;
+        }
         if (ReminderScheduler.A_EYES_CLEAR.equals(intent.getAction())) {   // Eyes (20-20-20): the "done" message has been up for 2 seconds
             if (tag != null) ReminderScheduler.cancel(app, tag); return;
         }
@@ -38,6 +41,9 @@ public class ActionReceiver extends BroadcastReceiver {
         }
         if (ReminderScheduler.A_BREATHE_START.equals(action) && tag != null) {   // Breathing: Start begins the 4 rounds (also on a Preview)
             ReminderScheduler.breatheStart(app, tag, title); return;
+        }
+        if (ReminderScheduler.A_PALMS_START.equals(action) && tag != null) {   // Rub palms: Start begins the 10 s rub and the 30 s rest (also on a Preview)
+            ReminderScheduler.palmsStart(app, tag, title); return;
         }
         if (ReminderScheduler.A_EYES_START.equals(action) && tag != null) {   // Eyes (20-20-20): Start begins the countdown (also on a Preview)
             ReminderScheduler.eyesStart(app, tag, title); return;

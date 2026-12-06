@@ -491,6 +491,7 @@ final class ReminderScheduler {
     // ── Buttons on reminders, the same as the website's: Checks "✓ Done" / "Not yet", Eyes and Breathing "▶ Start"; a tap on the notification opens the reminder, where it can be turned off ──
     static final String A_DONE = "done", A_NOT_YET = "not-yet", A_TAKEN = "taken", A_SKIP = "skipped", A_SNOOZE10 = "snooze10";
     static String[] actionsFor(String key) {
+        if ("routine-palms".equals(key)) return new String[]{A_PALMS_START, A_DONE, A_NOT_YET};   // Rub palms: Start begins the 10 s rub and the 30 s rest
         if (key.startsWith("routine-")) return new String[]{A_DONE, A_NOT_YET};
         if (key.matches("^med[A-Za-z0-9]+$")) return new String[]{A_TAKEN, A_SNOOZE10, A_SKIP};   // Medicine
         if ("break".equals(key)) return new String[]{A_EYES_START};   // Eyes (20-20-20): Start begins the 20-second countdown
@@ -643,7 +644,7 @@ final class ReminderScheduler {
         boolean own = false;
         if (!pic && (acts.containsKey(A_TAKEN) || acts.containsKey(A_EYES_START) || acts.containsKey(A_BREATHE_START) || acts.containsKey(A_DONE) || countMs > 0 || (tapKey != null && (tapKey.endsWith("break") || tapKey.endsWith("breathe"))))) {   // the app's own drawing: Start, the countdown, Done / Not yet
             try {
-                PendingIntent start = acts.containsKey(A_EYES_START) ? acts.get(A_EYES_START) : acts.get(A_BREATHE_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
+                PendingIntent start = acts.containsKey(A_EYES_START) ? acts.get(A_EYES_START) : acts.containsKey(A_PALMS_START) ? acts.get(A_PALMS_START) : acts.get(A_BREATHE_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
                 int tint = NotificationArt.titleColor(c, theme);
                 android.widget.RemoteViews small = offView(c, title, body, start, false, countMs, dn, ny, tint), big = offView(c, title, body, start, true, countMs, dn, ny, tint);
                 if (acts.containsKey(A_TAKEN)) for (android.widget.RemoteViews rv : new android.widget.RemoteViews[]{small, big}) {   // Medicine: Taken, Snooze, Skip as three tints of the section colour
@@ -674,7 +675,7 @@ final class ReminderScheduler {
             } catch (Throwable ignored) { }
         }
         for (java.util.Map.Entry<String, PendingIntent> e : acts.entrySet()) {
-            if (own && (A_EYES_START.equals(e.getKey()) || A_BREATHE_START.equals(e.getKey()) || A_DONE.equals(e.getKey()) || A_NOT_YET.equals(e.getKey()) || A_TAKEN.equals(e.getKey()) || A_SNOOZE10.equals(e.getKey()) || A_SKIP.equals(e.getKey()))) continue;   // already in the app's own drawing
+            if (own && (A_EYES_START.equals(e.getKey()) || A_PALMS_START.equals(e.getKey()) || A_BREATHE_START.equals(e.getKey()) || A_DONE.equals(e.getKey()) || A_NOT_YET.equals(e.getKey()) || A_TAKEN.equals(e.getKey()) || A_SNOOZE10.equals(e.getKey()) || A_SKIP.equals(e.getKey()))) continue;   // already in the app's own drawing
             b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, actionLabel(e.getKey())), e.getValue()).setAuthenticationRequired(false).build());   // works from the lock screen without unlocking
         }
         try {
@@ -1022,6 +1023,44 @@ final class ReminderScheduler {
             if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Exception ignored) {}
     }
+    // ── Rub palms (Care checklist): Start begins a 10 second rub, a sound, 30 seconds with the warm palms over closed eyes, a sound, then the notification goes ──
+    static final String A_PALMS_START = "palms-start", A_PALMS_STEP = "com.ayubase6.app.PALMS_STEP";
+    private static final long PALMS_RUB_MS = 10000L, PALMS_REST_MS = 30000L;
+    static void palmsStart(Context c, String tag, String title) { palmsStep(c, tag, title, 0, System.currentTimeMillis()); }
+    /** step 0: rub (10 s countdown); 1: palms over the closed eyes (30 s countdown); 2: done, the message goes after 2 s. */
+    static void palmsStep(Context c, String tag, String title, int step, long stageStart) {
+        try {
+            ensureChannels(c);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null || !NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+            if (step > 0) {   // swiped away in between: the exercise stops
+                boolean there = false;
+                for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == idFor(tag)) there = true;
+                if (!there) return;
+                chime(c, false);   // the sound that ends the rub, and the one that ends the rest
+            }
+            final String t = title == null || title.isEmpty() ? "Relax Your Eyes" : title;
+            if (step >= 2) {
+                nextTimeoutMs = 2000L;
+                show(c, tag, t, "\u2713 Done. Open your eyes slowly.", true, NotificationArt.ROUTINES, "routines", "routine-palms", new String[0]);
+                eyesClearSoon(c, tag, t, "routines");
+                return;
+            }
+            long len = step == 0 ? PALMS_RUB_MS : PALMS_REST_MS;
+            String text = step == 0 ? "Rub your palms together briskly until they feel warm." : "Cup your warm palms over your closed eyes. Relax.";
+            long ms = Math.max(1000L, stageStart + len + 600L - System.currentTimeMillis());   // the countdown ends a little after the stage, so a late redraw never shows a minus
+            nextTimeoutMs = ms + 1500L;
+            show(c, tag, t, text, true, NotificationArt.ROUTINES, "routines", "routine-palms", new String[0], false, "", ms);
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent i = new Intent(c, ActionReceiver.class).setAction(A_PALMS_STEP)
+                .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, t).putExtra("ayu_step", step + 1).putExtra("ayu_started", stageStart + len);
+            PendingIntent pi = PendingIntent.getBroadcast(c, 7070, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            long at = stageStart + len - 300L;
+            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (Exception ignored) {}
+    }
+
     // ── Breathing: Start begins 4 rounds of breathe in 4, hold 4, breathe out 4, hold 4; the same notification shows the stage and counts it down ──
     static final String A_BREATHE_START = "breathe-start", A_BREATHE_STEP = "com.ayubase6.app.BREATHE_STEP";
     private static final String[] BREATHE_STAGES = {"Breathe in", "Hold", "Breathe out", "Hold"};
@@ -1068,10 +1107,11 @@ final class ReminderScheduler {
         } catch (Exception ignored) {}
     }
     /** A short sound when the 20 seconds are over (follows the phone's sound mode: silent stays silent). */
-    private static void chime(Context c) {
+    private static void chime(Context c) { chime(c, true); }
+    private static void chime(Context c, boolean followEyes) {
         try {
             String tone = prefs(c).getString("eyesSound", "");
-            if ("none".equals(tone)) return;   // muted in the app
+            if (followEyes && "none".equals(tone)) return;   // muted in the app (only Eyes follows that choice)
             android.net.Uri u = AlarmService.rawTone(c, "chime");   // always the app's Chime
             android.media.Ringtone r = android.media.RingtoneManager.getRingtone(c, u);
             if (r == null) return;
