@@ -735,8 +735,10 @@ final class ReminderScheduler {
                 if (p2 != null) { v.setTextViewText(R.id.nr_notyet, label2); v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
                 v.setViewVisibility(R.id.nr_text, body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
                 v.setTextColor(R.id.nr_title, tint);
+                v.setBoolean(R.id.nr_start, "setSingleLine", true); v.setBoolean(R.id.nr_notyet, "setSingleLine", true);   // a label never wraps
                 vs[k] = v;
             }
+            if (p2 != null) b.setLargeIcon((android.graphics.Bitmap) null);   // two buttons need the full width: no picture at the right (as in the other app notes)
             b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(vs[0]).setCustomBigContentView(vs[1]).setCustomHeadsUpContentView(vs[0]);
             return true;
         } catch (Exception e) { return false; }
