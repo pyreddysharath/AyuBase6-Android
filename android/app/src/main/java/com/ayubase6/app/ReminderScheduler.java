@@ -734,7 +734,7 @@ final class ReminderScheduler {
                 v.setViewVisibility(R.id.nr_notyet, p2 != null ? android.view.View.VISIBLE : android.view.View.GONE);
                 if (p2 != null) { v.setTextViewText(R.id.nr_notyet, label2); v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
                 v.setViewVisibility(R.id.nr_text, body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-                v.setTextColor(R.id.nr_title, tint);
+                v.setTextColor(R.id.nr_title, NotificationArt.night(c) ? 0xFFFFFFFF : 0xFF111111);   // title and text white (dark phones) or black; only the buttons carry the section colour
                 v.setBoolean(R.id.nr_start, "setSingleLine", true); v.setBoolean(R.id.nr_notyet, "setSingleLine", true);
                 v.setBoolean(R.id.nr_title, "setSingleLine", false); v.setInt(R.id.nr_title, "setMaxLines", 2);   // a long title wraps instead of being cut   // a label never wraps
                 vs[k] = v;

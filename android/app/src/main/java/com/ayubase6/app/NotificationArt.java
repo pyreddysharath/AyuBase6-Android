@@ -48,7 +48,7 @@ final class NotificationArt {
         return forSection(section);
     }
 
-    private static boolean night(android.content.Context c) {
+    static boolean night(android.content.Context c) {
         return (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
     /** A medium tone of the section colour for dark notifications: clearly coloured, not near-white. */
