@@ -881,12 +881,12 @@ final class ReminderScheduler {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(0, "Stop alarm", offPi);
+            .addAction(0, tinted(c, theme, "Stop"), offPi);
         sectionTitle(c, b, theme, noTime(title), "Snoozed · rings at " + when);
         try { nm.notify(idFor(tag), b.build()); } catch (SecurityException ignored) {}
     }
 
-    /** The alarm was switched off or deleted in the app, or "Stop alarm" was tapped on its note: it does not ring again. */
+    /** The alarm was switched off or deleted in the app, or "Stop" was tapped on its note: it does not ring again. */
     static void cancelAlarmSnooze(Context c, String key) {
         org.json.JSONArray sn = snoozes(c), keep = new org.json.JSONArray();
         boolean had = false;
