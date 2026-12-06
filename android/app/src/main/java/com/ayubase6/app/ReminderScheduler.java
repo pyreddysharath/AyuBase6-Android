@@ -198,11 +198,15 @@ final class ReminderScheduler {
             .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setSilent(true)
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(ms).setShowWhen(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Dismiss"), disPi).setAuthenticationRequired(false).build());
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         // The Wake-up Alarm (also when a Clock alarm is set for the same time: only the Wake-up Alarm rings): "Start my day" = I am up now
-        if ("alarm-wake".equals(key)) b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Start my day"), stPi).setAuthenticationRequired(false).build());
-        sectionTitle(c, b, theme, "Alarm at " + when, label);
+        boolean wakeKey = "alarm-wake".equals(key);
+        // The buttons are drawn by the app so that they are in the section colour (the phone draws plain actions white)
+        if (!colouredButtons(c, b, theme, "Alarm at " + when, label, "Dismiss", disPi, wakeKey ? "Start my day" : null, wakeKey ? stPi : null)) {
+            b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Dismiss"), disPi).setAuthenticationRequired(false).build());
+            if (wakeKey) b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Start my day"), stPi).setAuthenticationRequired(false).build());
+            sectionTitle(c, b, theme, "Alarm at " + when, label);
+        }
         try { nm.notify(idFor(UPCOMING_TAG), b.build()); } catch (SecurityException ignored) {}
     }
 
@@ -716,6 +720,28 @@ final class ReminderScheduler {
         return null;
     }
 
+    /** A note with one or two buttons drawn by the app in the section colour (title and buttons; the phone draws plain action buttons white).
+     *  Returns false if the layout could not be built, so the caller keeps the standard buttons. */
+    private static boolean colouredButtons(Context c, NotificationCompat.Builder b, NotificationArt.Theme theme, String title, String body, String label1, PendingIntent p1, String label2, PendingIntent p2) {
+        try {
+            int tint = NotificationArt.titleColor(c, theme);
+            RemoteViews[] vs = new RemoteViews[2];
+            for (int k = 0; k < 2; k++) {
+                RemoteViews v = offView(c, title, body, p1, true, 0L, null, null, tint);
+                v.setViewVisibility(R.id.nr_row, android.view.View.VISIBLE);
+                v.setViewVisibility(R.id.nr_start, android.view.View.VISIBLE);
+                v.setTextViewText(R.id.nr_start, label1);
+                v.setViewVisibility(R.id.nr_notyet, p2 != null ? android.view.View.VISIBLE : android.view.View.GONE);
+                if (p2 != null) { v.setTextViewText(R.id.nr_notyet, label2); v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
+                v.setViewVisibility(R.id.nr_text, body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                v.setTextColor(R.id.nr_title, tint);
+                vs[k] = v;
+            }
+            b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(vs[0]).setCustomBigContentView(vs[1]).setCustomHeadsUpContentView(vs[0]);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
     /** Title in the section colour (light shade in dark mode), text in the system colour: the app draws the notification text. */
     static void sectionTitle(Context c, NotificationCompat.Builder b, NotificationArt.Theme t, String title, String body) {
         try {
@@ -881,9 +907,11 @@ final class ReminderScheduler {
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(atMs).setShowWhen(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(0, tinted(c, theme, "Stop"), offPi);
-        sectionTitle(c, b, theme, noTime(title), "Snoozed · rings at " + when);
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        if (!colouredButtons(c, b, theme, noTime(title), "Snoozed · rings at " + when, "Stop", offPi, null, null)) {
+            b.addAction(0, tinted(c, theme, "Stop"), offPi);
+            sectionTitle(c, b, theme, noTime(title), "Snoozed · rings at " + when);
+        }
         try { nm.notify(idFor(tag), b.build()); } catch (SecurityException ignored) {}
     }
 
