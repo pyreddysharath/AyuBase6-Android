@@ -136,15 +136,21 @@ final class AyuAuth {
                 if (!t1.isSuccessful()) { cb.done(cached(c), null); return; }
                 DocumentSnapshot ts = t1.getResult();
                 if (ts != null && ts.exists()) { gift(c, u, email, ts, db, cb); return; }
-                Map<String, Object> m = new HashMap<>();
-                m.put("email", email);
-                m.put("name", u.getDisplayName() == null ? "" : u.getDisplayName());
-                m.put("start", FieldValue.serverTimestamp());
-                tref.set(m).addOnCompleteListener(t2 -> {
-                    if (!t2.isSuccessful()) { cb.done(cached(c), null); return; }
-                    tref.get().addOnCompleteListener(t3 -> {
-                        if (!t3.isSuccessful()) { cb.done(cached(c), null); return; }
-                        gift(c, u, email, t3.getResult(), db, cb);
+                // This account has no trial record. If this email deleted an account before, its trial start was kept: use that date, so deleting does not give a new trial.
+                // (If the kept record cannot be read, for example the rules are not published yet, a new trial starts as before.)
+                db.collection("trialsKept").document(email).get().addOnCompleteListener(tk -> {
+                    Timestamp kept = null;
+                    try { if (tk.isSuccessful() && tk.getResult() != null && tk.getResult().exists()) kept = tk.getResult().getTimestamp("start"); } catch (Throwable ignored) { }
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("email", email);
+                    m.put("name", u.getDisplayName() == null ? "" : u.getDisplayName());
+                    m.put("start", kept != null ? kept : FieldValue.serverTimestamp());
+                    tref.set(m).addOnCompleteListener(t2 -> {
+                        if (!t2.isSuccessful()) { cb.done(cached(c), null); return; }
+                        tref.get().addOnCompleteListener(t3 -> {
+                            if (!t3.isSuccessful()) { cb.done(cached(c), null); return; }
+                            gift(c, u, email, t3.getResult(), db, cb);
+                        });
                     });
                 });
             });
@@ -347,15 +353,28 @@ final class AyuAuth {
             if (u == null) { cb.done(null, "signin"); return; }
             FirebaseFirestore db = FirebaseFirestore.getInstance();
             String uid = u.getUid();
-            WriteBatch b = db.batch();
-            DocumentReference bk = db.collection("users").document(uid);
-            b.delete(bk.collection("backup").document("main"));
-            b.delete(bk.collection("backup").document("prev"));
-            b.delete(bk.collection("backup").document("pref"));
-            b.delete(db.collection("trials").document(uid));
-            b.commit().addOnCompleteListener(t -> {
-                if (!t.isSuccessful()) { cb.done(null, "offline"); return; }
-                removeUser(a, u, true, cb);
+            final String email = u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT);
+            final DocumentReference tref = db.collection("trials").document(uid);
+            // Keep only the email and the trial start date (see firestore.rules, trialsKept), so deleting the account does not give a new free trial.
+            tref.get().addOnCompleteListener(t0 -> {
+                WriteBatch b = db.batch();
+                DocumentReference bk = db.collection("users").document(uid);
+                try {
+                    Timestamp st = (t0.isSuccessful() && t0.getResult() != null && t0.getResult().exists()) ? t0.getResult().getTimestamp("start") : null;
+                    if (st != null && !email.isEmpty()) {
+                        Map<String, Object> k = new HashMap<>();
+                        k.put("start", st);
+                        b.set(db.collection("trialsKept").document(email), k);
+                    }
+                } catch (Throwable ignored) { }
+                b.delete(bk.collection("backup").document("main"));
+                b.delete(bk.collection("backup").document("prev"));
+                b.delete(bk.collection("backup").document("pref"));
+                b.delete(tref);
+                b.commit().addOnCompleteListener(t -> {
+                    if (!t.isSuccessful()) { cb.done(null, "offline"); return; }
+                    removeUser(a, u, true, cb);
+                });
             });
         } catch (Throwable t) { cb.done(null, "offline"); }
     }

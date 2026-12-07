@@ -3,14 +3,34 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // One trial record per Google account. The app writes it once, with the server's own clock; nobody can change it; only the owner can delete it (account deletion).
+    // If the same email deleted its account earlier, the new record must carry the kept start date (trialsKept below), so deleting an account does not give a new free trial.
     match /trials/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
                     && request.resource.data.keys().hasOnly(['email', 'name', 'start'])
-                    && request.resource.data.start == request.time;
+                    && (request.resource.data.start == request.time
+                        || (request.auth.token.email_verified == true
+                            && exists(/databases/$(database)/documents/trialsKept/$(request.auth.token.email.lower()))
+                            && request.resource.data.start == get(/databases/$(database)/documents/trialsKept/$(request.auth.token.email.lower())).data.start));
       allow update: if false;
-      // the owner can delete it (Delete my account, ayubase6.com/delete-account.html); a new sign-in later starts a new record
+      // the owner can delete it (Delete my account, ayubase6.com/delete-account.html)
       allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Kept when an account is deleted: only the email (the document id, lower case) and the date the free trial started, so one email gets one free trial.
+    // Written by the owner at deletion from the trial record they hold; it can never be changed to another date or deleted by the user.
+    match /trialsKept/{email} {
+      allow read: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() == email;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() == email
+                    && request.resource.data.keys().hasOnly(['start'])
+                    && request.resource.data.start is timestamp
+                    && exists(/databases/$(database)/documents/trials/$(request.auth.uid))
+                    && get(/databases/$(database)/documents/trials/$(request.auth.uid)).data.start == request.resource.data.start;
+      // writing the same date again (a second deletion) is allowed; a different date is not
+      allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() == email
+                    && request.resource.data.keys().hasOnly(['start'])
+                    && request.resource.data.start == resource.data.start;
+      allow delete: if false;
     }
 
     // An admin is a person whose own grants row says admin: true (set in the console, or by another admin from the app's Admin page).
