@@ -105,28 +105,44 @@ final class ReminderScheduler {
         JSONObject cur = wakeActual(c); if (cur != null && !cur.optBoolean("guess", true)) return;
         saveWakeActual(c, at + wakeTotal(c), true);
     }
-    /** The person pressed Stop on the Wake-up Alarm: that is when the day starts. Only a Stop 0 to 3 hours after the alarm counts, and only the first one of the day. */
-    static void wakeStopped(Context c) {
-        int at = wakeAlarmAt(c); if (at < 0) return;
+    /** "Daily Checklist" is on and the Wake-up Alarm is off: a Clock (Reminders) alarm then stands in for it, whatever its time. Returns the Wake-up time setting (minute of the day) or -1. */
+    static int clockWakeBase(Context c, String key) {
+        try {
+            if (key == null || !key.startsWith("alarm-") || "alarm-wake".equals(key) || AlarmService.config(c, key) == null || AlarmService.config(c, "alarm-wake") != null) return -1;
+            JSONObject r = loadRules(c), ck = r == null ? null : r.optJSONObject("checks");
+            if (ck == null || !ck.optBoolean("follow", true) || !ck.has("wake")) return -1;
+            return ck.optInt("wake", -1);
+        } catch (Exception e) { return -1; }
+    }
+    static boolean clockWake(Context c, String key) { return clockWakeBase(c, key) >= 0; }
+    /** The day starts now: today's checks follow this minute (a Stop, or "Start my day"). Only the first one of the day. */
+    private static void dayStartsNow(Context c, String key) {
+        int base = "alarm-wake".equals(key) ? wakeAlarmAt(c) : clockWakeBase(c, key);
+        if (base < 0) return;
         JSONObject cur = wakeActual(c); if (cur != null && !cur.optBoolean("guess", true)) return;
-        int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
-        if (delta < 0 || delta > 180) return;
+        int now = local(System.currentTimeMillis() / 60000L).min, delta = now - base;
+        if ("alarm-wake".equals(key) && (delta < 0 || delta > 180)) return;   // the Wake-up Alarm: only a Stop up to 3 hours after it counts
         int extra = delta - wakeTotal(c);
         if (extra > 0) addWakeShift(c, extra);
         saveWakeActual(c, now, false);
         if (extra > 0) reschedule(c);
     }
+    /** The person pressed Stop on the Wake-up Alarm (or, with the Wake-up Alarm off and Daily Checklist on, on a Clock alarm): that is when the day starts. */
+    static void wakeStopped(Context c, String key) { dayStartsNow(c, key); }
+    static void wakeStopped(Context c) { dayStartsNow(c, "alarm-wake"); }
     /** "Start my day" on the note before the Wake-up Alarm: the person is up now, so the day starts at this minute (the same as pressing Stop). */
-    static void startMyDay(Context c, long ringMs) {
+    static void startMyDay(Context c, long ringMs, String key) {
         try {
-            int at = wakeAlarmAt(c);
-            JSONObject cur = wakeActual(c);
-            if (at >= 0 && (cur == null || cur.optBoolean("guess", true))) {
-                int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
-                if (delta <= 180) {
-                    int extra = delta - wakeTotal(c);
-                    if (extra > 0) addWakeShift(c, extra);
-                    saveWakeActual(c, now, false);
+            if ("alarm-wake".equals(key) || clockWake(c, key)) {
+                int base = "alarm-wake".equals(key) ? wakeAlarmAt(c) : clockWakeBase(c, key);
+                JSONObject cur = wakeActual(c);
+                if (base >= 0 && (cur == null || cur.optBoolean("guess", true))) {
+                    int now = local(System.currentTimeMillis() / 60000L).min, delta = now - base;
+                    if (delta <= 180 || !"alarm-wake".equals(key)) {
+                        int extra = delta - wakeTotal(c);
+                        if (extra > 0) addWakeShift(c, extra);
+                        saveWakeActual(c, now, false);
+                    }
                 }
             }
         } catch (Exception ignored) {}
@@ -187,7 +203,7 @@ final class ReminderScheduler {
             .putExtra(ActionReceiver.EXTRA_ACTION, A_UP_DISMISS).putExtra(ActionReceiver.EXTRA_TAG, UPCOMING_TAG).putExtra(EXTRA_RING_MS, ms);
         PendingIntent disPi = PendingIntent.getBroadcast(c, idFor(UPCOMING_TAG) + 7, dis, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent st = new Intent(c, ActionReceiver.class).setAction("com.ayubase6.app.ACTION." + A_UP_START)
-            .putExtra(ActionReceiver.EXTRA_ACTION, A_UP_START).putExtra(ActionReceiver.EXTRA_TAG, UPCOMING_TAG).putExtra(EXTRA_RING_MS, ms);
+            .putExtra(ActionReceiver.EXTRA_ACTION, A_UP_START).putExtra(ActionReceiver.EXTRA_TAG, UPCOMING_TAG).putExtra(EXTRA_RING_MS, ms).putExtra(EXTRA_KEY, key);
         PendingIntent stPi = PendingIntent.getBroadcast(c, idFor(UPCOMING_TAG) + 8, st, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_UPDATES)
             .setSmallIcon(smallIcon(c))
@@ -200,7 +216,7 @@ final class ReminderScheduler {
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         // The Wake-up Alarm (also when a Clock alarm is set for the same time: only the Wake-up Alarm rings): "Start my day" = I am up now
-        boolean wakeKey = "alarm-wake".equals(key);
+        boolean wakeKey = "alarm-wake".equals(key) || clockWake(c, key);
         // The buttons are drawn by the app so that they are in the section colour (the phone draws plain actions white)
         if (!colouredButtons(c, b, theme, "Alarm at " + when, label, "Dismiss", disPi, wakeKey ? "Start my day" : null, wakeKey ? stPi : null)) {
             b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Dismiss"), disPi).setAuthenticationRequired(false).build());

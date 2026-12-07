@@ -31,7 +31,7 @@ public class ActionReceiver extends BroadcastReceiver {
             if (tag != null) ReminderScheduler.cancel(app, tag); return;
         }
         if (ReminderScheduler.A_UP_START.equals(action)) {   // "Start my day" on the note before the Wake-up Alarm
-            ReminderScheduler.startMyDay(app, intent.getLongExtra(ReminderScheduler.EXTRA_RING_MS, 0)); return;
+            ReminderScheduler.startMyDay(app, intent.getLongExtra(ReminderScheduler.EXTRA_RING_MS, 0), intent.getStringExtra(ReminderScheduler.EXTRA_KEY)); return;
         }
         if (ReminderScheduler.A_UP_DISMISS.equals(action)) {   // "Dismiss" on the note before an alarm
             ReminderScheduler.dismissUpcoming(app, intent.getLongExtra(ReminderScheduler.EXTRA_RING_MS, 0)); return;
