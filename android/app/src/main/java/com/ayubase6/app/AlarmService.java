@@ -434,8 +434,8 @@ public class AlarmService extends Service {
     // ── what the buttons (notification, alarm screen, volume keys) do ──
     /** The person pressed Stop (or Snooze with none left). For the Wake-up Alarm this is when the day starts. */
     void userStop() {
-        boolean wakeStop = !preview && ("alarm-wake".equals(key) || ReminderScheduler.clockWake(getApplicationContext(), key));
-        if (wakeStop) { try { ReminderScheduler.wakeStopped(getApplicationContext(), key); } catch (Exception ignored) {} }
+        boolean wakeStop = !preview && "alarm-wake".equals(key);
+        if (wakeStop) { try { ReminderScheduler.wakeStopped(getApplicationContext()); } catch (Exception ignored) {} }
         stopAll();
         if (wakeStop) { try { AyuRemindersPlugin.alarmChanged(); } catch (Exception ignored) {} }   // the open app shows "You woke up at" straight away
     }
