@@ -190,6 +190,7 @@ public class MainActivity extends BridgeActivity {
             wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
             android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
             try { com.google.android.gms.ads.MobileAds.registerWebView(wv); } catch (Throwable ignored) {}
+            installVideoFullscreen(wv);
         }
         // A new version of the app: the WebView's kept copies of the old pages are dropped, so every screen is the new one
         try {
@@ -206,6 +207,60 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
         try { AnnouncementCheck.schedule(this); } catch (Exception ignored) {}
         try { UpdateCheck.schedule(this); } catch (Exception ignored) {}
+    }
+
+    // Video full screen: Capacitor's own web client closes a video's full screen straight away, so the video only filled the page and the
+    // status bar stayed. Here the video is shown over the whole window and the status and navigation bars are hidden while it plays.
+    // (A swipe from the edge shows the bars for a moment.) Back closes it. To go back to the old behaviour, remove the installVideoFullscreen call.
+    private android.view.View fsView;
+    private android.webkit.WebChromeClient.CustomViewCallback fsCallback;
+    private androidx.activity.OnBackPressedCallback fsBack;
+
+    private void fsBars(boolean hide) {
+        try {
+            androidx.core.view.WindowInsetsControllerCompat c = new androidx.core.view.WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+            if (hide) {
+                c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            } else c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+        } catch (Throwable ignored) {}
+    }
+
+    private void fsClose() {
+        try {
+            if (fsView != null) {
+                android.view.ViewGroup p = (android.view.ViewGroup) fsView.getParent();
+                if (p != null) p.removeView(fsView);
+            }
+        } catch (Throwable ignored) {}
+        android.webkit.WebChromeClient.CustomViewCallback cb = fsCallback;
+        fsView = null; fsCallback = null;
+        if (fsBack != null) fsBack.setEnabled(false);
+        fsBars(false);
+        try { if (cb != null) cb.onCustomViewHidden(); } catch (Throwable ignored) {}
+    }
+
+    private void installVideoFullscreen(android.webkit.WebView wv) {
+        try {
+            if (fsBack == null) {
+                fsBack = new androidx.activity.OnBackPressedCallback(false) {
+                    @Override public void handleOnBackPressed() { fsClose(); }
+                };
+                getOnBackPressedDispatcher().addCallback(this, fsBack);
+            }
+            wv.setWebChromeClient(new com.getcapacitor.BridgeWebChromeClient(getBridge()) {
+                @Override public void onShowCustomView(android.view.View view, android.webkit.WebChromeClient.CustomViewCallback callback) {
+                    if (fsView != null) { try { callback.onCustomViewHidden(); } catch (Throwable ignored) {} return; }
+                    fsView = view; fsCallback = callback;
+                    view.setBackgroundColor(android.graphics.Color.BLACK);
+                    ((android.view.ViewGroup) getWindow().getDecorView()).addView(view,
+                        new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                    if (fsBack != null) fsBack.setEnabled(true);
+                    fsBars(true);
+                }
+                @Override public void onHideCustomView() { fsClose(); }
+            });
+        } catch (Throwable ignored) {}
     }
 
     // Right after an install (and when the app is opened from the installer) the phone can hand over the screen edges late, so the page
@@ -230,7 +285,7 @@ public class MainActivity extends BridgeActivity {
 
     // Announcements: no notification while the app is in use (the banner shows in the app)
     @Override public void onResume() {
-        super.onResume(); AnnouncementCheck.appVisible = true; reapplyInsets();
+        super.onResume(); AnnouncementCheck.appVisible = true; reapplyInsets(); if (fsView != null) fsBars(true);
         try { ReminderScheduler.cancel(this, AyuRemindersPlugin.BACK_TAG); } catch (Exception ignored) {}   // back in the app: the "Tap to return" note goes
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
     }
