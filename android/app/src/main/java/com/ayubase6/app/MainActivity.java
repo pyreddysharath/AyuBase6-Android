@@ -62,10 +62,10 @@ public class MainActivity extends BridgeActivity {
             final android.webkit.WebView wv = getBridge().getWebView();
             final float px = statusTopCss(this);
             final String js = "(function(){try{var r=document.documentElement,px=" + px + ";"
-                + "if(window.ayuSetStatusTop){window.ayuSetStatusTop(px);return}"
+                + "r.style.setProperty('--ayu-t',px+'px');if(window.ayuSetStatusTop){window.ayuSetStatusTop(px);return}"
                 + "if(!document.getElementById('ayu-sb-native')){var st=document.createElement('style');st.id='ayu-sb-native';"
                 + "st.textContent='html[data-ayu-sb] #app-nav{padding-top:calc(var(--ayu-pt,12px) + var(--ayu-sb,0px))!important}';(document.head||r).appendChild(st)}"
-                + "r.removeAttribute('data-ayu-sb');var n=document.getElementById('app-nav');if(px>0&&n){var pt=parseFloat(getComputedStyle(n).paddingTop);"
+                + "r.style.setProperty('--ayu-t',px+'px');r.removeAttribute('data-ayu-sb');var n=document.getElementById('app-nav');if(px>0&&n){var pt=parseFloat(getComputedStyle(n).paddingTop);"
                 + "r.style.setProperty('--ayu-pt',(isNaN(pt)?12:pt)+'px');r.style.setProperty('--ayu-sb',px+'px');r.setAttribute('data-ayu-sb','1')}}catch(e){}})()";
             final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
             for (long d : new long[]{0, 700, 1800, 4000}) h.postDelayed(new Runnable() { @Override public void run() { try { wv.evaluateJavascript(js, null); } catch (Throwable ignored) {} } }, d);
