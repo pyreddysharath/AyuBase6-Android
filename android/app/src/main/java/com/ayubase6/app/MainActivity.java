@@ -54,12 +54,21 @@ public class MainActivity extends BridgeActivity {
 
     static volatile int statusTopPx = 0;
     static float statusTopCss(android.content.Context c) { return statusTopPx / c.getResources().getDisplayMetrics().density; }
+    // Gives the page the status bar's height and, on its own, the one CSS rule that makes the header grow by it (so it works even if the page copy
+    // in the phone is an older one). Sent a few times, because the page may not be drawn yet the first time.
     private void pushStatusTop() {
         try {
             if (getBridge() == null || getBridge().getWebView() == null) return;
             final android.webkit.WebView wv = getBridge().getWebView();
-            final String js = "try{window.ayuSetStatusTop&&window.ayuSetStatusTop(" + statusTopCss(this) + ")}catch(e){}";
-            wv.post(new Runnable() { @Override public void run() { try { wv.evaluateJavascript(js, null); } catch (Throwable ignored) {} } });
+            final float px = statusTopCss(this);
+            final String js = "(function(){try{var r=document.documentElement,px=" + px + ";"
+                + "if(window.ayuSetStatusTop){window.ayuSetStatusTop(px);return}"
+                + "if(!document.getElementById('ayu-sb-native')){var st=document.createElement('style');st.id='ayu-sb-native';"
+                + "st.textContent='html[data-ayu-sb] #app-nav{padding-top:calc(var(--ayu-pt,12px) + var(--ayu-sb,0px))!important}';(document.head||r).appendChild(st)}"
+                + "r.removeAttribute('data-ayu-sb');var n=document.getElementById('app-nav');if(px>0&&n){var pt=parseFloat(getComputedStyle(n).paddingTop);"
+                + "r.style.setProperty('--ayu-pt',(isNaN(pt)?12:pt)+'px');r.style.setProperty('--ayu-sb',px+'px');r.setAttribute('data-ayu-sb','1')}}catch(e){}})()";
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            for (long d : new long[]{0, 700, 1800, 4000}) h.postDelayed(new Runnable() { @Override public void run() { try { wv.evaluateJavascript(js, null); } catch (Throwable ignored) {} } }, d);
         } catch (Throwable ignored) {}
     }
 
@@ -287,6 +296,7 @@ public class MainActivity extends BridgeActivity {
             final android.view.View content = findViewById(android.R.id.content);
             if (content != null) { androidx.core.view.ViewCompat.requestApplyInsets(content); content.requestLayout(); }
             if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().requestLayout();
+            pushStatusTop();
         } catch (Throwable ignored) {}
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
