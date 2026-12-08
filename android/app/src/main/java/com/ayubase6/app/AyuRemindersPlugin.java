@@ -75,6 +75,14 @@ public class AyuRemindersPlugin extends Plugin {
         a.runOnUiThread(new Runnable() { @Override public void run() { MainActivity.finishLaunch(a, call); } });
     }
 
+    /** The height of the status bar in page pixels: the page's header runs up behind it. */
+    @PluginMethod
+    public void statusTop(PluginCall call) {
+        JSObject res = new JSObject();
+        try { res.put("px", (double) MainActivity.statusTopCss(getContext())); } catch (Throwable t) { res.put("px", 0); }
+        call.resolve(res);
+    }
+
     /** The colour of the strip behind the clock and signal icons: the section colour, sent by the page when the section changes. */
     @PluginMethod
     public void setBarColor(final PluginCall call) {

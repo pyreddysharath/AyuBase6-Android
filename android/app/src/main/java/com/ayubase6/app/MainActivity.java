@@ -52,6 +52,17 @@ public class MainActivity extends BridgeActivity {
         try { android.view.View v = a.findViewById(android.R.id.content); if (v != null) v.setBackgroundColor(barColor); } catch (Throwable ignored) {}
     }
 
+    static volatile int statusTopPx = 0;
+    static float statusTopCss(android.content.Context c) { return statusTopPx / c.getResources().getDisplayMetrics().density; }
+    private void pushStatusTop() {
+        try {
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            final android.webkit.WebView wv = getBridge().getWebView();
+            final String js = "try{window.ayuSetStatusTop&&window.ayuSetStatusTop(" + statusTopCss(this) + ")}catch(e){}";
+            wv.post(new Runnable() { @Override public void run() { try { wv.evaluateJavascript(js, null); } catch (Throwable ignored) {} } });
+        } catch (Throwable ignored) {}
+    }
+
     private void showStartScreen() {
         // With the web launch screen the page draws everything itself from its first paint (the lotus, the petals, the drop). A plain page-coloured cover over the
         // page would hide the start of that animation, so no cover is added: the window already has the same colour until the page paints.
@@ -164,8 +175,11 @@ public class MainActivity extends BridgeActivity {
                 int barOnly = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;
                 int top = sb.top;
                 if (barOnly > 0 && sb.top <= barOnly) top = sb.top - Math.round(sb.top * 0.25f);
-                if (launchFull) top = 0;
-                v.setPadding(tap.left, top, tap.right, bar);
+                // The page now runs up behind the status bar (its header shows the sky there), so no strip is reserved here: the bar's height goes to the page
+                // (--ayu-sb), which gives its header that much room at the top. The height is the same as before, so nothing below moves.
+                statusTopPx = top;
+                v.setPadding(tap.left, 0, tap.right, bar);
+                pushStatusTop();
                 // The page is told there is no top bar to avoid (the strip above it is already taken), so the top is the same from the first frame
                 androidx.core.view.WindowInsetsCompat.Builder nb = new androidx.core.view.WindowInsetsCompat.Builder(insets)
                     .setInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars(), androidx.core.graphics.Insets.NONE)
