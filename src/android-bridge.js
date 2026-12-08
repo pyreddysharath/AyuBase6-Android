@@ -427,7 +427,7 @@
     document.head.appendChild(st);
   }
 
-  // ── A new app version: the website's config/android-app.json names it. Backup & Restore → App Updates checks it when the person presses "Check for update" (there is no automatic check or pop-up). ──
+  // ── A new app version: the website's config/android-app.json names it. Backup & Restore → App Updates checks it when the person presses "Check for update"; a quiet check also runs when the app opens (every 4 hours at most) and only lights the dot. ──
 
   var upd = state.update = { mine:null, latest:null, checkedAt:0, error:'', phase:'', pct:0 };
   function updEvent(){ try{ window.dispatchEvent(new Event('ayu-update-info')); }catch(e){} }
@@ -468,6 +468,28 @@
       upd.error = navigator.onLine === false ? 'offline' : 'failed'; if(upd.phase === 'checking') upd.phase = ''; updEvent(); return upd;
     });
   };
+  // A quiet check when the app opens or comes to the front, at most once every 4 hours (website/GitHub version only).
+  // It only lights the dot on the Info icon (and in Backup & Restore → App Updates); there is no pop-up and no banner.
+  var AUTO_KEY = 'ayuUpdAutoAt', AUTO_MS = 4 * 3600 * 1000, autoBusy = false;
+  function autoCheck(){
+    try{
+      if(state.store !== 'website' || autoBusy || upd.phase) return;
+      var last = +(localStorage.getItem(AUTO_KEY) || 0);
+      if(last && Date.now() - last < AUTO_MS && Date.now() >= last) return;
+      autoBusy = true;
+      Promise.all([ P.getStatus().catch(function(){ return {}; }), fetchWithin('config/android-app.json?t=' + Date.now(), 8000).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }) ])
+        .then(function(v){
+          try{ localStorage.setItem(AUTO_KEY, String(Date.now())); }catch(e){}
+          var mine = Number(v[0] && v[0].versionCode) || 0, cfg = v[1];
+          if(!upd.mine) upd.mine = { code:mine, name:String((v[0] && v[0].versionName) || '') };
+          if(cfg && Number(cfg.versionCode) > mine && /^https:\/\//.test(String(cfg.url || ''))){ upd.latest = cfg; upd.checkedAt = Date.now(); updEvent(); }
+        })
+        .catch(noop)
+        .then(function(){ autoBusy = false; });
+    }catch(e){ autoBusy = false; }
+  }
+  storeP.then(function(){ setTimeout(autoCheck, 1500); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(autoCheck, 800); });
   // Update: download (progress), then Android's install screen. If installing updates is not allowed yet, Android's
   // switch opens; coming back to the app continues by itself.
   var waitAllow = false;
