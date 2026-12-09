@@ -133,6 +133,23 @@ final class ReminderScheduler {
         dismissUpcoming(c, ringMs);
         AyuRemindersPlugin.alarmChanged();
     }
+    /** "Start my day" on the Snoozed note of the Wake-up Alarm: up now, so the day starts at this minute and the snoozed ring is dropped. */
+    static void startMyDaySnoozed(Context c, String key) {
+        try {
+            int at = wakeAlarmAt(c);
+            JSONObject cur = wakeActual(c);
+            if (at >= 0 && (cur == null || cur.optBoolean("guess", true))) {
+                int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
+                if (delta <= 180) {
+                    int extra = delta - wakeTotal(c);
+                    if (extra > 0) addWakeShift(c, extra);
+                    saveWakeActual(c, now, false);
+                }
+            }
+        } catch (Exception ignored) {}
+        cancelAlarmSnooze(c, key);
+        AyuRemindersPlugin.alarmChanged();
+    }
     static void clearWakeShift(Context c) { prefs(c).edit().remove("wakeShift").apply(); }
 
     // ── Checks that only matter while the phone is in use ("Do not use mobile", "Sleep"): not sent to a phone that is put away ──
@@ -868,7 +885,7 @@ final class ReminderScheduler {
     }
 
     /** Snooze on a ringing alarm: ring again after `minutes`; `count` snoozes used so far. A quiet note says when it rings next. */
-    static final String SNOOZE_TAG = "snz-", A_SNOOZE_OFF = "snooze-off";
+    static final String SNOOZE_TAG = "snz-", A_SNOOZE_OFF = "snooze-off", A_SNOOZE_START = "snooze-start";
     static void addAlarmSnooze(Context c, String key, String title, String body, int count, int minutes, JSONObject cfg, String section) {
         long at = System.currentTimeMillis() / 60000L + minutes;
         try {
@@ -911,8 +928,17 @@ final class ReminderScheduler {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
-        if (!colouredButtons(c, b, theme, noTime(title), "Snoozed · rings at " + when, "Stop", offPi, null, null)) {
-            b.addAction(0, tinted(c, theme, "Stop"), offPi);
+        // "Dismiss" (the snoozed ring is dropped; a repeating alarm rings tomorrow), and on the Wake-up alarm also "Start my day" (I am up now)
+        boolean wake = "alarm-wake".equals(key);
+        PendingIntent stPi = null;
+        if (wake) {
+            Intent st = new Intent(c, ActionReceiver.class).setAction("com.ayubase6.app.ACTION." + A_SNOOZE_START)
+                .putExtra(EXTRA_KEY, key).putExtra(ActionReceiver.EXTRA_ACTION, A_SNOOZE_START).putExtra(ActionReceiver.EXTRA_TAG, tag);
+            stPi = PendingIntent.getBroadcast(c, (tag + "|start").hashCode(), st, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
+        if (!colouredButtons(c, b, theme, noTime(title), "Snoozed · rings at " + when, "Dismiss", offPi, wake ? "Start my day" : null, stPi)) {
+            b.addAction(0, tinted(c, theme, "Dismiss"), offPi);
+            if (wake) b.addAction(0, tinted(c, theme, "Start my day"), stPi);
             sectionTitle(c, b, theme, noTime(title), "Snoozed · rings at " + when);
         }
         try { nm.notify(idFor(tag), b.build()); } catch (SecurityException ignored) {}

@@ -36,6 +36,9 @@ public class ActionReceiver extends BroadcastReceiver {
         if (ReminderScheduler.A_UP_DISMISS.equals(action)) {   // "Dismiss" on the note before an alarm
             ReminderScheduler.dismissUpcoming(app, intent.getLongExtra(ReminderScheduler.EXTRA_RING_MS, 0)); return;
         }
+        if (ReminderScheduler.A_SNOOZE_START.equals(action) && key != null) {   // "Start my day" on the Snoozed note of the Wake-up Alarm
+            ReminderScheduler.startMyDaySnoozed(app, key); return;
+        }
         if (ReminderScheduler.A_SNOOZE_OFF.equals(action) && key != null) {   // "Stop alarm" on the Snoozed note
             ReminderScheduler.cancelAlarmSnooze(app, key); AyuRemindersPlugin.alarmChanged(); return;
         }
