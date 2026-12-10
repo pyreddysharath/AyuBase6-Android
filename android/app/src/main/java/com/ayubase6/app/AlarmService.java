@@ -170,7 +170,8 @@ public class AlarmService extends Service {
         key = str(intent.getStringExtra(EX_KEY));
         JSONObject c = config(this, key);
         String own = intent.getStringExtra(EX_CFG);
-        if (own != null) { try { c = new JSONObject(own); } catch (Exception ignored) {} }
+        // a preview and the Clock timer use the settings they were started with; a snoozed alarm uses the alarm's current settings (changed while it was snoozed)
+        if (own != null && (pv || c == null)) { try { c = new JSONObject(own); } catch (Exception ignored) {} }
         title = str(intent.getStringExtra(EX_TITLE)); body = str(intent.getStringExtra(EX_BODY));
         count = intent.getIntExtra(EX_COUNT, 0);
         cfg = c != null ? c : new JSONObject();
