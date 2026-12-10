@@ -942,6 +942,20 @@ final class ReminderScheduler {
             sectionTitle(c, b, theme, noTime(title), "Snoozed · rings at " + when);
         }
         try { nm.notify(idFor(tag), b.build()); } catch (SecurityException ignored) {}
+        // Record whether the "Snoozed" note really stays on the phone (Help's check shows the alarm log)
+        try {
+            android.app.NotificationManager sys = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            android.app.NotificationChannel chn = sys == null ? null : sys.getNotificationChannel(CHANNEL_UPDATES);
+            AlarmLog.add(c, "snoozeNote:" + key + " posted channel=" + (chn == null ? "none" : String.valueOf(chn.getImportance())));
+            final int nid = idFor(tag); final Context app = c.getApplicationContext();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    boolean there = false;
+                    for (android.service.notification.StatusBarNotification s : ((android.app.NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE)).getActiveNotifications()) if (s.getId() == nid) there = true;
+                    AlarmLog.add(app, "snoozeNote:" + key + (there ? " still shown" : " GONE after 2 s"));
+                } catch (Throwable ignored) {}
+            }, 2000L);
+        } catch (Throwable ignored) {}
     }
 
     /** The alarm was switched off or deleted in the app, or "Stop" was tapped on its note: it does not ring again. */
