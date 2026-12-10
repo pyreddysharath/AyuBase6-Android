@@ -61,10 +61,13 @@ public class MainActivity extends BridgeActivity {
     static class LaunchBg extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final float dens;
+        // After the launch the circles are no longer drawn and the page colour comes through; this is done by repainting, never by swapping the background (swapping it made the page dip for a moment)
+        volatile boolean plain = false;
         LaunchBg(float d) { dens = d; }
         @Override public void draw(android.graphics.Canvas c) {
             android.graphics.Rect b = getBounds();
-            p.setColor(0xFFF6F8FB); c.drawRect(b, p);
+            p.setColor(plain ? barColor : 0xFFF6F8FB); p.setAlpha(255); c.drawRect(b, p);
+            if (plain) return;
             float s = Math.min(0.8f * b.width(), 420f * dens), r = s / 2f, o = s * 0.143f;
             p.setColor(0xFFA9D58C); p.setAlpha(230); c.drawCircle(b.left + o, b.top + o, r, p);
             p.setColor(0xFF93BFE8); p.setAlpha(217); c.drawCircle(b.right - o, b.bottom - o, r, p);
@@ -74,7 +77,12 @@ public class MainActivity extends BridgeActivity {
         @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
     static void applyBarColor(android.app.Activity a) {
-        try { android.view.View v = a.findViewById(android.R.id.content); if (v != null) v.setBackgroundColor(barColor); } catch (Throwable ignored) {}
+        try {
+            android.view.View v = a.findViewById(android.R.id.content);
+            if (v == null) return;
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d instanceof LaunchBg) { ((LaunchBg) d).plain = true; d.invalidateSelf(); } else v.setBackgroundColor(barColor);
+        } catch (Throwable ignored) {}
     }
 
     static volatile int statusTopPx = 0;
