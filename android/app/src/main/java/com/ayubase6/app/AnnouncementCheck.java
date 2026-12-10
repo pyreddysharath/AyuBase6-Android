@@ -69,7 +69,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
             if (id.isEmpty()) id = (m.optString("title", "") + "|" + m.optString("message", "")).hashCode() + "";
             if (have.contains(id) || !m.optBoolean("banner", true) || expired(m.optString("expires", ""))) continue;
             have.add(id); seen.put(id);
-            if (seeded && !appVisible) notify(c, id, m.optString("title", "AyuBase6").trim(), m.optString("message", "").trim());
+            if (seeded && !appVisible) notify(c, id, m.optString("title", "Ayu Base6").trim(), m.optString("message", "").trim());
         }
         while (seen.length() > 200) seen.remove(0);
         sp.edit().putString("seen", seen.toString()).putBoolean("seeded", true).apply();
@@ -92,7 +92,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null && nm.getNotificationChannel(CH) == null) {
                 NotificationChannel ch = new NotificationChannel(CH, "Announcements", NotificationManager.IMPORTANCE_DEFAULT);
-                ch.setDescription("News from AyuBase6");
+                ch.setDescription("News from Ayu Base6");
                 nm.createNotificationChannel(ch);
             }
         }
@@ -102,7 +102,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH)
             .setSmallIcon(R.drawable.ic_stat_lotus)
             .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher))
-            .setContentTitle(title.isEmpty() ? "AyuBase6" : title)
+            .setContentTitle(title.isEmpty() ? "Ayu Base6" : title)
             .setContentText(msg)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(msg))
             .setColor(NotificationArt.REMINDERS.deep)

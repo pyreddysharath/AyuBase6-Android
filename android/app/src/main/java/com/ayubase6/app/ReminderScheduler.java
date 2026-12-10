@@ -261,7 +261,7 @@ final class ReminderScheduler {
         return PendingIntent.getBroadcast(c, ALARM_REQUEST + 3, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** What tapping the phone's time / next alarm opens: this alarm in AyuBase6, or the phone's own Clock app. tapOut[0] = "app" or "clock". */
+    /** What tapping the phone's time / next alarm opens: this alarm in Ayu Base6, or the phone's own Clock app. tapOut[0] = "app" or "clock". */
     /** What tapping the phone's alarm time opens. When the Care wake-up alarm and an Alarm & Clock alarm are due in the same minute, the Alarm & Clock alarm wins;
      *  with no such alarm at that minute it stays the wake-up alarm. Which alarm rings is not changed. */
     private static String tapKey(Context c, JSONObject rules, org.json.JSONArray sn, long t, String key) {

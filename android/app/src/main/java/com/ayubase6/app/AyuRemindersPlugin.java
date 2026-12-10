@@ -403,11 +403,11 @@ public class AyuRemindersPlugin extends Plugin {
         if ("mind".equals(like) || "mind".equals(call.getString("tapKey", ""))) theme = NotificationArt.MIND;   // the daily thought, also as a preview
         else if ((color == null || color.isEmpty()) && !"test".equals(call.getString("tapKey", ""))) { String fk = (like != null && !like.isEmpty()) ? like : call.getString("tapKey", "").replaceFirst("^preview-", ""); theme = NotificationArt.forKey(call.getString("section", ""), fk); }   // the section's own colour, also for previews
         if (like != null && !like.isEmpty()) {   // Preview notification: the real buttons of that reminder; tapping one only closes the preview
-            ReminderScheduler.show(getContext(), key, call.getString("title", "AyuBase6"), call.getString("body", ""),
+            ReminderScheduler.show(getContext(), key, call.getString("title", "Ayu Base6"), call.getString("body", ""),
                 false, theme, call.getString("section", ""), "preview:" + like, ReminderScheduler.actionsFor(like), false);   // no channel vibration: the preview vibrates itself below
             if (Boolean.TRUE.equals(call.getBoolean("vibrate", false))) previewVibrate();   // only when that reminder's Vibrate switch is on
         } else {
-            ReminderScheduler.show(getContext(), key, call.getString("title", "AyuBase6"), call.getString("body", ""),
+            ReminderScheduler.show(getContext(), key, call.getString("title", "Ayu Base6"), call.getString("body", ""),
                 Boolean.TRUE.equals(call.getBoolean("silent", false)), theme, call.getString("section", ""), call.getString("tapKey", ""));
         }
         call.resolve();
@@ -503,7 +503,7 @@ public class AyuRemindersPlugin extends Plugin {
         } else call.resolve(status());
     }
 
-    /** Android 14+: the page where "Full screen notifications" is allowed for AyuBase6 (alarm screen over the lock screen). */
+    /** Android 14+: the page where "Full screen notifications" is allowed for Ayu Base6 (alarm screen over the lock screen). */
     @PluginMethod
     public void openFullScreenSettings(PluginCall call) {
         if (Build.VERSION.SDK_INT >= 34) {
@@ -516,7 +516,7 @@ public class AyuRemindersPlugin extends Plugin {
     public void openNotificationSettings(PluginCall call) {
         Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
         if (NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) {
-            // already on: just open Android's page for AyuBase6 (its switch turns them off)
+            // already on: just open Android's page for Ayu Base6 (its switch turns them off)
             try { getActivity().startActivity(i); } catch (Exception e) {
                 try { getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()))); } catch (Exception ignored) {}
             }
@@ -525,7 +525,7 @@ public class AyuRemindersPlugin extends Plugin {
         openAndReturn(call, i, () -> NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
     }
 
-    /** Settings → Disable Notifications. Android 13+: AyuBase6 gives up its notification permission (Android finishes it when the app
+    /** Settings → Disable Notifications. Android 13+: Ayu Base6 gives up its notification permission (Android finishes it when the app
      *  closes, so the app closes now). Older Android has no such permission: its notification page opens instead. */
     @PluginMethod
     public void disableNotifications(PluginCall call) {

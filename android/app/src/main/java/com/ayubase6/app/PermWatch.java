@@ -86,8 +86,8 @@ public class PermWatch extends BroadcastReceiver {
             boolean alarms = hasAlarms(c);
             String what = m == 3 ? "“Alarms & reminders” and full-screen alarms are off"
                 : m == 1 ? "“Alarms & reminders” is off" : "Full-screen alarms are off";
-            String body = what + " after the update. Tap to open AyuBase6 and allow it, so your " + (alarms ? "alarms" : "reminders") + " arrive on time.";
-            ReminderScheduler.show(c, TAG, "Allow alarms in AyuBase6", body, false,
+            String body = what + " after the update. Tap to open Ayu Base6 and allow it, so your " + (alarms ? "alarms" : "reminders") + " arrive on time.";
+            ReminderScheduler.show(c, TAG, "Allow alarms in Ayu Base6", body, false,
                 alarms ? NotificationArt.REMINDERS : NotificationArt.ROUTINES, "perm", "perm", new String[0], false, "");
         } catch (Exception ignored) {}
     }

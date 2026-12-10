@@ -355,7 +355,7 @@ public class MainActivity extends BridgeActivity {
     }
     @Override public void onPause() { AnnouncementCheck.appVisible = false; super.onPause(); }
 
-    // An alarm (or its preview) is ringing while AyuBase6 is on screen: the volume buttons snooze or stop it
+    // An alarm (or its preview) is ringing while Ayu Base6 is on screen: the volume buttons snooze or stop it
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         int k = e.getKeyCode();
