@@ -281,7 +281,6 @@ public class AlarmService extends Service {
         if (answered || System.currentTimeMillis() < buttonsFrom || running != this) return;
         answered = true;
         String a = "lock".equals(which) ? lockAction() : keyAction();
-        if (!preview) AlarmLog.add(this, "pressed:" + which + ":" + key + " does=" + a + " snoozeMax=" + cfg.optInt("snoozeMax", 0) + " count=" + count + " cfg=" + cfg.length());
         if ("stop".equals(a)) userStop(); else snooze();
     }
 
@@ -442,7 +441,7 @@ public class AlarmService extends Service {
     }
 
     void snooze() {
-        if (preview || !canSnooze()) { if (!preview) AlarmLog.add(this, "stopped:no snooze left " + key + " snoozeMax=" + cfg.optInt("snoozeMax", 0) + " count=" + count); userStop(); return; }
+        if (preview || !canSnooze()) { userStop(); return; }
         ReminderScheduler.addAlarmSnooze(this, key, title, body, count + 1, snoozeMin(), cfg, section());
         stopAll();
         AyuRemindersPlugin.alarmChanged();
