@@ -48,7 +48,7 @@ public class MainActivity extends BridgeActivity {
                             iv.animate().alpha(0f).setDuration(600).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() { @Override public void run() {
                                 try { ((android.view.ViewGroup) decor).removeView(iv); } catch (Throwable ignored) {}
                             } }).start();
-                        } }, 120);
+                        } }, 380);
                     } catch (Throwable t) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); }
                 }
             }, hd);
