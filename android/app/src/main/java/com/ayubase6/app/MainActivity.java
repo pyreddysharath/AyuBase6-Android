@@ -29,7 +29,15 @@ public class MainActivity extends BridgeActivity {
             long now = android.os.SystemClock.elapsedRealtime();
             final String note = "Launch (s from start): window " + sec(sinceStart(tCreate)) + " | page painted " + sec(sinceStart(tReady)) + " | home " + sec(sinceStart(now)) + (pg.isEmpty() ? "" : " | page: " + pg);
             android.util.Log.i("AyuLaunch", note);
-            a.runOnUiThread(() -> { try { android.widget.Toast.makeText(a, note, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {} });
+            // A small box that stays until closed, with the text selectable and a Copy button (temporary, for finding what makes the launch slow)
+            a.runOnUiThread(() -> new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { try {
+                android.widget.TextView tv = new android.widget.TextView(a);
+                tv.setText(note); tv.setTextIsSelectable(true); tv.setTextSize(14f);
+                int pad = Math.round(20 * a.getResources().getDisplayMetrics().density); tv.setPadding(pad, pad, pad, 0);
+                new android.app.AlertDialog.Builder(a).setTitle("Launch timing").setView(tv)
+                    .setPositiveButton("Copy", (d, w) -> { try { ((android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Launch timing", note)); android.widget.Toast.makeText(a, "Copied", android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {} })
+                    .setNegativeButton("Close", null).show();
+            } catch (Throwable ignored) {} }, 1500));
         } catch (Throwable ignored) {}
         try {
             final android.view.View decor = a.getWindow().getDecorView();
