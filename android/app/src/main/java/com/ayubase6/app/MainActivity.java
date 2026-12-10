@@ -42,6 +42,7 @@ public class MainActivity extends BridgeActivity {
                         final android.widget.ImageView iv = new android.widget.ImageView(a);
                         iv.setImageBitmap(bmp); iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
                         ((android.view.ViewGroup) decor).addView(iv, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                        applyBarColor(a);   // the corner circles under the page go away now, hidden behind the picture, so they are not seen lingering while it fades
                         launchFull = false; applyInsetsAgain(a);
                         res.put("snap", true); call.resolve(res);
                         hd.postDelayed(new Runnable() { @Override public void run() {
