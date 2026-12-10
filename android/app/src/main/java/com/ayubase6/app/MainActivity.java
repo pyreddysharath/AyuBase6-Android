@@ -27,7 +27,6 @@ public class MainActivity extends BridgeActivity {
         // the plain page colour comes back behind the page once the launch is over
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> applyBarColor(a), 900);
         try {
-        try {
             // (timing box removed)
         } catch (Throwable ignored) {}
         try {
