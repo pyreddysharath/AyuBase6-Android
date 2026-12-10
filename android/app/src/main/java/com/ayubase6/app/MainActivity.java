@@ -45,10 +45,10 @@ public class MainActivity extends BridgeActivity {
                         launchFull = false; applyInsetsAgain(a);
                         res.put("snap", true); call.resolve(res);
                         hd.postDelayed(new Runnable() { @Override public void run() {
-                            iv.animate().alpha(0f).setDuration(450).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() { @Override public void run() {
+                            iv.animate().alpha(0f).setDuration(250).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() { @Override public void run() {
                                 try { ((android.view.ViewGroup) decor).removeView(iv); } catch (Throwable ignored) {}
                             } }).start();
-                        } }, 380);
+                        } }, 0);
                     } catch (Throwable t) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); }
                 }
             }, hd);
