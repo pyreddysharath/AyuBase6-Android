@@ -160,7 +160,13 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AyuRemindersPlugin.class);
-        try { androidx.core.splashscreen.SplashScreen.installSplashScreen(this); } catch (Throwable ignored) {}
+        try {
+            // The start screen (lotus + name) stays until the page has drawn its first screen (the page tells us through bootReady), 5 s at most, so there is no blank screen in between
+            final long splashT0 = android.os.SystemClock.uptimeMillis();
+            androidx.core.splashscreen.SplashScreen sp = androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
+            sp.setKeepOnScreenCondition(() -> !bootReady && android.os.SystemClock.uptimeMillis() - splashT0 < 5000);
+            sp.setOnExitAnimationListener(p -> p.remove());
+        } catch (Throwable ignored) {}
         // Full screen from the very first moment: the start screen is laid out over the whole screen (under the status and navigation bars) straight away,
         // so it does not shift when the page later switches the bars to transparent (that shift made the corner shapes look bigger, then smaller)
         try {
