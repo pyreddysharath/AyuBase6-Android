@@ -94,6 +94,7 @@ public class MainActivity extends BridgeActivity {
             if (getBridge() == null || getBridge().getWebView() == null) return;
             final android.webkit.WebView wv = getBridge().getWebView();
             final float px = statusTopCss(this);
+            if (px <= 0) return;   // never push a 0: it took the header's top room away for a moment (the page dipped after the launch)
             final String js = "(function(){try{var r=document.documentElement,px=" + px + ";"
                 + "r.style.setProperty('--ayu-t',px+'px');if(window.ayuSetStatusTop){window.ayuSetStatusTop(px);return}"
                 + "if(!document.getElementById('ayu-sb-native')){var st=document.createElement('style');st.id='ayu-sb-native';"
@@ -225,7 +226,8 @@ public class MainActivity extends BridgeActivity {
                 if (barOnly > 0 && sb.top <= barOnly) top = sb.top - Math.round(sb.top * 0.25f);
                 // The page now runs up behind the status bar (its header shows the sky there), so no strip is reserved here: the bar's height goes to the page
                 // (--ayu-sb), which gives its header that much room at the top. The height is the same as before, so nothing below moves.
-                statusTopPx = top;
+                // A 0 here is the same insets handed in a second time after this listener already took the bar's height out of them: keep the real value
+                if (top > 0 || statusTopPx == 0) statusTopPx = top;
                 v.setPadding(tap.left, 0, tap.right, bar);
                 pushStatusTop();
                 // The page is told there is no top bar to avoid (the strip above it is already taken), so the top is the same from the first frame
