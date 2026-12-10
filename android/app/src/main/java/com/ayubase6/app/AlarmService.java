@@ -410,6 +410,12 @@ public class AlarmService extends Service {
             else v.setViewVisibility(R.id.na_snooze, android.view.View.GONE);
             v.setOnClickPendingIntent(R.id.na_stop, action("stop", 7312));
             if (routine) { v.setViewVisibility(R.id.na_done, android.view.View.VISIBLE); v.setOnClickPendingIntent(R.id.na_done, action("done", 7313)); }
+            boolean care = theme() == NotificationArt.ROUTINES;   // the Wake-up alarm (Care): Snooze / Stop in the section's blue, not the Reminders green
+            if (care) {
+                v.setInt(R.id.na_snooze, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); v.setTextColor(R.id.na_snooze, 0xFF0f4a63);
+                v.setInt(R.id.na_done, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); v.setTextColor(R.id.na_done, 0xFF0f4a63);
+                v.setInt(R.id.na_stop, "setBackgroundResource", R.drawable.alarm_btn_stop_care);
+            }
             // collapsed: one row, small Snooze / Stop on the right, no alarm clock
             android.widget.RemoteViews sm = new android.widget.RemoteViews(getPackageName(), R.layout.notif_alarm_small);
             sm.setTextViewText(R.id.nas_title, ttl); sm.setTextColor(R.id.nas_title, col);
@@ -417,6 +423,11 @@ public class AlarmService extends Service {
             if (snz) sm.setOnClickPendingIntent(R.id.nas_snooze, action("snooze", 7311)); else sm.setViewVisibility(R.id.nas_snooze, android.view.View.GONE);
             sm.setOnClickPendingIntent(R.id.nas_stop, action("stop", 7312));
             if (routine) { sm.setViewVisibility(R.id.nas_done, android.view.View.VISIBLE); sm.setOnClickPendingIntent(R.id.nas_done, action("done", 7313)); }
+            if (care) {
+                sm.setInt(R.id.nas_snooze, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); sm.setTextColor(R.id.nas_snooze, 0xFF0f4a63);
+                sm.setInt(R.id.nas_done, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); sm.setTextColor(R.id.nas_done, 0xFF0f4a63);
+                sm.setInt(R.id.nas_stop, "setBackgroundResource", R.drawable.alarm_btn_stop_care);
+            }
             b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(sm).setCustomBigContentView(v).setCustomHeadsUpContentView(v);
             custom = true;
         } catch (Exception e) { /* fall back to the standard buttons */ }
