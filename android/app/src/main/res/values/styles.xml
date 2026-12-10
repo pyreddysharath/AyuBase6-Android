@@ -29,7 +29,7 @@
         <item name="android:background">@color/ayu_splash_bg</item>
         <item name="windowSplashScreenBackground">@color/ayu_splash_bg</item>
         <!-- The system start screen shows the lotus and name straight away (no blank screen); it stays until the page has drawn its first screen, then the page's own launch screen takes over -->
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_brand</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/ayu_splash_bg</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <!-- Full screen from the very first frame: transparent bars, drawn under them, and over a camera cut-out -->
