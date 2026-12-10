@@ -11,6 +11,10 @@ public class MainActivity extends BridgeActivity {
     // Start screen (logo + name + "Life Basics") stays over the page until the page has drawn its first screen
     // (the page tells us through the plugin), or 8 s at most, so there is no white screen.
     static volatile boolean bootReady = false;
+    // Launch timing (shown once as a short note when the launch screen ends, so a slow start can be reported): ms since the app process started
+    static volatile long tCreate = 0, tReady = 0;
+    static long sinceStart(long t) { try { return t > 0 ? t - android.os.Process.getStartElapsedRealtime() : 0; } catch (Throwable e) { return 0; } }
+    static String sec(long ms) { return ms > 0 ? String.format(java.util.Locale.US, "%.1f", ms / 1000.0) : "?"; }
     // The status-bar strip at the top is reserved by the app itself, from the very first frame (it never moves or fills in later), and painted in the section colour
     // (the page tells us the colour through the plugin). The bottom stays full screen under the gesture bar.
     static volatile int barColor = 0xFFF6F8FB;
@@ -20,6 +24,13 @@ public class MainActivity extends BridgeActivity {
     // the picture covers the screen while the page settles under it, then it fades away to the home page.
     static void finishLaunch(final android.app.Activity a, final com.getcapacitor.PluginCall call) {
         final com.getcapacitor.JSObject res = new com.getcapacitor.JSObject();
+        try {
+            String pg = call.getString("log", "");
+            long now = android.os.SystemClock.elapsedRealtime();
+            final String note = "Launch (s from start): window " + sec(sinceStart(tCreate)) + " | page painted " + sec(sinceStart(tReady)) + " | home " + sec(sinceStart(now)) + (pg.isEmpty() ? "" : " | page: " + pg);
+            android.util.Log.i("AyuLaunch", note);
+            a.runOnUiThread(() -> { try { android.widget.Toast.makeText(a, note, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {} });
+        } catch (Throwable ignored) {}
         try {
             final android.view.View decor = a.getWindow().getDecorView();
             final int w = decor.getWidth(), h = decor.getHeight();
@@ -159,6 +170,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        tCreate = android.os.SystemClock.elapsedRealtime();
         registerPlugin(AyuRemindersPlugin.class);
         try {
             // The start screen (lotus + name) stays until the page has drawn its first screen (the page tells us through bootReady), 5 s at most, so there is no blank screen in between

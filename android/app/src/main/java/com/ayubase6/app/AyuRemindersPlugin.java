@@ -54,7 +54,7 @@ public class AyuRemindersPlugin extends Plugin {
     /** The page's Clock state: timer, stopwatch, world (each only if newer than the phone's copy, by its "v"). */
     // The page has drawn its first screen: the launch picture can go
     @PluginMethod
-    public void bootReady(PluginCall call) { MainActivity.bootReady = true; call.resolve(); }
+    public void bootReady(PluginCall call) { if (!MainActivity.bootReady) MainActivity.tReady = android.os.SystemClock.elapsedRealtime(); MainActivity.bootReady = true; call.resolve(); }
 
     /** The launch screen asks for the whole screen (under the clock and icons) while it shows, and gives it back before it fades. */
     @PluginMethod
