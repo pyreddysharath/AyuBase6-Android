@@ -24,6 +24,8 @@ public class MainActivity extends BridgeActivity {
     // the picture covers the screen while the page settles under it, then it fades away to the home page.
     static void finishLaunch(final android.app.Activity a, final com.getcapacitor.PluginCall call) {
         final com.getcapacitor.JSObject res = new com.getcapacitor.JSObject();
+        // the plain page colour comes back behind the page once the launch is over
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> applyBarColor(a), 900);
         try {
             String pg = call.getString("log", "");
             long now = android.os.SystemClock.elapsedRealtime();
@@ -66,6 +68,22 @@ public class MainActivity extends BridgeActivity {
     }
     static void applyInsetsAgain(android.app.Activity a) {
         try { android.view.View v = a.findViewById(android.R.id.content); if (v != null) androidx.core.view.ViewCompat.requestApplyInsets(v); } catch (Throwable ignored) {}
+    }
+    // The start window: the page colour with the two soft corner circles, drawn natively from the very first frame (no logo), so there is no blank screen before the page paints
+    static class LaunchBg extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final float dens;
+        LaunchBg(float d) { dens = d; }
+        @Override public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds();
+            p.setColor(0xFFF6F8FB); c.drawRect(b, p);
+            float s = Math.min(0.8f * b.width(), 420f * dens), r = s / 2f, o = s * 0.143f;
+            p.setColor(0xFFA9D58C); p.setAlpha(230); c.drawCircle(b.left + o, b.top + o, r, p);
+            p.setColor(0xFF93BFE8); p.setAlpha(217); c.drawCircle(b.right - o, b.bottom - o, r, p);
+        }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+        @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
     static void applyBarColor(android.app.Activity a) {
         try { android.view.View v = a.findViewById(android.R.id.content); if (v != null) v.setBackgroundColor(barColor); } catch (Throwable ignored) {}
@@ -184,7 +202,6 @@ public class MainActivity extends BridgeActivity {
             // The start screen (lotus + name) stays until the page has drawn its first screen (the page tells us through bootReady), 5 s at most, so there is no blank screen in between
             final long splashT0 = android.os.SystemClock.uptimeMillis();
             androidx.core.splashscreen.SplashScreen sp = androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
-            sp.setKeepOnScreenCondition(() -> !bootReady && android.os.SystemClock.uptimeMillis() - splashT0 < 5000);
             sp.setOnExitAnimationListener(p -> p.remove());
         } catch (Throwable ignored) {}
         // Full screen from the very first moment: the start screen is laid out over the whole screen (under the status and navigation bars) straight away,
@@ -198,7 +215,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         try {
             final android.view.View content = findViewById(android.R.id.content);
-            content.setBackgroundColor(barColor);
+            content.setBackground(new LaunchBg(getResources().getDisplayMetrics().density));
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 androidx.core.graphics.Insets sb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
                 // 3-button navigation: its buttons are drawn over the bottom of the page (the cookie "Accept" button was under them), so the page
@@ -231,6 +248,7 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             android.webkit.WebView wv = getBridge().getWebView();
             wv.getSettings().setTextZoom(100);
+            wv.setBackgroundColor(android.graphics.Color.TRANSPARENT);   // the start circles show through until the page paints
             // No stretch or bounce at the top and bottom of the page: the locked header and the bottom banner stay still. To bring the bounce back, remove this line.
             wv.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
             // Ads: the website's AdSense runs in the app through Google's WebView API for Ads.
