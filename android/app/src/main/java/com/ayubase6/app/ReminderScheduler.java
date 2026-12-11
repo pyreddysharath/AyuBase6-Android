@@ -111,10 +111,10 @@ final class ReminderScheduler {
         JSONObject cur = wakeActual(c); if (cur != null && !cur.optBoolean("guess", true)) return;
         int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
         if (delta < 0 || delta > 180) return;
-        int extra = delta - wakeTotal(c);
-        if (extra > 0) addWakeShift(c, extra);
+        dayStartsAfter(c, delta);
         saveWakeActual(c, now, false);
-        if (extra > 0) reschedule(c);
+        reschedule(c);
+        fireStartCheck(c);
     }
     /** "Start my day" on the note before the Wake-up Alarm: the person is up now, so the day starts at this minute (the same as pressing Stop). */
     static void startMyDay(Context c, long ringMs) {
@@ -124,13 +124,14 @@ final class ReminderScheduler {
             if (at >= 0 && (cur == null || cur.optBoolean("guess", true))) {
                 int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
                 if (delta <= 180) {
-                    int extra = delta - wakeTotal(c);
-                    if (extra > 0) addWakeShift(c, extra);
+                    dayStartsAfter(c, delta);
                     saveWakeActual(c, now, false);
                 }
             }
         } catch (Exception ignored) {}
         dismissUpcoming(c, ringMs);
+        reschedule(c);
+        fireStartCheck(c);
         AyuRemindersPlugin.alarmChanged();
     }
     /** "Start my day" on the Snoozed note of the Wake-up Alarm: up now, so the day starts at this minute and the snoozed ring is dropped. */
@@ -141,14 +142,51 @@ final class ReminderScheduler {
             if (at >= 0 && (cur == null || cur.optBoolean("guess", true))) {
                 int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
                 if (delta <= 180) {
-                    int extra = delta - wakeTotal(c);
-                    if (extra > 0) addWakeShift(c, extra);
+                    dayStartsAfter(c, delta);
                     saveWakeActual(c, now, false);
                 }
             }
         } catch (Exception ignored) {}
         cancelAlarmSnooze(c, key);
+        fireStartCheck(c);
         AyuRemindersPlugin.alarmChanged();
+    }
+    /** The day starts `delta` minutes after the Wake-up alarm: the checks move by exactly that (also earlier than a snooze had moved them), and the first check ("palms") comes up now. */
+    static void dayStartsAfter(Context c, int delta) {
+        try {
+            delta = Math.max(0, delta);
+            int extra = delta - wakeTotal(c);
+            if (extra != 0) {
+                JSONObject ws = wakeShift(c);
+                int pending = Math.max(0, (ws == null ? 0 : ws.optInt("min")) + extra);
+                String today = local(System.currentTimeMillis() / 60000L).day;
+                SharedPreferences.Editor ed = prefs(c).edit();
+                if (pending > 0) ed.putString("wakeShift", new JSONObject().put("day", today).put("min", pending).toString()); else ed.remove("wakeShift");
+                ed.putString("wakeTotal", new JSONObject().put("day", today).put("min", delta).toString()).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    /** The first check of the day ("Rub palms") is not sent by the clock while a Wake-up alarm is on: it comes up when the person acts on the alarm (Stop or "Start my day"). Once a day. */
+    static final String START_CHECK = "palms";
+    static void fireStartCheck(Context c) {
+        try {
+            JSONObject rules = loadRules(c); if (rules == null) return;
+            String today = local(System.currentTimeMillis() / 60000L).day;
+            if (today.equals(prefs(c).getString("startCheckDay", ""))) return;
+            JSONObject ck = rules.optJSONObject("checks"); org.json.JSONArray items = ck == null ? null : ck.optJSONArray("items");
+            if (items == null || !ReminderRules.dayAllowed(ck, local(System.currentTimeMillis() / 60000L).dow)) return;
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject it = items.optJSONObject(i);
+                if (it == null || !START_CHECK.equals(it.optString("key")) || it.optBoolean("muted", false)) continue;
+                org.json.JSONArray done = today.equals(ck.optString("doneDay")) ? ck.optJSONArray("done") : null;
+                for (int k = 0; done != null && k < done.length(); k++) if (START_CHECK.equals(done.optString(k))) return;
+                prefs(c).edit().putString("startCheckDay", today).apply();
+                String title = it.optString("title", "Relax Your Eyes"), body = it.optString("body", "");
+                if (muted(c)) return;
+                show(c, "nudge-routine-" + START_CHECK, title, body, false, NotificationArt.forKey("routines", "routine-" + START_CHECK), "routines", "routine-" + START_CHECK, actionsFor("routine-" + START_CHECK));
+                return;
+            }
+        } catch (Throwable ignored) {}
     }
     static void clearWakeShift(Context c) { prefs(c).edit().remove("wakeShift").apply(); }
 

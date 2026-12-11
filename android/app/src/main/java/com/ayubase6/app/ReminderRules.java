@@ -77,7 +77,7 @@ final class ReminderRules {
     }
 
     /** "only on the chosen days": an empty or missing list means every day. */
-    private static boolean dayAllowed(JSONObject o, int dow) {
+    static boolean dayAllowed(JSONObject o, int dow) {
         JSONArray days = o.optJSONArray("days");
         return days == null || days.length() == 0 || hasInt(days, dow);
     }
@@ -142,6 +142,8 @@ final class ReminderRules {
             String k = it.next().key;
             if (k.startsWith("alarm-") && !"alarm-wake".equals(k)) it.remove();
         }
+        boolean wakeOn = false;
+        for (int i = 0; alarms != null && i < alarms.length(); i++) { JSONObject al = alarms.optJSONObject(i); if (al != null && "wake".equals(al.optString("id")) && al.optBoolean("on", true) && dayAllowed(al, local.dow)) wakeOn = true; }
         JSONObject ck = rules.optJSONObject("checks");
         JSONArray items = ck == null ? null : ck.optJSONArray("items");
         if (items != null && dayAllowed(ck, local.dow)) {
@@ -157,6 +159,7 @@ final class ReminderRules {
                     at = (at + ck.optInt("shiftMin")) % 1440; if (end != null) end = (end + ck.optInt("shiftMin")) % 1440;
                 }
                 String key = it.optString("key");
+                if (wakeOn && "palms".equals(key)) continue;   // the first check comes up when the person acts on the Wake-up alarm (Stop / Start my day), not by the clock
                 if (m == at) out.add(new Due("routine-" + key, str(it.opt("title"), 80), str(it.opt("body"), 200), "routines").vib(ck).sayAs(it.optString("say", "")));
                 if ("beforeend".equals(mode) && end != null && end - 15 > at && m == end - 15 && !hasStr(done, key)) {
                     out.add(new Due("routine-end-" + key, str(it.opt("title"), 70) + " · ending soon",
