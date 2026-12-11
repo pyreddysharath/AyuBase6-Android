@@ -90,7 +90,8 @@ public class AyuRemindersPlugin extends Plugin {
             final int col = android.graphics.Color.parseColor(call.getString("color", "#F6F8FB"));
             MainActivity.barColor = col;
             final android.app.Activity a = getActivity();
-            if (a != null) a.runOnUiThread(new Runnable() { @Override public void run() { MainActivity.applyBarColor(a); } });
+            boolean late = MainActivity.launchDone || (android.os.SystemClock.elapsedRealtime() - MainActivity.tCreate > 8000);   // while the launch screen shows, keep the corner circles
+            if (a != null && late) a.runOnUiThread(new Runnable() { @Override public void run() { MainActivity.applyBarColor(a); } });
         } catch (Throwable ignored) {}
         call.resolve();
     }

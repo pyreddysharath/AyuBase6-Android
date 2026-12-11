@@ -22,7 +22,10 @@ public class MainActivity extends BridgeActivity {
     static volatile boolean launchFull = false;
     // The launch screen is over. The page needs its top strip back (the page moves down), and that move would show as a jerk. So the whole screen is copied into a picture first,
     // the picture covers the screen while the page settles under it, then it fades away to the home page.
+    // True once the launch screen is over: only then does a colour sent by the page repaint the start background (before that it would wipe the corner circles for a moment)
+    static volatile boolean launchDone = false;
     static void finishLaunch(final android.app.Activity a, final com.getcapacitor.PluginCall call) {
+        launchDone = true;
         final com.getcapacitor.JSObject res = new com.getcapacitor.JSObject();
         // the plain page colour comes back behind the page once the launch is over
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> applyBarColor(a), 900);
