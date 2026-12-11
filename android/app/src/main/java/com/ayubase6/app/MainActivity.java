@@ -68,14 +68,17 @@ public class MainActivity extends BridgeActivity {
         // After the launch the circles are no longer drawn and the page colour comes through; this is done by repainting, never by swapping the background (swapping it made the page dip for a moment)
         volatile boolean plain = false;
         private final android.graphics.Bitmap lotus;   // the same picture the phone's own start screen shows (864 px = 288 dp, lotus 132 dp wide, 48 dp above the centre), so the lotus does not move when the start screen lifts
+        private long fadeT0 = 0;   // the corner circles fade in over 350 ms from the first frame the window is drawn (the lotus is already there)
         LaunchBg(float d, android.graphics.Bitmap lotusBmp) { dens = d; lotus = lotusBmp; }
         @Override public void draw(android.graphics.Canvas c) {
             android.graphics.Rect b = getBounds();
             p.setColor(plain ? barColor : 0xFFF6F8FB); p.setAlpha(255); c.drawRect(b, p);
             if (plain) return;
             float s = Math.min(0.8f * b.width(), 420f * dens), r = s / 2f, o = s * 0.143f;
-            p.setColor(0xFFA9D58C); p.setAlpha(230); c.drawCircle(b.left + o, b.top + o, r, p);
-            p.setColor(0xFF93BFE8); p.setAlpha(217); c.drawCircle(b.right - o, b.bottom - o, r, p);
+            long now = android.os.SystemClock.uptimeMillis(); if (fadeT0 == 0) fadeT0 = now;
+            float f = Math.min(1f, (now - fadeT0) / 350f); if (f < 1f) invalidateSelf();
+            p.setColor(0xFFA9D58C); p.setAlpha(Math.round(230 * f)); c.drawCircle(b.left + o, b.top + o, r, p);
+            p.setColor(0xFF93BFE8); p.setAlpha(Math.round(217 * f)); c.drawCircle(b.right - o, b.bottom - o, r, p);
             if (lotus != null) { p.setAlpha(255); float h = 144f * dens; c.drawBitmap(lotus, null, new android.graphics.RectF(b.exactCenterX() - h, b.exactCenterY() - h, b.exactCenterX() + h, b.exactCenterY() + h), p); }   // 288 dp square, centred, as the start screen draws it
         }
         @Override public void setAlpha(int a) {}
