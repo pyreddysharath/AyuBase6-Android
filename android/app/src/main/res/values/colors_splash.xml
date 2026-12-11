@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The app's own page colour: the start screen has no white flash before the app appears -->
-    <color name="ayu_splash_bg">#EDF5E6</color>
+    <color name="ayu_splash_bg">#F6F8FB</color>
 </resources>

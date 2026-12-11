@@ -71,7 +71,7 @@ public class MainActivity extends BridgeActivity {
         @Override public void draw(android.graphics.Canvas c) {
             android.graphics.Rect b = getBounds();
             p.setColor(plain ? barColor : 0xFFF6F8FB); p.setAlpha(255); c.drawRect(b, p);
-            if (plain) return;
+            if (plain || WEB_LAUNCH) return;   // the launch screen is still (logo, name, tip): no corner circles
             float s = Math.min(0.8f * b.width(), 420f * dens), r = s / 2f, o = s * 0.143f;
             p.setColor(0xFFA9D58C); p.setAlpha(230); c.drawCircle(b.left + o, b.top + o, r, p);
             p.setColor(0xFF93BFE8); p.setAlpha(217); c.drawCircle(b.right - o, b.bottom - o, r, p);
