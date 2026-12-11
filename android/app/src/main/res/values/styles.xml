@@ -28,9 +28,8 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@color/ayu_splash_bg</item>
         <item name="windowSplashScreenBackground">@color/ayu_splash_bg</item>
-        <!-- The system start screen is only the page colour (no logo): the page draws the one launch logo itself -->
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/ayu_splash_bg</item>
+        <!-- The system start screen shows the lotus (150 dp wide, centred) on the page colour; the page draws the same lotus in the same place, then the circles, name and tip -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_lotus</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <!-- Full screen from the very first frame: transparent bars, drawn under them, and over a camera cut-out -->
         <item name="android:statusBarColor">@android:color/transparent</item>
