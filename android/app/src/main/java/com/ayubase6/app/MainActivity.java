@@ -67,14 +67,16 @@ public class MainActivity extends BridgeActivity {
         private final float dens;
         // After the launch the circles are no longer drawn and the page colour comes through; this is done by repainting, never by swapping the background (swapping it made the page dip for a moment)
         volatile boolean plain = false;
-        LaunchBg(float d) { dens = d; }
+        private final android.graphics.Bitmap lotus;   // the same picture the phone's own start screen shows (864 px = 288 dp, lotus 132 dp wide, 48 dp above the centre), so the lotus does not move when the start screen lifts
+        LaunchBg(float d, android.graphics.Bitmap lotusBmp) { dens = d; lotus = lotusBmp; }
         @Override public void draw(android.graphics.Canvas c) {
             android.graphics.Rect b = getBounds();
             p.setColor(plain ? barColor : 0xFFF6F8FB); p.setAlpha(255); c.drawRect(b, p);
-            if (plain || WEB_LAUNCH) return;   // the launch screen is still (logo, name, tip): no corner circles
+            if (plain) return;
             float s = Math.min(0.8f * b.width(), 420f * dens), r = s / 2f, o = s * 0.143f;
             p.setColor(0xFFA9D58C); p.setAlpha(230); c.drawCircle(b.left + o, b.top + o, r, p);
             p.setColor(0xFF93BFE8); p.setAlpha(217); c.drawCircle(b.right - o, b.bottom - o, r, p);
+            if (lotus != null) { p.setAlpha(255); float h = 144f * dens; c.drawBitmap(lotus, null, new android.graphics.RectF(b.exactCenterX() - h, b.exactCenterY() - h, b.exactCenterX() + h, b.exactCenterY() + h), p); }   // 288 dp square, centred, as the start screen draws it
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
@@ -204,7 +206,8 @@ public class MainActivity extends BridgeActivity {
             final long splashT0 = android.os.SystemClock.uptimeMillis();
             androidx.core.splashscreen.SplashScreen sp = androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
             // The lotus stays on screen until the page says its launch screen is painted (bootReady), 5 s at most; then it goes, with no blank screen in between
-            if (WEB_LAUNCH) sp.setKeepOnScreenCondition(() -> !bootReady && (android.os.SystemClock.uptimeMillis() - splashT0) < 5000);
+            // The start screen (the lotus) now goes at the first frame: the window under it already holds the same lotus with the two corner circles, so lotus and edges are there together
+            if (WEB_LAUNCH) sp.setKeepOnScreenCondition(() -> false);
             sp.setOnExitAnimationListener(p -> p.remove());
         } catch (Throwable ignored) {}
         // Full screen from the very first moment: the start screen is laid out over the whole screen (under the status and navigation bars) straight away,
@@ -218,7 +221,9 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         try {
             final android.view.View content = findViewById(android.R.id.content);
-            content.setBackground(new LaunchBg(getResources().getDisplayMetrics().density));
+            android.graphics.Bitmap lb = null;
+            try { android.graphics.BitmapFactory.Options bo = new android.graphics.BitmapFactory.Options(); bo.inScaled = false; lb = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.splash_lotus, bo); } catch (Throwable ignored) {}
+            content.setBackground(new LaunchBg(getResources().getDisplayMetrics().density, lb));
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 androidx.core.graphics.Insets sb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
                 // 3-button navigation: its buttons are drawn over the bottom of the page (the cookie "Accept" button was under them), so the page
