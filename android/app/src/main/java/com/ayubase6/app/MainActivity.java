@@ -49,7 +49,7 @@ public class MainActivity extends BridgeActivity {
                         launchFull = false; applyInsetsAgain(a);
                         res.put("snap", true); call.resolve(res);
                         hd.postDelayed(new Runnable() { @Override public void run() {
-                            iv.animate().alpha(0f).setDuration(600).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() { @Override public void run() {
+                            iv.animate().alpha(0f).setDuration(350).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() { @Override public void run() {
                                 try { ((android.view.ViewGroup) decor).removeView(iv); } catch (Throwable ignored) {}
                             } }).start();
                         } }, 380);
