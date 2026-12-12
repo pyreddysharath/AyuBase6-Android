@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A notification button's pill: the colour is set in code (tinted to the section colour), the gap on the right keeps two buttons apart -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetRight="8dp" android:insetTop="1dp" android:insetBottom="1dp">
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetRight="8dp" android:insetTop="3dp" android:insetBottom="3dp">
     <shape android:shape="rectangle">
         <solid android:color="#FFFFFFFF" />
-        <corners android:radius="20dp" />
+        <corners android:radius="18dp" />
     </shape>
 </inset>

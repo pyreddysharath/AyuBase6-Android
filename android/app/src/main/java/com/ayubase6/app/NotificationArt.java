@@ -127,7 +127,7 @@ final class NotificationArt {
     static Bitmap mark() {
         int s = 96;
         Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
-        lotus(new Canvas(b), 48, 76, 2.35f, Color.WHITE, 1f);
+        lotus(new Canvas(b), 48, 71, 1.9f, Color.WHITE, 1f);   // a little smaller inside the round badge
         return b;
     }
 
