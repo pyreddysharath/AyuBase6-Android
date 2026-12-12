@@ -32,7 +32,7 @@ final class NotificationArt {
 
     static final Theme MIND = new Theme(c("#eff6fb"), c("#dfecf6"), c("#7db2d9"), c("#2685c9"), c("#2685c9"), c("#1f6da5"));   // Mind: azure
 
-    static final Theme VITALS = new Theme(c("#f1f4fc"), c("#dce4f6"), c("#8aa6e3"), c("#3a62b8"), c("#3a62b8"), c("#2f52a0"));   // Vitals: blue, used by medicine reminders
+    static final Theme VITALS = new Theme(c("#f1f4fc"), c("#dce4f6"), c("#8aa6e3"), c("#4a74c9"), c("#4a74c9"), c("#3c63b0"));   // Vitals: blue, used by medicine reminders
 
     static final Theme BREAKS = new Theme(c("#f3fbf5"), c("#d6f0de"), c("#8fd5a8"), c("#2e9a54"), c("#2e9a54"), c("#237a43"));   // Health Breaks: green
 
