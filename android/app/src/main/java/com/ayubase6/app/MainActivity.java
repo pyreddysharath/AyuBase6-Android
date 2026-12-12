@@ -232,7 +232,7 @@ public class MainActivity extends BridgeActivity {
             LaunchBg lbg = new LaunchBg(getResources().getDisplayMetrics().density, lb);
             try { lbg.art = OccasionArt.launchPicture(this); } catch (Throwable ignored) { }
             content.setBackground(lbg);
-            if (android.os.Build.VERSION.SDK_INT >= 33) { try { setSplashScreenTheme(lbg.art != null ? R.style.AppTheme_NoActionBarLaunch_Festival : R.style.AppTheme_NoActionBarLaunch); } catch (Throwable ignored) { } }   // for the next start: no lotus while a festival picture is on
+            if (android.os.Build.VERSION.SDK_INT >= 33) { try { getSplashScreen().setSplashScreenTheme(lbg.art != null ? R.style.AppTheme_NoActionBarLaunch_Festival : R.style.AppTheme_NoActionBarLaunch); } catch (Throwable ignored) { } }   // for the next start: no lotus while a festival picture is on
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 androidx.core.graphics.Insets sb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
                 // 3-button navigation: its buttons are drawn over the bottom of the page (the cookie "Accept" button was under them), so the page
