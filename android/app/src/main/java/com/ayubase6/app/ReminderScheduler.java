@@ -558,6 +558,12 @@ final class ReminderScheduler {
         return new String[0];   // the others have no buttons, as on the website
     }
     /** A button label in the section colour (Day Plan "✓ Done"). */
+    /** A button label in bold (the colour is set on the text view). */
+    private static CharSequence boldLabel(String label) {
+        android.text.SpannableString s = new android.text.SpannableString(label);
+        s.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
     static CharSequence tinted(Context c, NotificationArt.Theme t, String label) {
         android.text.SpannableString s = new android.text.SpannableString(label);
         s.setSpan(new android.text.style.ForegroundColorSpan(NotificationArt.accentColor(c, t)), 0, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -785,21 +791,19 @@ final class ReminderScheduler {
                 RemoteViews v = offView(c, title, body, p1, true, 0L, null, null, tint);
                 v.setViewVisibility(R.id.nr_row, android.view.View.VISIBLE);
                 v.setViewVisibility(R.id.nr_start, android.view.View.VISIBLE);
-                v.setTextViewText(R.id.nr_start, label1);
+                v.setTextViewText(R.id.nr_start, boldLabel(label1));
                 v.setViewVisibility(R.id.nr_notyet, p2 != null ? android.view.View.VISIBLE : android.view.View.GONE);
-                if (p2 != null) { v.setTextViewText(R.id.nr_notyet, label2); v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
+                if (p2 != null) { v.setTextViewText(R.id.nr_notyet, boldLabel(label2)); v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
                 v.setViewVisibility(R.id.nr_text, body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
                 v.setTextColor(R.id.nr_title, NotificationArt.night(c) ? 0xFFFFFFFF : 0xFF111111);   // title and text white (dark phones) or black; only the buttons carry the section colour
                 v.setBoolean(R.id.nr_start, "setSingleLine", true); v.setBoolean(R.id.nr_notyet, "setSingleLine", true);
-                // Both labels are drawn as buttons (a soft pill behind each, the label in the section colour), so they are not mistaken for plain text
+                // The labels are plain bold text in the section colour (no pill behind them)
                 float dn = c.getResources().getDisplayMetrics().density;
-                int pill = NotificationArt.night(c) ? R.drawable.notif_pill_night : R.drawable.notif_pill_day;
                 boolean small = label2 != null && label2.length() > 9;   // "Start my day": a little smaller so the last letter is not cut off on a narrow lock screen
                 if (small) { v.setTextViewTextSize(R.id.nr_start, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); v.setTextViewTextSize(R.id.nr_notyet, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
                 int[] btn = { R.id.nr_start, R.id.nr_notyet };
                 for (int id : btn) {
-                    v.setInt(id, "setBackgroundResource", pill);
-                    v.setViewPadding(id, (int) ((small ? 12 : 16) * dn), (int) (3 * dn), (int) ((small ? 12 : 16) * dn + 8 * dn), (int) (5 * dn));
+                    v.setViewPadding(id, 0, (int) (3 * dn), (int) ((small ? 18 : 24) * dn), (int) (5 * dn));   // text only: starts at the title's left edge, a gap before the next label
                 }
                 v.setBoolean(R.id.nr_title, "setSingleLine", false); v.setInt(R.id.nr_title, "setMaxLines", 2);   // a long title wraps instead of being cut   // a label never wraps
                 vs[k] = v;
