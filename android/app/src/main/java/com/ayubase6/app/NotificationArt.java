@@ -32,9 +32,9 @@ final class NotificationArt {
 
     static final Theme MIND = new Theme(c("#eff6fb"), c("#dfecf6"), c("#7db2d9"), c("#2685c9"), c("#2685c9"), c("#1f6da5"));   // Mind: azure
 
-    static final Theme VITALS = new Theme(c("#f1f4fc"), c("#dce4f6"), c("#8aa6e3"), c("#4a74c9"), c("#4a74c9"), c("#3c63b0"));   // Vitals: blue, used by medicine reminders
+    static final Theme VITALS = new Theme(c("#f1f4fc"), c("#dce4f6"), c("#8aa6e3"), c("#5b8fd6"), c("#5b8fd6"), c("#4a78bf"));   // Vitals: blue, used by medicine reminders
 
-    static final Theme BREAKS = new Theme(c("#f3fbf5"), c("#d6f0de"), c("#8fd5a8"), c("#2e9a54"), c("#2e9a54"), c("#237a43"));   // Health Breaks: green
+    static final Theme BREAKS = new Theme(c("#f3fbf5"), c("#d6f0de"), c("#8fd5a8"), c("#3fae5f"), c("#3fae5f"), c("#257a42"));   // Health Breaks: green
 
     static final int[] LOGO_PETALS = {0xFF5aa6dc, 0xFF4c9be4, 0xFF4590c8, 0xFF86b84a, 0xFF8cbd4c};   // the logo: drop, left and right petal, two leaves
     static final Theme LOGO = new Theme(c("#ffffff"), c("#f1f7fc"), c("#b4d0ed"), c("#3982c3"), c("#ffffff"), c("#f1f7fc"));   // Test notification: white card, the logo in its own colours
