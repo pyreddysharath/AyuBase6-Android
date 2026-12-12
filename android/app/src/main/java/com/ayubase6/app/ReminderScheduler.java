@@ -884,20 +884,10 @@ final class ReminderScheduler {
         return v;
     }
 
-    // The section-coloured card: light section gradient with a faint lotus, the section logo, dark section-coloured text.
+    // Small pictures drawn once and kept (the alarm picture).
     private static final java.util.Map<String, Bitmap> ART = new java.util.HashMap<>();
     private static synchronized Bitmap art(String k, java.util.function.Supplier<Bitmap> make) {
         Bitmap b = ART.get(k); if (b == null) { b = make.get(); ART.put(k, b); } return b;
-    }
-    private static RemoteViews cardView(Context c, int layout, NotificationArt.Theme t, String title, String body, int w, int h) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
-        v.setImageViewBitmap(R.id.notif_bg, art("card" + t.key() + h, () -> NotificationArt.card(t, w, h)));
-        v.setImageViewBitmap(R.id.notif_logo, art("logo" + t.key(), () -> NotificationArt.logo(t)));
-        v.setTextViewText(R.id.notif_title, title);
-        v.setTextColor(R.id.notif_title, t.title);
-        v.setTextViewText(R.id.notif_body, body);
-        v.setTextColor(R.id.notif_body, t.body);
-        return v;
     }
 
     // ── What a notification button does, on the phone, even with the app closed ──

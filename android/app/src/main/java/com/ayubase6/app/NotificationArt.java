@@ -133,29 +133,4 @@ final class NotificationArt {
         lotus(new Canvas(b), 48, 71, 1.9f, Color.WHITE, 1f);   // a little smaller inside the round badge
         return b;
     }
-
-    static Bitmap logo(Theme t) {
-        int s = 192;
-        Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setShader(new LinearGradient(0, 0, s, s, t.ic0, t.ic1, Shader.TileMode.CLAMP));
-        cv.drawRoundRect(new RectF(0, 0, s, s), 44, 44, bg);
-        if (t == LOGO) lotus(cv, 96, 142, 3.7f, LOGO_PETALS, 1f); else lotus(cv, 96, 142, 3.7f, Color.WHITE, .96f);
-        return b;
-    }
-
-    /** Light section-coloured background with a large faint lotus (the web app's notification banner). */
-    static Bitmap card(Theme t, int w, int h) {
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setShader(new LinearGradient(0, 0, w, h, t.g0, t.g1, Shader.TileMode.CLAMP));
-        cv.drawRect(0, 0, w, h, bg);   // square edges: the colour fills the whole notification area, edge to edge
-        float k = h / 360f;
-        if (t == LOGO) { lotus(cv, w - 240 * k, h * .95f, 13.2f * k, LOGO_PETALS, .55f); lotus(cv, w * .42f, h, 6.5f * k, 0xFF3982c3, .14f); return b; }
-        lotus(cv, w - 240 * k, h * .95f, 13.2f * k, t.big, .55f);
-        lotus(cv, w * .42f, h, 6.5f * k, t.deep, .14f);
-        return b;
-    }
 }
