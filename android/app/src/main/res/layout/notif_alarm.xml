@@ -14,16 +14,16 @@
   <ImageView android:id="@+id/na_icon" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:layout_gravity="top|end" android:contentDescription="Alarm" />
   </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
-        <TextView android:id="@+id/na_snooze" android:layout_width="wrap_content" android:layout_height="34dp"
-            android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp" android:singleLine="true"
+        <TextView android:id="@+id/na_snooze" android:layout_width="0dp" android:layout_weight="1" android:layout_height="34dp"
+            android:gravity="center" android:paddingStart="6dp" android:paddingEnd="6dp" android:singleLine="true"
             android:layout_marginEnd="8dp" android:background="@drawable/alarm_btn_snooze"
             android:textColor="#2f4a0a" android:textStyle="bold" android:textSize="14sp" />
-        <TextView android:id="@+id/na_done" android:layout_width="wrap_content" android:layout_height="34dp"
-            android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp" android:singleLine="true"
+        <TextView android:id="@+id/na_done" android:layout_width="0dp" android:layout_weight="1" android:layout_height="34dp"
+            android:gravity="center" android:paddingStart="6dp" android:paddingEnd="6dp" android:singleLine="true"
             android:layout_marginEnd="8dp" android:background="@drawable/alarm_btn_snooze" android:visibility="gone"
             android:text="✓ Done" android:textColor="#2f4a0a" android:textStyle="bold" android:textSize="14sp" />
-        <TextView android:id="@+id/na_stop" android:layout_width="wrap_content" android:layout_height="34dp"
-            android:gravity="center" android:paddingStart="22dp" android:paddingEnd="22dp" android:singleLine="true"
+        <TextView android:id="@+id/na_stop" android:layout_width="0dp" android:layout_weight="1" android:layout_height="34dp"
+            android:gravity="center" android:paddingStart="6dp" android:paddingEnd="6dp" android:singleLine="true"
             android:background="@drawable/alarm_btn_stop" android:text="Stop"
             android:textColor="#ffffff" android:textStyle="bold" android:textSize="14sp" />
     </LinearLayout>
