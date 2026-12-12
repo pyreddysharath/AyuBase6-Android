@@ -53,7 +53,7 @@ final class BreakArt {
             p.setColor(color);
             p.setAlpha(46);
             for (String d : ps) {
-                Path path = PathParser.createPathFromPathData(d);
+                Path path = PathParser.createPathFromPathData(spaceArcs(d));
                 if (path != null) cv.drawPath(path, p);
             }
             CACHE.put(ck, b);
@@ -61,5 +61,32 @@ final class BreakArt {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** Writes every arc (a / A) with its seven numbers, and its two flags, apart: "a8 8 0 0016 0" becomes "a8 8 0 0 0 16 0". Compact flags are valid SVG but not every path reader accepts them. */
+    static String spaceArcs(String d) {
+        StringBuilder o = new StringBuilder();
+        int n = d.length(), i = 0;
+        char cmd = 0;
+        while (i < n) {
+            char ch = d.charAt(i);
+            if (Character.isLetter(ch)) { cmd = ch; o.append(ch).append(' '); i++; continue; }
+            if (cmd != 'a' && cmd != 'A') { o.append(ch); i++; continue; }
+            for (int k = 0; k < 7; k++) {
+                while (i < n && (d.charAt(i) == ' ' || d.charAt(i) == ',')) i++;
+                if (i >= n) break;
+                int st = i;
+                if (k == 3 || k == 4) { i++; }                                    // a flag is one character: 0 or 1
+                else {
+                    if (d.charAt(i) == '-' || d.charAt(i) == '+') i++;
+                    while (i < n && Character.isDigit(d.charAt(i))) i++;
+                    if (i < n && d.charAt(i) == '.') { i++; while (i < n && Character.isDigit(d.charAt(i))) i++; }
+                }
+                o.append(d, st, i).append(' ');
+            }
+            while (i < n && (d.charAt(i) == ' ' || d.charAt(i) == ',')) i++;
+            if (i < n && !Character.isLetter(d.charAt(i))) continue;               // another arc follows without a new letter
+        }
+        return o.toString();
     }
 }
