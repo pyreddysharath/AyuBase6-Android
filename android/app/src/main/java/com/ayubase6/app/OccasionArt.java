@@ -40,6 +40,14 @@ final class OccasionArt {
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final Random RND = new Random();
 
+    /** A show switch (launch, banner, notification, wish): the festival's own `show` wins, then the top-level `show`, then {@code def}. */
+    private static boolean flag(JSONObject root, JSONObject o, String key, boolean def) {
+        JSONObject s = o.optJSONObject("show");
+        if (s != null && s.has(key)) return s.optBoolean(key, def);
+        JSONObject t = root == null ? null : root.optJSONObject("show");
+        return t != null && t.has(key) ? t.optBoolean(key, def) : def;
+    }
+
     private static File root(Context c) { return new File(c.getFilesDir(), "occasions"); }
     private static SharedPreferences sp(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
@@ -95,15 +103,15 @@ final class OccasionArt {
                 new JSONObject(json);   // must read
                 sp.edit().putString("json", json).putString("jsha", jsha).apply();
             }
-            JSONArray list = new JSONObject(json).optJSONArray("occasions");
+            JSONObject rootJ = new JSONObject(json);
+            JSONArray list = rootJ.optJSONArray("occasions");
             LocalDate today = LocalDate.now(IST);
             Set<String> keep = new HashSet<>();
             SharedPreferences.Editor ed = sp.edit();
             if (list != null) for (int i = 0; i < list.length(); i++) {
                 JSONObject o = list.optJSONObject(i);
                 if (o == null || !o.optBoolean("enabled", false)) continue;
-                JSONObject show = o.optJSONObject("show");
-                if (show != null && !show.optBoolean("notification", true)) continue;
+                if (!flag(rootJ, o, "notification", true)) continue;
                 String f = o.optString("folder", "");
                 if (!OccasionRules.folderOk(f) || !OccasionRules.notEnded(o.optString("end", ""), today)) continue;
                 String prefix = "images/" + f + "/notification/";
@@ -139,13 +147,13 @@ final class OccasionArt {
     private static String activeFolder(Context c) {
         try {
             String json = sp(c).getString("json", null); if (json == null) return null;
-            JSONArray list = new JSONObject(json).optJSONArray("occasions"); if (list == null) return null;
+            JSONObject rootJ = new JSONObject(json);
+            JSONArray list = rootJ.optJSONArray("occasions"); if (list == null) return null;
             LocalDate today = LocalDate.now(IST), bestStart = null; String best = null;
             for (int i = 0; i < list.length(); i++) {
                 JSONObject o = list.optJSONObject(i);
                 if (o == null || !o.optBoolean("enabled", false)) continue;
-                JSONObject show = o.optJSONObject("show");
-                if (show != null && !show.optBoolean("notification", true)) continue;
+                if (!flag(rootJ, o, "notification", true)) continue;
                 String f = o.optString("folder", "");
                 if (!OccasionRules.folderOk(f) || !OccasionRules.active(o.optString("start", ""), o.optString("end", ""), today)) continue;
                 LocalDate s = OccasionRules.parse(o.optString("start", ""));
@@ -185,15 +193,15 @@ final class OccasionArt {
     static void scheduleWishes(Context c) {
         try {
             String json = sp(c).getString("json", null); if (json == null) return;
-            JSONArray list = new JSONObject(json).optJSONArray("occasions"); if (list == null) return;
+            JSONObject rootJ = new JSONObject(json);
+            JSONArray list = rootJ.optJSONArray("occasions"); if (list == null) return;
             android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE); if (am == null) return;
             long now = System.currentTimeMillis();
             Set<String> done = new HashSet<>(); try { JSONArray w = new JSONArray(sp(c).getString("wished", "[]")); for (int i = 0; i < w.length(); i++) done.add(w.optString(i)); } catch (Exception ignored) { }
             for (int i = 0; i < list.length(); i++) {
                 JSONObject o = list.optJSONObject(i);
                 if (o == null || !o.optBoolean("enabled", false)) continue;
-                JSONObject show = o.optJSONObject("show");
-                if (show != null && !show.optBoolean("wish", true)) continue;
+                if (!flag(rootJ, o, "wish", true)) continue;
                 String id = o.optString("id", o.optString("folder", "")), f = o.optString("folder", "");
                 long at = OccasionRules.wishAt(o.optString("day", ""), ZoneId.systemDefault());
                 if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
