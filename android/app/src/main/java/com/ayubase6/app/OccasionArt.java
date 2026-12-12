@@ -1,6 +1,8 @@
 package com.ayubase6.app;
 
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -43,7 +45,7 @@ final class OccasionArt {
 
     static void checkAsync(final Context ctx) {
         final Context c = ctx.getApplicationContext();
-        new Thread(() -> { try { check(c); } catch (Throwable ignored) { } }, "ayu-occ").start();
+        new Thread(() -> { try { check(c); } catch (Throwable ignored) { } try { scheduleWishes(c); } catch (Throwable ignored) { } }, "ayu-occ").start();
     }
 
     private static String get(String u, int max) throws Exception {
@@ -174,5 +176,75 @@ final class OccasionArt {
         } catch (Throwable ignored) { b = null; }
         lastBmp = b; lastAt = now;
         return b;
+    }
+
+    // ── The festival-day wish: one notification at 9 AM phone time on the festival's `day` (occasions.json), with a random picture of that festival ──
+    private static final String WISH_CH = "festival_wishes", WISH_ACTION = "com.ayubase6.app.FESTIVAL_WISH";
+
+    /** Set (or re-set) the wish alarms for every enabled occasion that has a `day`. Safe to call often: the same alarm is replaced. */
+    static void scheduleWishes(Context c) {
+        try {
+            String json = sp(c).getString("json", null); if (json == null) return;
+            JSONArray list = new JSONObject(json).optJSONArray("occasions"); if (list == null) return;
+            android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE); if (am == null) return;
+            long now = System.currentTimeMillis();
+            Set<String> done = new HashSet<>(); try { JSONArray w = new JSONArray(sp(c).getString("wished", "[]")); for (int i = 0; i < w.length(); i++) done.add(w.optString(i)); } catch (Exception ignored) { }
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject o = list.optJSONObject(i);
+                if (o == null || !o.optBoolean("enabled", false)) continue;
+                JSONObject show = o.optJSONObject("show");
+                if (show != null && !show.optBoolean("wish", true)) continue;
+                String id = o.optString("id", o.optString("folder", "")), f = o.optString("folder", "");
+                long at = OccasionRules.wishAt(o.optString("day", ""), ZoneId.systemDefault());
+                if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
+                Intent in = new Intent(c, WishReceiver.class).setAction(WISH_ACTION)
+                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("message", "")).putExtra("at", at)
+                    .putExtra("color", o.optString("color", ""));
+                PendingIntent pi = PendingIntent.getBroadcast(c, ("wish" + id).hashCode(), in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, Math.max(at, now + 5000L), pi);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private static Bitmap randomIcon(Context c, String folder) {
+        try {
+            File[] fs = new File(root(c), folder).listFiles((d, n) -> OccasionRules.imageName(n));
+            if (fs == null || fs.length == 0) return null;
+            return BitmapFactory.decodeFile(fs[RND.nextInt(fs.length)].getPath());
+        } catch (Throwable e) { return null; }
+    }
+
+    /** The alarm went off: show the wish once. */
+    static void showWish(Context c, Intent in) {
+        try {
+            String id = in.getStringExtra("id"), f = in.getStringExtra("folder"), msg = in.getStringExtra("msg");
+            long at = in.getLongExtra("at", -1);
+            if (id == null || msg == null || msg.trim().isEmpty() || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, System.currentTimeMillis())) return;
+            SharedPreferences sp = sp(c);
+            JSONArray w; try { w = new JSONArray(sp.getString("wished", "[]")); } catch (Exception e) { w = new JSONArray(); }
+            for (int i = 0; i < w.length(); i++) if (id.equals(w.optString(i))) return;   // already shown
+            if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null && nm.getNotificationChannel(WISH_CH) == null) {
+                    android.app.NotificationChannel ch = new android.app.NotificationChannel(WISH_CH, "Festival wishes", android.app.NotificationManager.IMPORTANCE_DEFAULT);
+                    ch.setDescription("A greeting on the day of a festival");
+                    nm.createNotificationChannel(ch);
+                }
+            }
+            int col = 0xFF1E8A4C;
+            try { String cs = in.getStringExtra("color"); if (cs != null && cs.matches("#[0-9a-fA-F]{6}")) col = android.graphics.Color.parseColor(cs); } catch (Exception ignored) { }
+            Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
+                .setSmallIcon(R.drawable.ic_stat_lotus)
+                .setContentTitle(msg.trim()).setColor(col)
+                .setContentIntent(pi).setAutoCancel(true);
+            Bitmap pic = randomIcon(c, f);
+            b.setLargeIcon(pic != null ? pic : BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher));
+            try { androidx.core.app.NotificationManagerCompat.from(c).notify(("wish" + id).hashCode(), b.build()); } catch (SecurityException e) { return; }
+            w.put(id); while (w.length() > 40) w.remove(0);
+            sp.edit().putString("wished", w.toString()).apply();
+        } catch (Throwable ignored) { }
     }
 }

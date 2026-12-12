@@ -23,4 +23,12 @@ public class OccasionRulesTest {
         assertTrue(OccasionRules.imageName("christmas-1.png"));
         assertFalse(OccasionRules.imageName("a/b.png"));
     }
+    @Test public void wish() {
+        long at = OccasionRules.wishAt("25-Dec-2026", java.time.ZoneId.of("Asia/Kolkata"));
+        assertTrue(at > 0);
+        assertTrue(OccasionRules.wishStillOk(at, at - 1000));
+        assertTrue(OccasionRules.wishStillOk(at, at + 2 * 3600 * 1000L));
+        assertFalse(OccasionRules.wishStillOk(at, at + 4 * 3600 * 1000L));
+        assertTrue(OccasionRules.wishAt("2026-12-25", java.time.ZoneId.of("Asia/Kolkata")) < 0);
+    }
 }
