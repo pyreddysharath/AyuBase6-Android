@@ -37,4 +37,10 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
+
+    <!-- Used instead of the above (Android 13 and later, for the next start) while a festival launch picture is on: a plain white start screen, no lotus, so the festival picture is the first thing seen -->
+    <style name="AppTheme.NoActionBarLaunch.Festival" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+    </style>
 </resources>
