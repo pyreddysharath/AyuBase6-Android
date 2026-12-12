@@ -610,7 +610,7 @@ final class ReminderScheduler {
 
     /** The reminder as the app draws it. Closed (`open` false): one line of text with Start and the bell beside it.
      *  Open: the whole text, then Start and the bell on the last line (without Start the bell stays beside the text). */
-    private static android.widget.RemoteViews offView(Context c, String title, String body, PendingIntent start, boolean open, long countMs, PendingIntent done, PendingIntent notYet, int tint) {
+    private static android.widget.RemoteViews offView(Context c, String title, String body, PendingIntent start, boolean open, long countMs, PendingIntent done, PendingIntent notYet, int tint, NotificationArt.Theme th) {
         android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_reminder);
         v.setTextViewText(R.id.nr_title, title == null ? "" : title);
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
@@ -638,7 +638,31 @@ final class ReminderScheduler {
         // Start, the countdown and Done in the section colour
         for (int id : new int[]{R.id.nr_start, R.id.nr_start_side, R.id.nr_count, R.id.nr_count_side, R.id.nr_done, R.id.nr_notyet}) v.setTextColor(id, tint);
         if (start != null) { v.setOnClickPendingIntent(R.id.nr_start, start); v.setOnClickPendingIntent(R.id.nr_start_side, start); }
+        // The buttons look like the alarm's Snooze / Stop: the main one solid in the section colour with white text, the other a light tint with dark text
+        if (th != null) {
+            pillButton(c, v, R.id.nr_start, th, true, 16);
+            pillButton(c, v, R.id.nr_start_side, th, true, 12);
+            pillButton(c, v, R.id.nr_done, th, true, 16);
+            pillButton(c, v, R.id.nr_notyet, th, false, 16);
+            if (notYet != null) v.setTextViewText(R.id.nr_notyet, boldLabel("Not yet"));
+        }
         return v;
+    }
+    /** A notification button drawn like the alarm's Snooze / Stop: {@code main} = solid section colour, white text; otherwise a light tint of it with dark text. Android 12+ tints the pill; older phones get the soft pill. */
+    static void pillButton(Context c, RemoteViews v, int id, NotificationArt.Theme t, boolean main, int sidePadDp) {
+        float dn = c.getResources().getDisplayMetrics().density;
+        int light = t == NotificationArt.REMINDERS ? 0xFFDBE8C4 : t == NotificationArt.ROUTINES ? 0xFFD8EFF9 : t.g1;
+        int dark = t == NotificationArt.REMINDERS ? 0xFF2F4A0A : t == NotificationArt.ROUTINES ? 0xFF0F4A63 : t.title;
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            v.setInt(id, "setBackgroundResource", R.drawable.btn_fill);
+            v.setColorStateList(id, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(main ? t.ic1 : light));
+            v.setTextColor(id, main ? 0xFFFFFFFF : dark);
+        } else {
+            v.setInt(id, "setBackgroundResource", NotificationArt.night(c) ? R.drawable.notif_pill_night : R.drawable.notif_pill_day);
+            v.setTextColor(id, NotificationArt.titleColor(c, t));
+        }
+        int pad = (int) (sidePadDp * dn);
+        v.setViewPadding(id, pad, (int) (4 * dn), pad + (int) (8 * dn), (int) (6 * dn));
     }
     /** The small icon beside the app name: the lotus, which Android fills with the notification's section colour. */
     static androidx.core.graphics.drawable.IconCompat smallIcon(Context c) {
@@ -711,7 +735,7 @@ final class ReminderScheduler {
             try {
                 PendingIntent start = acts.containsKey(A_EYES_START) ? acts.get(A_EYES_START) : acts.containsKey(A_PALMS_START) ? acts.get(A_PALMS_START) : acts.get(A_BREATHE_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
                 int tint = NotificationArt.titleColor(c, theme);
-                android.widget.RemoteViews small = offView(c, title, body, start, false, countMs, dn, ny, tint), big = offView(c, title, body, start, true, countMs, dn, ny, tint);
+                android.widget.RemoteViews small = offView(c, title, body, start, false, countMs, dn, ny, tint, theme), big = offView(c, title, body, start, true, countMs, dn, ny, tint, theme);
                 if (acts.containsKey(A_TAKEN)) for (android.widget.RemoteViews rv : new android.widget.RemoteViews[]{small, big}) {   // Medicine: Taken, Snooze, Skip as three tints of the section colour
                     rv.setViewVisibility(R.id.nr_med, android.view.View.VISIBLE);
                     rv.setOnClickPendingIntent(R.id.nr_taken, acts.get(A_TAKEN));
@@ -788,7 +812,7 @@ final class ReminderScheduler {
             int tint = NotificationArt.titleColor(c, theme);
             RemoteViews[] vs = new RemoteViews[2];
             for (int k = 0; k < 2; k++) {
-                RemoteViews v = offView(c, title, body, p1, true, 0L, null, null, tint);
+                RemoteViews v = offView(c, title, body, p1, true, 0L, null, null, tint, theme);
                 v.setViewVisibility(R.id.nr_row, android.view.View.VISIBLE);
                 v.setViewVisibility(R.id.nr_start, android.view.View.VISIBLE);
                 v.setTextViewText(R.id.nr_start, boldLabel(label1));
@@ -797,21 +821,12 @@ final class ReminderScheduler {
                 v.setViewVisibility(R.id.nr_text, body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
                 v.setTextColor(R.id.nr_title, NotificationArt.night(c) ? 0xFFFFFFFF : 0xFF111111);   // title and text white (dark phones) or black; only the buttons carry the section colour
                 v.setBoolean(R.id.nr_start, "setSingleLine", true); v.setBoolean(R.id.nr_notyet, "setSingleLine", true);
-                // One label (Dismiss): plain bold text in the section colour. Two labels (Dismiss + Start my day): each gets a soft pill, so they read as buttons.
-                float dn = c.getResources().getDisplayMetrics().density;
+                // Like the alarm's Snooze / Stop: the last button (Stop / Start my day, or a lone Dismiss) is solid in the section colour, the first of two a light tint
                 boolean two = label2 != null;
-                int pill = NotificationArt.night(c) ? R.drawable.notif_pill_night : R.drawable.notif_pill_day;
                 boolean small = two && label2.length() > 9;   // "Start my day": a little smaller so the last letter is not cut off on a narrow lock screen
                 if (small) { v.setTextViewTextSize(R.id.nr_start, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); v.setTextViewTextSize(R.id.nr_notyet, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
-                int[] btn = { R.id.nr_start, R.id.nr_notyet };
-                for (int id : btn) {
-                    if (two) {
-                        v.setInt(id, "setBackgroundResource", pill);
-                        v.setViewPadding(id, (int) ((small ? 12 : 16) * dn), (int) (3 * dn), (int) ((small ? 12 : 16) * dn + 8 * dn), (int) (5 * dn));
-                    } else {
-                        v.setViewPadding(id, 0, (int) (3 * dn), (int) (24 * dn), (int) (5 * dn));   // text only: starts at the title's left edge
-                    }
-                }
+                pillButton(c, v, R.id.nr_start, theme, !two, small ? 12 : 16);
+                if (two) pillButton(c, v, R.id.nr_notyet, theme, true, small ? 12 : 16);
                 v.setBoolean(R.id.nr_title, "setSingleLine", false); v.setInt(R.id.nr_title, "setMaxLines", 2);   // a long title wraps instead of being cut   // a label never wraps
                 vs[k] = v;
             }
