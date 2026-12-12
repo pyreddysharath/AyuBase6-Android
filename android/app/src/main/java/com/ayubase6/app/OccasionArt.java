@@ -206,7 +206,7 @@ final class OccasionArt {
                 long at = OccasionRules.wishAt(o.optString("day", ""), ZoneId.systemDefault());
                 if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
                 Intent in = new Intent(c, WishReceiver.class).setAction(WISH_ACTION)
-                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("message", "")).putExtra("at", at)
+                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("notificationMessage", "")).putExtra("at", at)
                     .putExtra("color", o.optString("color", ""));
                 PendingIntent pi = PendingIntent.getBroadcast(c, ("wish" + id).hashCode(), in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, Math.max(at, now + 5000L), pi);
