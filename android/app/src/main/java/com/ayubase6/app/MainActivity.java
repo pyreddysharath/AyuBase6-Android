@@ -286,6 +286,7 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
         try { AnnouncementCheck.schedule(this); } catch (Exception ignored) {}
         try { UpdateCheck.schedule(this); } catch (Exception ignored) {}
+        try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}   // festival notification pictures (checked at most every 6 hours)
     }
 
     // Video full screen: Capacitor's own web client closes a video's full screen straight away, so the video only filled the page and the
@@ -367,6 +368,7 @@ public class MainActivity extends BridgeActivity {
     @Override public void onResume() {
         super.onResume(); AnnouncementCheck.appVisible = true; reapplyInsets(); if (fsView != null) fsBars(true);
         try { ReminderScheduler.cancel(this, AyuRemindersPlugin.BACK_TAG); } catch (Exception ignored) {}   // back in the app: the "Tap to return" note goes
+        try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
     }
     @Override public void onPause() { AnnouncementCheck.appVisible = false; super.onPause(); }

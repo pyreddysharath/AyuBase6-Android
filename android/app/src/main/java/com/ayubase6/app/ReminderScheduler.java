@@ -633,7 +633,7 @@ final class ReminderScheduler {
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
         boolean row = open && (start != null || counting || done != null);
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
-        breakArt(v, R.id.nr_art, th, tint);
+        breakArt(c, v, R.id.nr_art, R.id.nr_content, th, tint);
         v.setViewVisibility(R.id.nr_off_side, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_off, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_start_side, !row && start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -693,8 +693,18 @@ final class ReminderScheduler {
     private static long nextTimeoutMs = 0;   // set just before show(): that one notification removes itself after this many ms
     /** Which Health Break icon the notification being built carries (null for every other notification). */
     private static final ThreadLocal<String> ART_KEY = new ThreadLocal<>();
-    private static void breakArt(RemoteViews v, int viewId, NotificationArt.Theme theme, int color) {
+    private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color) {
         try {
+            // A festival on (occasions/ in GitHub): its picture takes the place of the faint Health Break icon, in the empty space at the right
+            Bitmap fest = OccasionArt.pick(c);
+            if (fest != null) {
+                float dn = c.getResources().getDisplayMetrics().density;
+                v.setImageViewBitmap(viewId, fest);
+                v.setViewPadding(viewId, (int) (50 * dn), (int) (2 * dn), (int) (18 * dn), (int) (2 * dn));   // a 52 dp picture at the far right (the view is 120 dp wide and sits 18 dp past the edge)
+                v.setViewPadding(contentId, 0, 0, (int) (56 * dn), 0);   // the text stops before the picture
+                v.setViewVisibility(viewId, android.view.View.VISIBLE);
+                return;
+            }
             String k = theme == NotificationArt.BREAKS ? ART_KEY.get() : null;
             Bitmap b = k == null ? null : BreakArt.icon(k, color);
             if (b == null) { v.setViewVisibility(viewId, android.view.View.GONE); return; }
@@ -875,7 +885,7 @@ final class ReminderScheduler {
     }
     private static RemoteViews stdView(Context c, int col, String title, String body, int lines, NotificationArt.Theme t) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_std);
-        breakArt(v, R.id.ns_art, t, col);
+        breakArt(c, v, R.id.ns_art, R.id.ns_content, t, col);
         v.setTextViewText(R.id.ns_title, title == null ? "" : title);
         v.setTextColor(R.id.ns_title, col);
         boolean has = body != null && !body.isEmpty();
