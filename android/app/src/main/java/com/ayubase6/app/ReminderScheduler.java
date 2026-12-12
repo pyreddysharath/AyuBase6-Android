@@ -206,6 +206,11 @@ final class ReminderScheduler {
         if (untilMs > System.currentTimeMillis()) { cancel(c, UPCOMING_TAG); }
         try { reschedule(c); } catch (Throwable ignored) { }
     }
+    /** Android 17 shows the app's launcher logo on the card instead of the small lotus; this asks it to keep the small, section-coloured icon (ignored where not allowed). */
+    static NotificationCompat.Builder keepSmall(NotificationCompat.Builder b) {
+        try { android.os.Bundle x = new android.os.Bundle(); x.putBoolean("android.app.preferSmallIcon", true); b.addExtras(x); } catch (RuntimeException ignored) { }
+        return b;
+    }
     static final String UPCOMING_TAG = "alarm-upcoming", A_REPOST = "com.ayubase6.app.REPOST_ALARM_NOTE";
     /** An alarm note (upcoming or snoozed) was swiped away: show it again. */
     static void repostAlarmNote(Context c, String key, String title, long atMs, String section) {
@@ -252,7 +257,7 @@ final class ReminderScheduler {
         Intent st = new Intent(c, ActionReceiver.class).setAction("com.ayubase6.app.ACTION." + A_UP_START)
             .putExtra(ActionReceiver.EXTRA_ACTION, A_UP_START).putExtra(ActionReceiver.EXTRA_TAG, UPCOMING_TAG).putExtra(EXTRA_RING_MS, ms);
         PendingIntent stPi = PendingIntent.getBroadcast(c, idFor(UPCOMING_TAG) + 8, st, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_UPDATES)
+        NotificationCompat.Builder b = ReminderScheduler.keepSmall(new NotificationCompat.Builder(c, CHANNEL_UPDATES))
             .setSmallIcon(smallIcon(c))
             .setContentTitle("Alarm at " + when)
             .setContentText(label.isEmpty() ? null : label)
@@ -697,7 +702,7 @@ final class ReminderScheduler {
         if ("break".equals(tapKey) && sound != null && !sound.isEmpty()) prefs(c).edit().putString("eyesSound", sound).apply();   // the end-of-timer sound follows the Eyes sound
         // Vibrate switch off: the same sound, without vibration (Android 8+ keeps vibration per channel)
         String channel = silent ? CHANNEL_UPDATES : (sound != null && !sound.isEmpty()) ? toneChannel(c, sound, vibrate) : (vibrate ? CHANNEL_REMINDERS : CHANNEL_REMINDERS_QUIET);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(c, channel)
+        NotificationCompat.Builder b = ReminderScheduler.keepSmall(new NotificationCompat.Builder(c, channel))
             .setSmallIcon(smallIcon(c))
             .setContentTitle(title)
             .setContentText(body)
@@ -1000,7 +1005,7 @@ final class ReminderScheduler {
             .putExtra(EXTRA_KEY, key).putExtra(ActionReceiver.EXTRA_ACTION, A_SNOOZE_OFF).putExtra(ActionReceiver.EXTRA_TAG, tag);
         PendingIntent offPi = PendingIntent.getBroadcast(c, (tag + "|off").hashCode(), off, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String when = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(new java.util.Date(atMs));
-        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_UPDATES)
+        NotificationCompat.Builder b = ReminderScheduler.keepSmall(new NotificationCompat.Builder(c, CHANNEL_UPDATES))
             .setSmallIcon(smallIcon(c))
             .setContentTitle(noTime(title))
             .setContentText("Snoozed · rings at " + when)
@@ -1078,7 +1083,7 @@ final class ReminderScheduler {
     private static void postSummary(Context c, NotificationArt.Theme theme) {
         try {
             String g = groupKey(theme);
-            android.app.Notification n = new NotificationCompat.Builder(c, CHANNEL_UPDATES)
+            android.app.Notification n = ReminderScheduler.keepSmall(new NotificationCompat.Builder(c, CHANNEL_UPDATES))
                 .setSmallIcon(smallIcon(c)).setContentTitle(groupName(g)).setContentText(groupName(g))
                 .setColor(NotificationArt.accentColor(c, theme))
                 .setGroup(g).setGroupSummary(true).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)

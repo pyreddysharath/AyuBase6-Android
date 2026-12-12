@@ -390,7 +390,7 @@ public class AlarmService extends Service {
     private Notification buildNotification() {
         Intent open = new Intent(this, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
         PendingIntent full = PendingIntent.getActivity(this, 7302, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ALARMS)
+        NotificationCompat.Builder b = ReminderScheduler.keepSmall(new NotificationCompat.Builder(this, CHANNEL_ALARMS))
             .setSmallIcon(ReminderScheduler.smallIcon(this))   // the lotus, in the section colour like every other notification
             .setContentTitle(ReminderScheduler.noTime(title))
             .setShowWhen(false)
