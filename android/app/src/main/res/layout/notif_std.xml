@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Standard notification text, drawn by the app so the title can take the section colour; the text keeps the system colour. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-    <TextView android:id="@+id/ns_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:maxLines="2" android:ellipsize="end" android:textStyle="bold"
-        android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
-    <TextView android:id="@+id/ns_text" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:maxLines="2" android:ellipsize="end"
-        android:textAppearance="@style/TextAppearance.Compat.Notification" />
-</LinearLayout>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <!-- Health Breaks: the section's own icon, faint, at the far right and cropped by the edge -->
+    <ImageView android:id="@+id/ns_art" android:layout_width="120dp" android:layout_height="match_parent"
+        android:layout_alignTop="@+id/ns_content" android:layout_alignBottom="@+id/ns_content" android:layout_alignParentEnd="true"
+        android:layout_marginEnd="-18dp" android:scaleType="fitEnd" android:visibility="gone" android:importantForAccessibility="no" />
+    <LinearLayout android:id="@+id/ns_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/ns_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="2" android:ellipsize="end" android:textStyle="bold"
+            android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
+        <TextView android:id="@+id/ns_text" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="2" android:ellipsize="end"
+            android:textAppearance="@style/TextAppearance.Compat.Notification" />
+    </LinearLayout>
+</RelativeLayout>

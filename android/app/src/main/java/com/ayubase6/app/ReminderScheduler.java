@@ -633,6 +633,7 @@ final class ReminderScheduler {
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
         boolean row = open && (start != null || counting || done != null);
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
+        breakArt(v, R.id.nr_art, th, tint);
         v.setViewVisibility(R.id.nr_off_side, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_off, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_start_side, !row && start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -690,7 +691,20 @@ final class ReminderScheduler {
     }
 
     private static long nextTimeoutMs = 0;   // set just before show(): that one notification removes itself after this many ms
+    /** Which Health Break icon the notification being built carries (null for every other notification). */
+    private static final ThreadLocal<String> ART_KEY = new ThreadLocal<>();
+    private static void breakArt(RemoteViews v, int viewId, NotificationArt.Theme theme, int color) {
+        try {
+            String k = theme == NotificationArt.BREAKS ? ART_KEY.get() : null;
+            Bitmap b = k == null ? null : BreakArt.icon(k, color);
+            if (b == null) { v.setViewVisibility(viewId, android.view.View.GONE); return; }
+            v.setImageViewBitmap(viewId, b);
+            v.setViewVisibility(viewId, android.view.View.VISIBLE);
+        } catch (Throwable ignored) { }
+    }
+
     static void show(Context c, String tag, String title, String body, boolean silent, NotificationArt.Theme theme, String section, String tapKey, String[] actions, boolean vibrate, String sound, long countMs) {
+        ART_KEY.set(theme == NotificationArt.BREAKS ? BreakArt.norm(tapKey) : null);
         ensureChannels(c);
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
         if (!nm.areNotificationsEnabled()) return;
@@ -855,12 +869,13 @@ final class ReminderScheduler {
     static void sectionTitle(Context c, NotificationCompat.Builder b, NotificationArt.Theme t, String title, String body) {
         try {
             int col = NotificationArt.titleColor(c, t);
-            RemoteViews small = stdView(c, col, title, body, 2), big = stdView(c, col, title, body, 8);
+            RemoteViews small = stdView(c, col, title, body, 2, t), big = stdView(c, col, title, body, 8, t);
             b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big).setCustomHeadsUpContentView(small);
         } catch (Exception e) { /* keep the standard notification */ }
     }
-    private static RemoteViews stdView(Context c, int col, String title, String body, int lines) {
+    private static RemoteViews stdView(Context c, int col, String title, String body, int lines, NotificationArt.Theme t) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_std);
+        breakArt(v, R.id.ns_art, t, col);
         v.setTextViewText(R.id.ns_title, title == null ? "" : title);
         v.setTextColor(R.id.ns_title, col);
         boolean has = body != null && !body.isEmpty();
