@@ -666,8 +666,8 @@ final class ReminderScheduler {
     /** A notification button drawn like the alarm's Snooze / Stop: {@code main} = solid section colour, white text; otherwise a light tint of it with dark text. Android 12+ tints the pill; older phones get the soft pill. */
     static void pillButton(Context c, RemoteViews v, int id, NotificationArt.Theme t, boolean main, int sidePadDp) {
         float dn = c.getResources().getDisplayMetrics().density;
-        int light = t == NotificationArt.REMINDERS ? 0xFFDBE8C4 : t == NotificationArt.ROUTINES ? 0xFFD8EFF9 : t.g1;
-        int dark = t == NotificationArt.REMINDERS ? 0xFF2F4A0A : t == NotificationArt.ROUTINES ? 0xFF0F4A63 : t.title;
+        int light = t == NotificationArt.REMINDERS ? 0xFFE5EDC2 : t == NotificationArt.ROUTINES ? 0xFFD8EFF9 : t == NotificationArt.BREAKS ? 0xFFD6F0DE : t.g1;
+        int dark = t == NotificationArt.REMINDERS ? 0xFF2F4A0A : t == NotificationArt.ROUTINES ? 0xFF0F4A63 : t == NotificationArt.BREAKS ? 0xFF17502C : t.title;
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             v.setInt(id, "setBackgroundResource", R.drawable.btn_fill);
             v.setColorStateList(id, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(main ? t.ic1 : light));
@@ -733,7 +733,7 @@ final class ReminderScheduler {
         }
         // Care (My Day Plan and Health Breaks): closes by itself after the chosen minutes, when that is switched on
         long sweepMs = 0;   // when this notification removes itself, its section header is checked a moment later
-        try { if (theme == NotificationArt.ROUTINES && !silent) { JSONObject ar = loadRules(c); int am = ar == null ? 0 : ar.optInt("autoDismissMin", 0); if (am > 0 && am <= 240) { b.setTimeoutAfter(am * 60000L); sweepMs = am * 60000L; } } } catch (Throwable ignored) { }
+        try { if ((theme == NotificationArt.ROUTINES || theme == NotificationArt.BREAKS) && !silent) { JSONObject ar = loadRules(c); int am = ar == null ? 0 : ar.optInt("autoDismissMin", 0); if (am > 0 && am <= 240) { b.setTimeoutAfter(am * 60000L); sweepMs = am * 60000L; } } } catch (Throwable ignored) { }
         if (nextTimeoutMs > 0) { b.setTimeoutAfter(nextTimeoutMs); sweepMs = nextTimeoutMs; nextTimeoutMs = 0; }
         sweepHooks(c, b, tag, sweepMs);
         // Posture check: the sitting picture opens under the text (the standard picture style, so its own buttons are normal buttons)
@@ -1076,9 +1076,9 @@ final class ReminderScheduler {
     static void cancel(Context c, String tag) { NotificationManagerCompat.from(c).cancel(idFor(tag)); dropEmptySummaries(c, idFor(tag)); }   // the one just cancelled may still be listed for a moment: it does not count, so its section header goes with it at once
 
     // ── One stack per section: Care (sky blue), Reminders (lime), Mind ──
-    private static String groupKey(NotificationArt.Theme t) { return t == NotificationArt.ROUTINES ? "ayu-care" : t == NotificationArt.MIND ? "ayu-mind" : "ayu-reminders"; }
-    private static int summaryId(String g) { return "ayu-care".equals(g) ? 9101 : "ayu-mind".equals(g) ? 9102 : 9103; }
-    private static String groupName(String g) { return "ayu-care".equals(g) ? "Care" : "ayu-mind".equals(g) ? "Mind" : "Reminders"; }
+    private static String groupKey(NotificationArt.Theme t) { return t == NotificationArt.ROUTINES ? "ayu-care" : t == NotificationArt.BREAKS ? "ayu-breaks" : t == NotificationArt.MIND ? "ayu-mind" : "ayu-reminders"; }
+    private static int summaryId(String g) { return "ayu-care".equals(g) ? 9101 : "ayu-mind".equals(g) ? 9102 : "ayu-breaks".equals(g) ? 9104 : 9103; }
+    private static String groupName(String g) { return "ayu-care".equals(g) ? "Day" : "ayu-breaks".equals(g) ? "Breaks" : "ayu-mind".equals(g) ? "Mind" : "Reminders"; }
     /** The quiet header of a section's stack: the section colour and name. Android keeps it only while the stack has notifications. */
     private static void postSummary(Context c, NotificationArt.Theme theme) {
         try {
@@ -1112,11 +1112,11 @@ final class ReminderScheduler {
             if (nm == null || android.os.Build.VERSION.SDK_INT < 23) return;
             java.util.Set<String> live = new java.util.HashSet<>();
             for (android.service.notification.StatusBarNotification sb : nm.getActiveNotifications()) {
-                if ((sb.getId() >= 9101 && sb.getId() <= 9103) || sb.getId() == ignoreId) continue;
+                if ((sb.getId() >= 9101 && sb.getId() <= 9104) || sb.getId() == ignoreId) continue;
                 String g = sb.getNotification().getGroup();
                 if (g != null) live.add(g);
             }
-            for (String g : new String[]{"ayu-care", "ayu-mind", "ayu-reminders"}) if (!live.contains(g)) nm.cancel(summaryId(g));
+            for (String g : new String[]{"ayu-care", "ayu-breaks", "ayu-mind", "ayu-reminders"}) if (!live.contains(g)) nm.cancel(summaryId(g));
         } catch (RuntimeException ignored) { }
     }
 
@@ -1127,7 +1127,7 @@ final class ReminderScheduler {
         final long startedAt = System.currentTimeMillis();   // the countdown starts now; the "done" alarm is counted from here, not from after the notification is drawn
         ensureChannels(c);
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
-        NotificationArt.Theme theme = NotificationArt.ROUTINES;   // Eyes belongs to Care
+        NotificationArt.Theme theme = NotificationArt.BREAKS;   // Eyes belongs to Breaks
         // The same notification as before (title, text, the bell) with the countdown where Start was
         final String t = title == null || title.isEmpty() ? "Eyes (20-20-20)" : title;
         show(c, tag, t, "Look 20 feet away until the time runs out.", true, theme, "alerts", "break",
@@ -1154,7 +1154,7 @@ final class ReminderScheduler {
             for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == idFor(tag)) there = true;
             if (!there) return;
             nextTimeoutMs = 2000L;   // the system removes the "done" message after 2 seconds (the alarm below is the backup)
-            show(c, tag, title == null || title.isEmpty() ? "Eyes (20-20-20)" : title, "✓ 20 seconds done. Back to your screen.", true, NotificationArt.ROUTINES, section, "break");
+            show(c, tag, title == null || title.isEmpty() ? "Eyes (20-20-20)" : title, "✓ 20 seconds done. Back to your screen.", true, NotificationArt.BREAKS, section, "break");
             chime(c);
             eyesClearSoon(c, tag, title, section);
         } catch (Exception ignored) {}
@@ -1229,7 +1229,7 @@ final class ReminderScheduler {
             final String t = title == null || title.isEmpty() ? "Breathing" : title;
             if (step >= BREATHE_STEPS) {   // done: the message stays 2 seconds, then goes
                 nextTimeoutMs = 2000L;
-                show(c, tag, t, "✓ " + BREATHE_ROUNDS + " rounds complete. Back to your day.", true, NotificationArt.ROUTINES, "alerts", "breathe", new String[0]);
+                show(c, tag, t, "✓ " + BREATHE_ROUNDS + " rounds complete. Back to your day.", true, NotificationArt.BREAKS, "alerts", "breathe", new String[0]);
                 chime(c);
                 eyesClearSoon(c, tag, t, "alerts");
                 return;
@@ -1245,7 +1245,7 @@ final class ReminderScheduler {
             long stageEnd = startedAt + (step + 1) * BREATHE_SECS * 1000L;
             long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : BREATHE_STEPS * BREATHE_SECS * 1000L;
             nextTimeoutMs = ms + 1500L;   // if a late redraw never comes (phone asleep), the notification goes by itself instead of counting below zero
-            show(c, tag, t, text, true, NotificationArt.ROUTINES, "alerts", "breathe", new String[0], false, "", ms);
+            show(c, tag, t, text, true, NotificationArt.BREAKS, "alerts", "breathe", new String[0], false, "", ms);
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             Intent i = new Intent(c, ActionReceiver.class).setAction(A_BREATHE_STEP)
