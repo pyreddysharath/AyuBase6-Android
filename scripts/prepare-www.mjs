@@ -87,6 +87,7 @@ function copyDir(rel) {
   if (fs.existsSync(src)) fs.cpSync(src, path.join(out, rel), { recursive: true });
 }
 copyDir('icons');
+copyDir('occasions');   // festival pictures and occasions.json: the first launch after installing shows the festival from these, before anything is downloaded
 copyDir('favicons');
 // PDF reader, PDF maker and the OCR loader are bundled, so Download PDF and reading reports work offline.
 // The OCR engine and English data stay on the website and are kept on the phone after first use
