@@ -18,6 +18,9 @@ public class ActionReceiver extends BroadcastReceiver {
             new Thread(() -> { try { Thread.sleep(700); } catch (InterruptedException ignored) { } try { ReminderScheduler.dropEmptySummaries(app); } finally { pr.finish(); } }, "ayu-sweep").start();
             return;
         }
+        if (ReminderScheduler.A_REPOST.equals(intent.getAction())) {   // an alarm note was swiped away: put it back
+            ReminderScheduler.repostAlarmNote(app, key, title, intent.getLongExtra(ReminderScheduler.EXTRA_RING_MS, 0), intent.getStringExtra(ReminderScheduler.EXTRA_SECTION)); return;
+        }
         if (ReminderScheduler.A_EYES_DONE.equals(intent.getAction())) {   // Eyes (20-20-20): the countdown is over
             ReminderScheduler.eyesFinished(app, tag, title, intent.getStringExtra(ReminderScheduler.EXTRA_SECTION)); return;
         }

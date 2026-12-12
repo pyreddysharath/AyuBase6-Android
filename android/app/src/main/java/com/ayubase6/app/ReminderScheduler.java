@@ -206,7 +206,15 @@ final class ReminderScheduler {
         if (untilMs > System.currentTimeMillis()) { cancel(c, UPCOMING_TAG); }
         try { reschedule(c); } catch (Throwable ignored) { }
     }
-    static final String UPCOMING_TAG = "alarm-upcoming";
+    static final String UPCOMING_TAG = "alarm-upcoming", A_REPOST = "com.ayubase6.app.REPOST_ALARM_NOTE";
+    /** An alarm note (upcoming or snoozed) was swiped away: show it again. */
+    static void repostAlarmNote(Context c, String key, String title, long atMs, String section) {
+        boolean snoozed = false;   // a snoozed note comes back only while that snooze still exists (Stop / Dismiss remove it first)
+        org.json.JSONArray sn = snoozes(c);
+        for (int i = 0; key != null && i < sn.length(); i++) { JSONObject o = sn.optJSONObject(i); if (o != null && o.optBoolean("alarm", false) && key.equals(o.optString("key"))) snoozed = true; }
+        if (snoozed && atMs > System.currentTimeMillis()) showSnoozed(c, key, title, atMs, section);
+        else if (key == null) reschedule(c);   // the note before an alarm: rebuilt from the alarm rules (not if Dismiss was tapped)
+    }
     static final String A_UP_START = "upcoming-start", A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
     /** "Dismiss" on the note before an alarm: that ring is skipped (a repeating alarm rings next time as scheduled). */
     static void dismissUpcoming(Context c, long ringMs) { prefs(c).edit().putLong(PREF_UP_DISMISSED, ringMs).apply(); cancel(c, UPCOMING_TAG); reschedule(c); }
@@ -253,7 +261,9 @@ final class ReminderScheduler {
             .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setSilent(true)
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(ms).setShowWhen(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDeleteIntent(PendingIntent.getBroadcast(c, idFor(UPCOMING_TAG) + 9, new Intent(c, ActionReceiver.class).setAction(A_REPOST).putExtra(ActionReceiver.EXTRA_ACTION, A_REPOST),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));   // swiped away: it comes back; only Dismiss removes it
         // The Wake-up Alarm (also when a Clock alarm is set for the same time: only the Wake-up Alarm rings): "Start my day" = I am up now
         boolean wakeKey = "alarm-wake".equals(key);
         // The buttons are drawn by the app so that they are in the section colour (the phone draws plain actions white)
@@ -1001,7 +1011,10 @@ final class ReminderScheduler {
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(atMs).setShowWhen(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDeleteIntent(PendingIntent.getBroadcast(c, (tag + "|back").hashCode(), new Intent(c, ActionReceiver.class).setAction(A_REPOST).putExtra(ActionReceiver.EXTRA_ACTION, A_REPOST)
+                .putExtra(EXTRA_KEY, key).putExtra(ActionReceiver.EXTRA_TITLE, title).putExtra(EXTRA_RING_MS, atMs).putExtra(EXTRA_SECTION, section == null ? "" : section),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));   // swiped away: it comes back; only Dismiss / Stop removes it
         // "Dismiss" (the snoozed ring is dropped; a repeating alarm rings tomorrow), and on the Wake-up alarm also "Start my day" (I am up now)
         boolean wake = "alarm-wake".equals(key);
         PendingIntent stPi = null;

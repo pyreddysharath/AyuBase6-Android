@@ -379,6 +379,14 @@ public class AlarmService extends Service {
         return body;
     }
 
+    /** The notification was swiped away: show it again (only the buttons end an alarm). */
+    void repost() {
+        try {
+            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(),
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0);
+        } catch (Exception ignored) { }
+    }
+
     private Notification buildNotification() {
         Intent open = new Intent(this, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
         PendingIntent full = PendingIntent.getActivity(this, 7302, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -395,7 +403,7 @@ public class AlarmService extends Service {
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(full)
-            .setDeleteIntent(action("stop", 7314));   // swiped away (Android 14+ allows it): stop the sound too
+            .setDeleteIntent(action("repost", 7315));   // swiped away (Android 14+ allows it): it comes back, the alarm keeps ringing until Snooze / Stop
         boolean routine = key.startsWith("routine-");
         boolean custom = false;
         try {   // Snooze / Stop drawn by the app as coloured pills (Android draws its own action buttons grey)
