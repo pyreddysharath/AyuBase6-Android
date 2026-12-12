@@ -48,6 +48,7 @@ final class OccasionArt {
         return t != null && t.has(key) ? t.optBoolean(key, def) : def;
     }
 
+    private static File launchDir(Context c) { return new File(c.getFilesDir(), "occasions-launch"); }
     private static File root(Context c) { return new File(c.getFilesDir(), "occasions"); }
     private static SharedPreferences sp(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
@@ -106,14 +107,23 @@ final class OccasionArt {
             JSONObject rootJ = new JSONObject(json);
             JSONArray list = rootJ.optJSONArray("occasions");
             LocalDate today = LocalDate.now(IST);
-            Set<String> keep = new HashSet<>();
+            Set<String> keep = new HashSet<>(), keepL = new HashSet<>();
             SharedPreferences.Editor ed = sp.edit();
             if (list != null) for (int i = 0; i < list.length(); i++) {
                 JSONObject o = list.optJSONObject(i);
                 if (o == null || !o.optBoolean("enabled", false)) continue;
-                if (!flag(rootJ, o, "notification", true)) continue;
                 String f = o.optString("folder", "");
                 if (!OccasionRules.folderOk(f) || !OccasionRules.notEnded(o.optString("end", ""), today)) continue;
+                String lk = "images/" + f + "/" + f + ".webp";   // the launch picture, kept for the phone's own start screen (a separate folder from the notification pictures)
+                if (flag(rootJ, o, "launch", true) && shas.containsKey(lk)) {
+                    File lf = new File(launchDir(c), f + ".webp"); keepL.add(lf.getPath());
+                    String lsha = shas.get(lk);
+                    if (!(lf.exists() && lsha.equals(sp.getString("f:" + lk, "")))) {
+                        try { download(RAW + lk + "?v=" + lsha, lf); ed.putString("f:" + lk, lsha); }
+                        catch (Exception ex) { keepL.remove(lf.getPath()); }
+                    }
+                }
+                if (!flag(rootJ, o, "notification", true)) continue;
                 String prefix = "images/" + f + "/notification/";
                 for (Map.Entry<String, String> e : shas.entrySet()) {
                     String key = e.getKey();
@@ -129,6 +139,7 @@ final class OccasionArt {
             }
             ed.putLong("t", now).apply();
             prune(root(c), keep);
+            prune(launchDir(c), keepL);
         } catch (Throwable e) {
             sp.edit().putLong("t", now - EVERY + 30 * 60000L).apply();
         }
@@ -141,6 +152,44 @@ final class OccasionArt {
             if (f.isDirectory()) { prune(f, keep); String[] left = f.list(); if (left != null && left.length == 0) f.delete(); }
             else if (!keep.contains(f.getPath())) f.delete();
         }
+    }
+
+    private static String asset(Context c, String name) {
+        try (InputStream in = c.getAssets().open(name)) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            return bo.toString("UTF-8");
+        } catch (Throwable e) { return null; }
+    }
+
+    /** The festival launch picture for the phone's own start screen, so the app's lotus is not shown before the page paints. The occasion on today with the
+     *  launch switch on (latest start wins); the picture saved from GitHub, else the copy inside the app. Null when there is none. */
+    static Bitmap launchPicture(Context c) {
+        try {
+            String json = sp(c).getString("json", null);
+            if (json == null) json = asset(c, "public/occasions/occasions.json");
+            if (json == null) return null;
+            JSONObject rootJ = new JSONObject(json);
+            JSONArray list = rootJ.optJSONArray("occasions"); if (list == null) return null;
+            LocalDate today = LocalDate.now(IST), bestStart = null; String best = null;
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject o = list.optJSONObject(i);
+                if (o == null || !o.optBoolean("enabled", false)) continue;
+                if (!flag(rootJ, o, "launch", true)) continue;
+                String f = o.optString("folder", "");
+                if (!OccasionRules.folderOk(f) || !OccasionRules.active(o.optString("start", ""), o.optString("end", ""), today)) continue;
+                LocalDate s = OccasionRules.parse(o.optString("start", ""));
+                if (bestStart == null || s.isAfter(bestStart)) { bestStart = s; best = f; }
+            }
+            if (best == null) return null;
+            File lf = new File(launchDir(c), best + ".webp");
+            Bitmap b = lf.exists() ? BitmapFactory.decodeFile(lf.getPath()) : null;
+            if (b == null) {
+                try (InputStream in = c.getAssets().open("public/occasions/images/" + best + "/" + best + ".webp")) { b = BitmapFactory.decodeStream(in); }
+                catch (Throwable ignored) { }
+            }
+            return b;
+        } catch (Throwable e) { return null; }
     }
 
     /** The occasion on today whose notifications carry a picture (latest start wins), or null. */

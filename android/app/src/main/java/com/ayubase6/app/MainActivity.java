@@ -67,6 +67,7 @@ public class MainActivity extends BridgeActivity {
         private final float dens;
         // After the launch the circles are no longer drawn and the page colour comes through; this is done by repainting, never by swapping the background (swapping it made the page dip for a moment)
         volatile boolean plain = false;
+        volatile android.graphics.Bitmap art;   // a festival's launch picture, drawn instead of the lotus and circles while a festival is on
         private final android.graphics.Bitmap lotus;   // the same picture the phone's own start screen shows (864 px = 288 dp, lotus 132 dp wide, 48 dp above the centre), so the lotus does not move when the start screen lifts
         private long fadeT0 = 0;   // the corner circles fade in over 350 ms from the first frame the window is drawn (the lotus is already there)
         LaunchBg(float d, android.graphics.Bitmap lotusBmp) { dens = d; lotus = lotusBmp; }
@@ -74,6 +75,8 @@ public class MainActivity extends BridgeActivity {
             android.graphics.Rect b = getBounds();
             p.setColor(plain ? barColor : 0xFFF6F8FB); p.setAlpha(255); c.drawRect(b, p);
             if (plain) return;
+            android.graphics.Bitmap a = art;
+            if (a != null) { float k = Math.max(b.width() / (float) a.getWidth(), b.height() / (float) a.getHeight()), w = a.getWidth() * k, h = a.getHeight() * k; p.setFilterBitmap(true); p.setAlpha(255); c.drawBitmap(a, null, new android.graphics.RectF(b.exactCenterX() - w / 2f, b.exactCenterY() - h / 2f, b.exactCenterX() + w / 2f, b.exactCenterY() + h / 2f), p); return; }
             float s = Math.min(0.8f * b.width(), 420f * dens), r = s / 2f, o = s * 0.143f;
             long now = android.os.SystemClock.uptimeMillis(); if (fadeT0 == 0) fadeT0 = now;
             float f = Math.min(1f, (now - fadeT0) / 350f); if (f < 1f) invalidateSelf();
@@ -226,7 +229,9 @@ public class MainActivity extends BridgeActivity {
             final android.view.View content = findViewById(android.R.id.content);
             android.graphics.Bitmap lb = null;
             try { android.graphics.BitmapFactory.Options bo = new android.graphics.BitmapFactory.Options(); bo.inScaled = false; lb = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.splash_lotus, bo); } catch (Throwable ignored) {}
-            content.setBackground(new LaunchBg(getResources().getDisplayMetrics().density, lb));
+            LaunchBg lbg = new LaunchBg(getResources().getDisplayMetrics().density, lb);
+            try { lbg.art = OccasionArt.launchPicture(this); } catch (Throwable ignored) { }
+            content.setBackground(lbg);
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 androidx.core.graphics.Insets sb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
                 // 3-button navigation: its buttons are drawn over the bottom of the page (the cookie "Accept" button was under them), so the page
