@@ -61,4 +61,4 @@ Health, Fitness, Yoga, Habit tracker, Reminders
 ## Graphics
 - App icon 512 × 512: `play/icon-512.png`
 - Feature graphic 1024 × 500: `play/feature-graphic.png`
-- Phone screenshots 1080 × 1920: `play/screenshots/` (Body, Food, Checks, Reminders, Mind, Vitals)
+- Phone screenshots 1080 × 1920: `play/screenshots/` (Day, Body, Food, Breaks, Vitals, Clock)
