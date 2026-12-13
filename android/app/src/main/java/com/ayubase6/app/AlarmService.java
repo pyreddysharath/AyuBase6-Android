@@ -414,7 +414,7 @@ public class AlarmService extends Service {
             android.widget.RemoteViews v = new android.widget.RemoteViews(getPackageName(), R.layout.notif_alarm);
             v.setTextViewText(R.id.na_title, ttl); v.setTextColor(R.id.na_title, col);
             v.setTextViewText(R.id.na_text, shownBody()); if (shownBody().isEmpty()) v.setViewVisibility(R.id.na_text, android.view.View.GONE);
-            v.setImageViewBitmap(R.id.na_icon, NotificationArt.alarm(theme()));
+            v.setImageViewBitmap(R.id.na_icon, ReminderScheduler.alarmIcon(this, theme()));
             if (snz) { v.setTextViewText(R.id.na_snooze, "Snooze"); v.setOnClickPendingIntent(R.id.na_snooze, action("snooze", 7311)); }
             else v.setViewVisibility(R.id.na_snooze, android.view.View.GONE);
             v.setOnClickPendingIntent(R.id.na_stop, action("stop", 7312));
@@ -441,7 +441,7 @@ public class AlarmService extends Service {
             custom = true;
         } catch (Exception e) { /* fall back to the standard buttons */ }
         if (!custom) {
-            b.setLargeIcon(NotificationArt.alarm(theme()));
+            b.setLargeIcon(ReminderScheduler.alarmIcon(this, theme()));
             ReminderScheduler.sectionTitle(this, b, theme(), ReminderScheduler.noTime(title), shownBody());
             if (canSnooze()) b.addAction(0, "Snooze", action("snooze", 7311));
             b.addAction(0, "Stop", action("stop", 7312));

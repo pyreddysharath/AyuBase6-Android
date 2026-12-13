@@ -261,7 +261,7 @@ final class ReminderScheduler {
             .setSmallIcon(smallIcon(c))
             .setContentTitle("Alarm at " + when)
             .setContentText(label.isEmpty() ? null : label)
-            .setLargeIcon(art("alarm" + theme.key(), () -> NotificationArt.alarm(theme)))   // an alarm clock in the section's colour
+            .setLargeIcon(alarmIcon(c, theme))   // an alarm clock in the section's colour; a festival picture instead while a festival is on
             .setColor(NotificationArt.accentColor(c, theme)).setContentIntent(pi)
             .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setSilent(true)
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(ms).setShowWhen(true)
@@ -896,6 +896,11 @@ final class ReminderScheduler {
 
     // Small pictures drawn once and kept (the alarm picture).
     private static final java.util.Map<String, Bitmap> ART = new java.util.HashMap<>();
+    /** The picture at the top right of an alarm note (the one before it rings, the snoozed one, the ringing one): a festival picture while a festival is on, else the alarm clock. */
+    static Bitmap alarmIcon(Context c, NotificationArt.Theme theme) {
+        try { Bitmap f = OccasionArt.pick(c); if (f != null) return f; } catch (Throwable ignored) { }
+        return art("alarm" + theme.key(), () -> NotificationArt.alarm(theme));
+    }
     private static synchronized Bitmap art(String k, java.util.function.Supplier<Bitmap> make) {
         Bitmap b = ART.get(k); if (b == null) { b = make.get(); ART.put(k, b); } return b;
     }
@@ -1024,7 +1029,7 @@ final class ReminderScheduler {
             .setSmallIcon(smallIcon(c))
             .setContentTitle(noTime(title))
             .setContentText("Snoozed · rings at " + when)
-            .setLargeIcon(art("alarm" + theme.key(), () -> NotificationArt.alarm(theme)))   // an alarm clock in the section's colour
+            .setLargeIcon(alarmIcon(c, theme))   // an alarm clock in the section's colour; a festival picture instead while a festival is on
             .setColor(NotificationArt.accentColor(c, theme))
             .setContentIntent(pi)
             .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setSilent(true)
