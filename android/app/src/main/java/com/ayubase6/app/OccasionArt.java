@@ -235,10 +235,10 @@ final class OccasionArt {
         return b;
     }
 
-    // ── The festival-day wish: one notification at 9 AM phone time on the festival's `day` (occasions.json), with a random picture of that festival ──
+    // ── The festival-day wish: one notification at 9 AM phone time on the festival's `occasionDay` (occasions.json), with a random picture of that festival ──
     private static final String WISH_CH = "festival_wishes", WISH_ACTION = "com.ayubase6.app.FESTIVAL_WISH";
 
-    /** Set (or re-set) the wish alarms for every enabled occasion that has a `day`. Safe to call often: the same alarm is replaced. */
+    /** Set (or re-set) the wish alarms for every enabled occasion that has an `occasionDay`. Safe to call often: the same alarm is replaced. */
     static void scheduleWishes(Context c) {
         try {
             String json = sp(c).getString("json", null); if (json == null) return;
@@ -252,7 +252,7 @@ final class OccasionArt {
                 if (o == null || !o.optBoolean("enabled", false)) continue;
                 if (!flag(rootJ, o, "wish", true)) continue;
                 String id = o.optString("id", o.optString("folder", "")), f = o.optString("folder", "");
-                long at = OccasionRules.wishAt(o.optString("day", ""), ZoneId.systemDefault());
+                long at = OccasionRules.wishAt(o.optString("occasionDay", ""), ZoneId.systemDefault());
                 if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
                 Intent in = new Intent(c, WishReceiver.class).setAction(WISH_ACTION)
                     .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("notificationMessage", "")).putExtra("at", at)
