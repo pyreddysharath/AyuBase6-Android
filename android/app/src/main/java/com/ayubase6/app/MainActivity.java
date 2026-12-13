@@ -83,7 +83,7 @@ public class MainActivity extends BridgeActivity {
             if (lotus != null) { p.setAlpha(255); float h = 144f * dens; c.drawBitmap(lotus, null, new android.graphics.RectF(b.exactCenterX() - h, b.exactCenterY() - h, b.exactCenterX() + h, b.exactCenterY() + h), p); }   // 288 dp square, centred, as the start screen draws it
             android.graphics.Bitmap a = art;   // a festival: the lotus first, then the festival picture fades in over it
             if (a != null) {
-                float g = Math.min(1f, Math.max(0f, (now - fadeT0 - 300) / 500f)); if (g < 1f) invalidateSelf();
+                float g = Math.min(1f, Math.max(0f, (now - fadeT0 - 300) / 800f)); if (g < 1f) invalidateSelf();
                 if (g > 0f) { float kk = Math.max(b.width() / (float) a.getWidth(), b.height() / (float) a.getHeight()), aw = a.getWidth() * kk, ah = a.getHeight() * kk; p.setFilterBitmap(true); p.setAlpha(Math.round(255 * g)); c.drawBitmap(a, null, new android.graphics.RectF(b.exactCenterX() - aw / 2f, b.exactCenterY() - ah / 2f, b.exactCenterX() + aw / 2f, b.exactCenterY() + ah / 2f), p); p.setAlpha(255); }
             }
         }
