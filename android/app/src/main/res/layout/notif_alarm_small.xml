@@ -13,11 +13,11 @@
     <TextView android:id="@+id/nas_snooze" android:layout_width="wrap_content" android:layout_height="32dp"
         android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:singleLine="true"
         android:layout_marginStart="6dp" android:background="@drawable/alarm_btn_snooze" android:text="Snooze"
-        android:textColor="#2f4a0a" android:textStyle="bold" android:textSize="13sp" />
+        android:textColor="#0f4a63" android:textStyle="bold" android:textSize="13sp" />
     <TextView android:id="@+id/nas_done" android:layout_width="wrap_content" android:layout_height="32dp"
         android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:singleLine="true"
         android:layout_marginStart="6dp" android:background="@drawable/alarm_btn_snooze" android:visibility="gone"
-        android:text="✓" android:textColor="#2f4a0a" android:textStyle="bold" android:textSize="13sp" />
+        android:text="✓" android:textColor="#0f4a63" android:textStyle="bold" android:textSize="13sp" />
     <TextView android:id="@+id/nas_stop" android:layout_width="wrap_content" android:layout_height="32dp"
         android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:singleLine="true"
         android:layout_marginStart="6dp" android:background="@drawable/alarm_btn_stop" android:text="Stop"

@@ -43,10 +43,10 @@ public class AlarmActivity extends Activity {
         root.setGravity(Gravity.CENTER);
         root.setPadding((int) (28 * dp), (int) (48 * dp), (int) (28 * dp), (int) (48 * dp));
         // A calm, muted tone of the section colour (not the near-white of the notifications): easy on the eyes first thing in the morning
-        boolean care = t != NotificationArt.REMINDERS;
-        final int ink = Color.parseColor(care ? "#0f3d52" : "#2c3d05"), btn = Color.parseColor(care ? "#2a7392" : "#5e7d10");
+        boolean care = t == NotificationArt.ROUTINES;   // Day (green); every other alarm is Clock blue
+        final int ink = Color.parseColor(care ? "#1f4a10" : "#0f3d52"), btn = Color.parseColor(care ? "#4a8a2c" : "#2a7392");
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor(care ? "#a8d4e7" : "#c8dd8f"), Color.parseColor(care ? "#7db8d2" : "#a4c35c")}));
+            new int[]{Color.parseColor(care ? "#bfe0a8" : "#a8d4e7"), Color.parseColor(care ? "#9ccb80" : "#7db8d2")}));
 
         ImageView logo = new ImageView(this);
         logo.setImageBitmap(NotificationArt.alarm(t));   // the alarm clock in the section's colour

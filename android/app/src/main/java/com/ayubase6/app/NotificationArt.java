@@ -27,14 +27,14 @@ final class NotificationArt {
     }
 
     // Same values as NUDGE_THEMES in the web app.
-    static final Theme REMINDERS = new Theme(c("#fafbf0"), c("#eef3d2"), c("#c8d982"), c("#7a9a1e"), c("#8fb02c"), c("#7a9a1e"));   // Clock: yellow-green
-    static final Theme ROUTINES = new Theme(c("#f2fafe"), c("#d8eff9"), c("#a6d9ee"), c("#41aad4"), c("#41aad4"), c("#3c85a2"));   // Care: sky blue
+    static final Theme REMINDERS = new Theme(c("#f0f8fc"), c("#d9eef6"), c("#86c3e0"), c("#4098bd"), c("#4098bd"), c("#3a92b8"));   // Clock: blue
+    static final Theme ROUTINES = new Theme(c("#f5faf0"), c("#e0f0d2"), c("#a9d98a"), c("#66b043"), c("#66b043"), c("#3e7a24"));   // Day: green
 
     static final Theme MIND = new Theme(c("#eff6fb"), c("#dfecf6"), c("#7db2d9"), c("#2685c9"), c("#2685c9"), c("#1f6da5"));   // Mind: azure
 
-    static final Theme VITALS = new Theme(c("#f0f8fc"), c("#d9eef6"), c("#86c3e0"), c("#4098bd"), c("#4098bd"), c("#3a92b8"));   // Vitals: blue, used by medicine reminders
+    static final Theme VITALS = new Theme(c("#fafbf0"), c("#eef3d2"), c("#c8d982"), c("#7a9a1e"), c("#8fb02c"), c("#7a9a1e"));   // Vitals: olive green, used by medicine reminders
 
-    static final Theme BREAKS = new Theme(c("#f5faf0"), c("#e0f0d2"), c("#a9d98a"), c("#66b043"), c("#66b043"), c("#3e7a24"));   // Health Breaks: green
+    static final Theme BREAKS = new Theme(c("#f2fafe"), c("#d8eff9"), c("#a6d9ee"), c("#41aad4"), c("#41aad4"), c("#3c85a2"));   // Health Breaks: blue
 
     static final int[] LOGO_PETALS = {0xFF5aa6dc, 0xFF4c9be4, 0xFF4590c8, 0xFF86b84a, 0xFF8cbd4c};   // the logo: drop, left and right petal, two leaves
     static final Theme LOGO = new Theme(c("#ffffff"), c("#f1f7fc"), c("#b4d0ed"), c("#3982c3"), c("#ffffff"), c("#f1f7fc"));   // Test notification: white card, the logo in its own colours

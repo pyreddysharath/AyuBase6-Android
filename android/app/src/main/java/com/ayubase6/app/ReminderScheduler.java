@@ -667,8 +667,8 @@ final class ReminderScheduler {
     /** A notification button drawn like the alarm's Snooze / Stop: {@code main} = solid section colour, white text; otherwise a light tint of it with dark text. Android 12+ tints the pill; older phones get the soft pill. */
     static void pillButton(Context c, RemoteViews v, int id, NotificationArt.Theme t, boolean main, int sidePadDp) {
         float dn = c.getResources().getDisplayMetrics().density;
-        int light = t == NotificationArt.REMINDERS ? 0xFFE5EDC2 : t == NotificationArt.ROUTINES ? 0xFFD8EFF9 : t == NotificationArt.BREAKS ? 0xFFD6F0DE : t.g1;
-        int dark = t == NotificationArt.REMINDERS ? 0xFF2F4A0A : t == NotificationArt.ROUTINES ? 0xFF0F4A63 : t == NotificationArt.BREAKS ? 0xFF17502C : t.title;
+        int light = t == NotificationArt.REMINDERS ? 0xFFD8EFF9 : t == NotificationArt.ROUTINES ? 0xFFDDF0D2 : t == NotificationArt.BREAKS ? 0xFFD8EFF9 : t.g1;
+        int dark = t == NotificationArt.REMINDERS ? 0xFF0F4A63 : t == NotificationArt.ROUTINES ? 0xFF244F10 : t == NotificationArt.BREAKS ? 0xFF0F4A63 : t.title;
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             v.setInt(id, "setBackgroundResource", R.drawable.btn_fill);
             v.setColorStateList(id, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(main ? t.ic1 : light));
