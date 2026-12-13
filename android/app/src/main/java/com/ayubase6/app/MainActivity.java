@@ -75,14 +75,17 @@ public class MainActivity extends BridgeActivity {
             android.graphics.Rect b = getBounds();
             p.setColor(plain ? barColor : 0xFFF6F8FB); p.setAlpha(255); c.drawRect(b, p);
             if (plain) return;
-            android.graphics.Bitmap a = art;
-            if (a != null) { float k = Math.max(b.width() / (float) a.getWidth(), b.height() / (float) a.getHeight()), w = a.getWidth() * k, h = a.getHeight() * k; p.setFilterBitmap(true); p.setAlpha(255); c.drawBitmap(a, null, new android.graphics.RectF(b.exactCenterX() - w / 2f, b.exactCenterY() - h / 2f, b.exactCenterX() + w / 2f, b.exactCenterY() + h / 2f), p); return; }
             float s = Math.min(0.8f * b.width(), 420f * dens), r = s / 2f, o = s * 0.143f;
             long now = android.os.SystemClock.uptimeMillis(); if (fadeT0 == 0) fadeT0 = now;
             float f = Math.min(1f, (now - fadeT0) / 350f); if (f < 1f) invalidateSelf();
             p.setColor(0xFFA9D58C); p.setAlpha(Math.round(230 * f)); c.drawCircle(b.left + o, b.top + o, r, p);
             p.setColor(0xFF93BFE8); p.setAlpha(Math.round(217 * f)); c.drawCircle(b.right - o, b.bottom - o, r, p);
             if (lotus != null) { p.setAlpha(255); float h = 144f * dens; c.drawBitmap(lotus, null, new android.graphics.RectF(b.exactCenterX() - h, b.exactCenterY() - h, b.exactCenterX() + h, b.exactCenterY() + h), p); }   // 288 dp square, centred, as the start screen draws it
+            android.graphics.Bitmap a = art;   // a festival: the lotus first, then the festival picture fades in over it
+            if (a != null) {
+                float g = Math.min(1f, Math.max(0f, (now - fadeT0 - 300) / 500f)); if (g < 1f) invalidateSelf();
+                if (g > 0f) { float kk = Math.max(b.width() / (float) a.getWidth(), b.height() / (float) a.getHeight()), aw = a.getWidth() * kk, ah = a.getHeight() * kk; p.setFilterBitmap(true); p.setAlpha(Math.round(255 * g)); c.drawBitmap(a, null, new android.graphics.RectF(b.exactCenterX() - aw / 2f, b.exactCenterY() - ah / 2f, b.exactCenterX() + aw / 2f, b.exactCenterY() + ah / 2f), p); p.setAlpha(255); }
+            }
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
