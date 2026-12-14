@@ -212,6 +212,50 @@ final class OccasionArt {
         } catch (Throwable e) { return null; }
     }
 
+    /** Removes the leftovers around a festival picture: small loose specks and half-cut pieces that sit apart from the main picture (they show as dots
+     *  and bits beside it), then trims the empty edges. Pieces are joined when they are within a few pixels of each other. */
+    static Bitmap tidy(Bitmap src) {
+        if (src == null) return null;
+        try {
+            int w = src.getWidth(), h = src.getHeight();
+            if (w * h > 1500000 || w < 8 || h < 8) return src;
+            int[] px = new int[w * h]; src.getPixels(px, 0, w, 0, 0, w, h);
+            boolean[] on = new boolean[w * h];
+            for (int i = 0; i < px.length; i++) on[i] = (px[i] >>> 24) > 24;
+            int r = Math.max(2, Math.min(w, h) / 60);   // pieces closer than this belong together
+            boolean[] t = new boolean[w * h], d = new boolean[w * h];
+            for (int y = 0; y < h; y++) { int run = -1000; for (int x = 0; x < w; x++) { if (on[y * w + x]) run = x; t[y * w + x] = x - run <= r; } for (int x = w - 1, run2 = 100000; x >= 0; x--) { if (on[y * w + x]) run2 = x; if (run2 - x <= r) t[y * w + x] = true; } }
+            for (int x = 0; x < w; x++) { int run = -1000; for (int y = 0; y < h; y++) { if (t[y * w + x]) run = y; d[y * w + x] = y - run <= r; } for (int y = h - 1, run2 = 100000; y >= 0; y--) { if (t[y * w + x]) run2 = y; if (run2 - y <= r) d[y * w + x] = true; } }
+            int[] lab = new int[w * h]; int n = 0; List<Integer> areas = new ArrayList<>(); int[] stack = new int[w * h];
+            for (int i = 0; i < d.length; i++) {
+                if (!d[i] || lab[i] != 0) continue;
+                n++; int sp = 0, cnt = 0; stack[sp++] = i; lab[i] = n;
+                while (sp > 0) {
+                    int q = stack[--sp]; cnt++; int qx = q % w, qy = q / w;
+                    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+                        int nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        int k = ny * w + nx; if (d[k] && lab[k] == 0) { lab[k] = n; stack[sp++] = k; }
+                    }
+                }
+                areas.add(cnt);
+            }
+            if (n <= 1) return src;
+            int max = 0; for (int a : areas) if (a > max) max = a;
+            Bitmap out = src.copy(Bitmap.Config.ARGB_8888, true); if (out == null) return src;
+            int x0 = w, y0 = h, x1 = -1, y1 = -1;
+            for (int i = 0; i < px.length; i++) {
+                if (!on[i]) continue;
+                int l = lab[i]; boolean keep = l > 0 && areas.get(l - 1) >= max * 0.12;
+                if (keep) { int x = i % w, y = i / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+                else px[i] = 0;
+            }
+            if (x1 < x0) return src;
+            Bitmap cleaned = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+            x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 2);
+            return Bitmap.createBitmap(cleaned, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+        } catch (Throwable e) { return src; }
+    }
+
     private static Bitmap lastBmp; private static long lastAt;
     /** One of today's festival pictures (random, not the one before), or null when no occasion is on. The collapsed and the opened notification
      *  are drawn a moment apart: asking again within a moment gives the same picture; every new notification gets its own. */
@@ -229,7 +273,7 @@ final class OccasionArt {
                 String last = sp(c).getString("last", "");
                 for (File x : fs) if (fs.length == 1 || !x.getPath().equals(last)) opts.add(x);
                 File ch = opts.get(RND.nextInt(opts.size()));
-                b = BitmapFactory.decodeFile(ch.getPath());
+                b = tidy(BitmapFactory.decodeFile(ch.getPath()));
                 if (b != null) sp(c).edit().putString("last", ch.getPath()).apply();
             }
         } catch (Throwable ignored) { b = null; }
@@ -269,7 +313,7 @@ final class OccasionArt {
         try {
             File[] fs = new File(root(c), folder).listFiles((d, n) -> OccasionRules.imageName(n));
             if (fs == null || fs.length == 0) return null;
-            return BitmapFactory.decodeFile(fs[RND.nextInt(fs.length)].getPath());
+            return tidy(BitmapFactory.decodeFile(fs[RND.nextInt(fs.length)].getPath()));
         } catch (Throwable e) { return null; }
     }
 
