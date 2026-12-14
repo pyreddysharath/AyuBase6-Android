@@ -633,7 +633,7 @@ final class ReminderScheduler {
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
         boolean row = open && (start != null || counting || done != null);
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
-        breakArt(c, v, R.id.nr_art, R.id.nr_content, th, tint);
+        breakArt(c, v, R.id.nr_art, R.id.nr_content, th, tint, !row && start != null && !counting);   // collapsed with a Start button beside the text: no festival picture, so the title and text keep their room
         v.setViewVisibility(R.id.nr_off_side, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_off, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_start_side, !row && start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -698,10 +698,11 @@ final class ReminderScheduler {
     private static long nextTimeoutMs = 0;   // set just before show(): that one notification removes itself after this many ms
     /** Which Health Break icon the notification being built carries (null for every other notification). */
     private static final ThreadLocal<String> ART_KEY = new ThreadLocal<>();
-    private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color) {
+    private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color) { breakArt(c, v, viewId, contentId, theme, color, false); }
+    private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color, boolean noFest) {
         try {
             // A festival on (occasions/ in GitHub): its picture takes the place of the faint Health Break icon, in the empty space at the right
-            Bitmap fest = OccasionArt.pick(c);
+            Bitmap fest = noFest ? null : OccasionArt.pick(c);
             if (fest != null) {
                 float dn = c.getResources().getDisplayMetrics().density;
                 v.setImageViewBitmap(viewId, fest);
