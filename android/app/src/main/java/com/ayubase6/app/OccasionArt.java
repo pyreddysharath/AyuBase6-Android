@@ -214,10 +214,12 @@ final class OccasionArt {
 
     private static Bitmap lastBmp; private static long lastAt;
     /** One of today's festival pictures (random, not the one before), or null when no occasion is on. The collapsed and the opened notification
-     *  are drawn a moment apart: asking again within a few seconds gives the same picture. */
+     *  are drawn a moment apart: asking again within a moment gives the same picture; every new notification gets its own. */
+    /** A new notification starts: its picture is chosen afresh, even when another notification was drawn a moment ago. */
+    static synchronized void next() { lastAt = 0; }
     static synchronized Bitmap pick(Context c) {
         long now = System.currentTimeMillis();
-        if (now - lastAt < 4000) return lastBmp;
+        if (now - lastAt < 400) return lastBmp;   // one notification's collapsed and opened views are drawn within a few milliseconds of each other
         Bitmap b = null;
         try {
             String f = activeFolder(c);

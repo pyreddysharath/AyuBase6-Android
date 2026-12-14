@@ -720,6 +720,7 @@ final class ReminderScheduler {
     }
 
     static void show(Context c, String tag, String title, String body, boolean silent, NotificationArt.Theme theme, String section, String tapKey, String[] actions, boolean vibrate, String sound, long countMs) {
+        OccasionArt.next();   // each notification gets its own random festival picture
         ART_KEY.set(theme == NotificationArt.BREAKS ? BreakArt.norm(tapKey) : null);
         ensureChannels(c);
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
@@ -1019,6 +1020,7 @@ final class ReminderScheduler {
 
     /** "Snoozed · rings at 7:10 AM", with a countdown; stays until it rings or the alarm is stopped. Tapping it opens that alarm. */
     static void showSnoozed(Context c, String key, String title, long atMs, String section) {
+        OccasionArt.next();
         ensureChannels(c);
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
         if (!nm.areNotificationsEnabled()) return;
