@@ -656,10 +656,15 @@ final class ReminderScheduler {
         if (start != null) { v.setOnClickPendingIntent(R.id.nr_start, start); v.setOnClickPendingIntent(R.id.nr_start_side, start); }
         // The buttons look like the alarm's Snooze / Stop: the main one solid in the section colour with white text, the other a light tint with dark text
         if (th != null) {
-            pillButton(c, v, R.id.nr_start, th, true, 16);
+            // A festival picture takes 56 dp at the right, so the buttons get a little narrower (a label never wraps)
+            boolean fest = false; try { fest = OccasionArt.pick(c) != null; } catch (Throwable ignored) { }
+            int sp = fest ? 8 : 16;
+            for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setBoolean(id, "setSingleLine", true);
+            if (fest) for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
+            pillButton(c, v, R.id.nr_start, th, true, sp);
             pillButton(c, v, R.id.nr_start_side, th, true, 12);
-            pillButton(c, v, R.id.nr_done, th, true, 16);
-            pillButton(c, v, R.id.nr_notyet, th, false, 16);
+            pillButton(c, v, R.id.nr_done, th, true, sp);
+            pillButton(c, v, R.id.nr_notyet, th, false, sp);
             if (notYet != null) v.setTextViewText(R.id.nr_notyet, boldLabel("Not yet"));
         }
         return v;
