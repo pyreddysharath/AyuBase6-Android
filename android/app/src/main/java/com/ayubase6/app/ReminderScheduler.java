@@ -623,13 +623,38 @@ final class ReminderScheduler {
         return id;
     }
 
+
+    /** Collapsed / lock-screen / heads-up notes are clipped by the phone at about 64 dp: pick the biggest text size at which the whole title and message fit,
+     *  so nothing is cut. `reserveDp` is the width taken beside the text (for example a Start button on the title line). */
+    static void fitSmall(Context c, android.widget.RemoteViews v, int titleId, int textId, String title, String body, float reserveDp) {
+        try {
+            android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+            float fs = c.getResources().getConfiguration().fontScale; if (fs < 0.8f) fs = 1f;
+            float avail = Math.max(120f, dm.widthPixels / dm.density - 124f);
+            int tl = title == null ? 0 : title.length(), bl = body == null ? 0 : body.length();
+            float[] sizes = {14f, 13f, 12f, 11f};
+            float pick = sizes[sizes.length - 1]; int tLines = 1, bLines = 2;
+            for (float sp : sizes) {
+                float cw = sp * fs * 0.54f, lh = sp * fs * 1.28f;
+                int t = tl == 0 ? 0 : (int) Math.ceil(tl * cw / Math.max(60f, avail - reserveDp)), b = bl == 0 ? 0 : (int) Math.ceil(bl * cw / avail);
+                t = Math.max(t, tl == 0 ? 0 : 1);
+                if ((t + b) * lh <= 56f) { pick = sp; tLines = Math.max(1, t); bLines = Math.max(1, b); break; }
+                pick = sp; tLines = Math.max(1, Math.min(t, 1)); bLines = Math.max(1, (int) Math.floor(56f / lh) - tLines);   // smallest size: as many lines as fit
+            }
+            v.setTextViewTextSize(titleId, android.util.TypedValue.COMPLEX_UNIT_SP, pick);
+            v.setBoolean(titleId, "setSingleLine", false); v.setInt(titleId, "setMaxLines", Math.max(1, tLines));
+            if (bl > 0) { v.setTextViewTextSize(textId, android.util.TypedValue.COMPLEX_UNIT_SP, pick); v.setInt(textId, "setMaxLines", Math.max(1, bLines)); }
+        } catch (Throwable ignored) { }
+    }
+
     /** The reminder as the app draws it. Closed (`open` false): one line of text with Start and the bell beside it.
      *  Open: the whole text, then Start and the bell on the last line (without Start the bell stays beside the text). */
     private static android.widget.RemoteViews offView(Context c, String title, String body, PendingIntent start, boolean open, long countMs, PendingIntent done, PendingIntent notYet, int tint, NotificationArt.Theme th) {
         android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_reminder);
         v.setTextViewText(R.id.nr_title, title == null ? "" : title);
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
-        v.setInt(R.id.nr_text, "setMaxLines", open ? 6 : (start != null && countMs <= 0 ? 2 : 1));   // closed with a Start button beside the text: two lines, so the message is not cut so early
+        if (open) { v.setInt(R.id.nr_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.nr_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
+        else fitSmall(c, v, R.id.nr_title, R.id.nr_text, title, body, start != null || countMs > 0 ? 84f : 0f);   // closed: the text size is chosen so the whole title and message show
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
         boolean row = open && (start != null || counting || done != null);
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -774,7 +799,14 @@ final class ReminderScheduler {
             try {
                 android.graphics.BitmapFactory.Options bo = new android.graphics.BitmapFactory.Options(); bo.inSampleSize = 2; bo.inPreferredConfig = Bitmap.Config.RGB_565;   // 480x240: a full-size picture can be too large for the notification and made posting fail
                 Bitmap bp = android.graphics.BitmapFactory.decodeResource(c.getResources(), R.drawable.posture_pic, bo);
-                if (bp != null) { b.setStyle(new NotificationCompat.BigPictureStyle().bigPicture(bp).bigLargeIcon((Bitmap) null).setSummaryText(body)); pic = true; }
+                if (bp != null) {
+                    int col = NotificationArt.titleColor(c, theme);
+                    RemoteViews ps = stdView(c, col, title, body, 2, theme), pb = stdView(c, col, title, body, 8, theme);   // the text is drawn by the app, so none of it is cut; the picture sits under the text when opened
+                    pb.setImageViewBitmap(R.id.ns_pic, bp); pb.setViewVisibility(R.id.ns_pic, android.view.View.VISIBLE);
+                    b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(ps).setCustomBigContentView(pb).setCustomHeadsUpContentView(ps);
+                    b.setLargeIcon((Bitmap) null);
+                    pic = true;
+                }
             } catch (Exception | OutOfMemoryError e) { pic = false; }
         }
         boolean own = false;
@@ -899,6 +931,8 @@ final class ReminderScheduler {
         boolean has = body != null && !body.isEmpty();
         v.setViewVisibility(R.id.ns_text, has ? android.view.View.VISIBLE : android.view.View.GONE);
         if (has) { v.setTextViewText(R.id.ns_text, body); v.setInt(R.id.ns_text, "setMaxLines", lines); }
+        if (lines <= 2) fitSmall(c, v, R.id.ns_title, R.id.ns_text, title, body, 0f);   // collapsed / lock screen / heads-up: the whole text fits
+        else { v.setInt(R.id.ns_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.ns_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
         return v;
     }
 
