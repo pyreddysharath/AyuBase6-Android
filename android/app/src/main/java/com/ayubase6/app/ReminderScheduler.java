@@ -629,7 +629,7 @@ final class ReminderScheduler {
         android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_reminder);
         v.setTextViewText(R.id.nr_title, title == null ? "" : title);
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
-        v.setInt(R.id.nr_text, "setMaxLines", open ? 6 : 1);
+        v.setInt(R.id.nr_text, "setMaxLines", open ? 6 : (start != null && countMs <= 0 ? 2 : 1));   // closed with a Start button beside the text: two lines, so the message is not cut so early
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
         boolean row = open && (start != null || counting || done != null);
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -662,7 +662,8 @@ final class ReminderScheduler {
             for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setBoolean(id, "setSingleLine", true);
             if (fest) for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
             pillButton(c, v, R.id.nr_start, th, true, sp);
-            pillButton(c, v, R.id.nr_start_side, th, true, 12);
+            v.setTextViewTextSize(R.id.nr_start_side, android.util.TypedValue.COMPLEX_UNIT_SP, 13f);   // a slimmer Start beside the text leaves more room for the title and message
+            pillButton(c, v, R.id.nr_start_side, th, true, 8);
             pillButton(c, v, R.id.nr_done, th, true, sp);
             pillButton(c, v, R.id.nr_notyet, th, false, sp);
             if (notYet != null) v.setTextViewText(R.id.nr_notyet, boldLabel("Not yet"));
