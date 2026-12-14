@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="med_taken_bg">#6f8e1a</color>
+    <color name="med_taken_bg">#0f7a3c</color>
     <color name="med_taken_fg">#ffffff</color>
     <color name="med_snooze_bg">#9db4e8</color>
     <color name="med_snooze_fg">#13265c</color>
     <color name="med_skip_bg">#dde5f7</color>
-    <color name="med_skip_fg">#6f8e1a</color>
+    <color name="med_skip_fg">#0f7a3c</color>
 </resources>
