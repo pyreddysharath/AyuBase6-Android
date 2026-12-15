@@ -567,7 +567,7 @@
           + '.ayu-upd-dlg .ud-btns button{border-radius:10px;padding:6px 12px;font:inherit;font-size:.86rem;font-weight:800;cursor:pointer}'
           + '.ayu-upd-dlg .ud-later{flex:1;background:#fff;border:1.5px solid color-mix(in srgb,var(--footer-accent,#6f9a1c) 30%,#fff);color:var(--footer-accent,#6f9a1c)}'
           + '.ayu-upd-dlg .ud-go{flex:2;border:0;background:var(--footer-accent,#6f9a1c);color:#fff}'
-          + '.ayu-fs-dlg{background:none !important;pointer-events:none}.ayu-fs-dlg .ud-card{pointer-events:auto;border-radius:16px;margin:0 8px calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:10px;box-shadow:0 6px 22px rgba(0,0,0,.22)}';
+          + '.ayu-fs-dlg .ud-card{margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}';
         document.head.appendChild(cs);
       }
   }
@@ -585,7 +585,7 @@
       if(!permAsk('fs', r.fullScreen, list.length > 0)) return;
       if(document.getElementById('ayu-fs-card')) return;
       dlgCss();
-      var b = document.createElement('div'); b.className = 'ayu-upd-dlg ayu-fs-dlg'; b.id = 'ayu-fs-card'; b.setAttribute('role', 'status'); b.setAttribute('aria-label', 'Full-screen alarms are off');
+      var b = document.createElement('div'); b.className = 'ayu-upd-dlg ayu-fs-dlg'; b.id = 'ayu-fs-card'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Full-screen alarms are off');
       b.innerHTML = '<div class="ud-card"><div class="ud-grab"></div><div class="ud-head"><div class="ud-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/></svg></div><div><b class="ud-t">Full-screen alarms are off</b>'
         + '<p class="ud-p">Full-screen alarms are off for AyuBase6. Allow it so alarms open on a locked phone.</p></div></div>'
         + '<div class="ud-btns"><button type="button" class="ud-later">Later</button><button type="button" class="ud-go">Allow</button></div></div>';
