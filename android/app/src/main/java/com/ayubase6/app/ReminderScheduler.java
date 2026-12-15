@@ -625,14 +625,14 @@ final class ReminderScheduler {
 
 
     /** Collapsed / lock-screen / heads-up notes are clipped by the phone at about 64 dp: pick the biggest text size at which the whole title and message fit,
-     *  so nothing is cut. `reserveDp` is the width taken beside the text (for example a Start button on the title line). */
+     *  so nothing is cut (now always 14 sp, the same as the opened note; a long message is shortened with an ellipsis). `reserveDp` is the width taken beside the text (for example a Start button on the title line). */
     static void fitSmall(Context c, android.widget.RemoteViews v, int titleId, int textId, String title, String body, float reserveDp) {
         try {
             android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
             float fs = c.getResources().getConfiguration().fontScale; if (fs < 0.8f) fs = 1f;
             float avail = Math.max(120f, dm.widthPixels / dm.density - 124f);
             int tl = title == null ? 0 : title.length(), bl = body == null ? 0 : body.length();
-            float[] sizes = {14f, 13f, 12f, 11f};
+            float[] sizes = {14f};   // one size for every level: the same as the opened note (no shrinking); a long message ends with "…" instead
             float pick = sizes[sizes.length - 1]; int tLines = 1, bLines = 2;
             for (float sp : sizes) {
                 float cw = sp * fs * 0.54f, lh = sp * fs * 1.28f;
