@@ -940,7 +940,7 @@ final class ReminderScheduler {
     }
     private static RemoteViews stdView(Context c, int col, String title, String body, int lines, NotificationArt.Theme t) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_std);
-        breakArt(c, v, R.id.ns_art, R.id.ns_content, t, col);
+        breakArt(c, v, R.id.ns_art, R.id.ns_content, t, col, true);   // the standard notes (Walk, Water, Eyes...) carry no festival picture
         v.setTextViewText(R.id.ns_title, title == null ? "" : title);
         v.setTextColor(R.id.ns_title, col);
         boolean has = body != null && !body.isEmpty();
