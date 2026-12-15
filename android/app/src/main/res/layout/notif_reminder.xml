@@ -9,7 +9,7 @@
         android:layout_marginEnd="-18dp" android:scaleType="fitEnd" android:visibility="gone" android:importantForAccessibility="no" />
     <LinearLayout android:id="@+id/nr_content"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom">
+    <LinearLayout android:id="@+id/nr_top" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom">
         <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/nr_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
@@ -36,4 +36,6 @@
         <TextView android:id="@+id/nr_skip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:gravity="center" android:text="Skip" android:textStyle="bold" android:textSize="14sp" android:textColor="@color/med_skip_fg" android:background="@drawable/med_btn_skip" />
     </LinearLayout>
 </LinearLayout>
+    <!-- Two or more buttons: the festival picture moves to the top right so the buttons keep the full width -->
+    <ImageView android:id="@+id/nr_art_top" android:layout_width="52dp" android:layout_height="52dp" android:layout_alignParentTop="true" android:layout_alignParentEnd="true" android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no" />
 </RelativeLayout>
