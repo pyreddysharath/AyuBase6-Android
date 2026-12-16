@@ -567,7 +567,8 @@
           + '.ayu-upd-dlg .ud-btns button{border-radius:10px;padding:6px 12px;font:inherit;font-size:.86rem;font-weight:800;cursor:pointer}'
           + '.ayu-upd-dlg .ud-later{flex:1;background:#fff;border:1.5px solid color-mix(in srgb,var(--footer-accent,#6f9a1c) 30%,#fff);color:var(--footer-accent,#6f9a1c)}'
           + '.ayu-upd-dlg .ud-go{flex:2;border:0;background:var(--footer-accent,#6f9a1c);color:#fff}'
-          + '.ayu-fs-dlg .ud-card{margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}';
+          + '.ayu-fs-dlg .ud-card{margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));overflow:hidden}'
+          + '.ayu-fs-dlg .ud-hills{display:block;width:calc(100% + 28px);height:64px;margin:12px -14px calc(-12px - env(safe-area-inset-bottom,0px));color:var(--footer-accent,#6f9a1c);pointer-events:none}';
         document.head.appendChild(cs);
       }
   }
@@ -588,7 +589,8 @@
       var b = document.createElement('div'); b.className = 'ayu-upd-dlg ayu-fs-dlg'; b.id = 'ayu-fs-card'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Full-screen alarms are off');
       b.innerHTML = '<div class="ud-card"><div class="ud-grab"></div><div class="ud-head"><div class="ud-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/></svg></div><div><b class="ud-t">Full-screen alarms are off</b>'
         + '<p class="ud-p">Full-screen alarms are off for AyuBase6. Allow it so alarms open on a locked phone.</p></div></div>'
-        + '<div class="ud-btns"><button type="button" class="ud-later">Later</button><button type="button" class="ud-go">Allow</button></div></div>';
+        + '<div class="ud-btns"><button type="button" class="ud-later">Later</button><button type="button" class="ud-go">Allow</button></div>'
+        + '<svg class="ud-hills" viewBox="0 0 391 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40Q90 10 190 38T391 26V70H0Z" fill="currentColor" opacity=".22"/><path d="M0 52Q110 28 220 52T391 44V70H0Z" fill="currentColor" opacity=".42"/><path d="M0 62Q120 46 250 62T391 58V70H0Z" fill="currentColor" opacity=".85"/></svg></div>';
       b.querySelector('.ud-later').addEventListener('click', function(){ ls('ayuAsk_fs', 'done'); b.remove(); });
       b.querySelector('.ud-go').addEventListener('click', function(){ b.remove(); state.openFullScreen(); });
       document.body.appendChild(b);
