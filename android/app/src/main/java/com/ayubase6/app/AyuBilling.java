@@ -80,7 +80,7 @@ final class AyuBilling {
             client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(l).build(), (br, details) -> {
                 String iso = "P1M";
                 try {
-                    List<ProductDetails.PricingPhase> ph = details.get(0).getSubscriptionOfferDetails().get(0).getPricingPhases().getPricingPhaseList();
+                    List<ProductDetails.PricingPhase> ph = details.getProductDetailsList().get(0).getSubscriptionOfferDetails().get(0).getPricingPhases().getPricingPhaseList();
                     iso = ph.get(ph.size() - 1).getBillingPeriod();   // the last phase is the full price, after any free trial or intro price
                 } catch (Throwable ignored) { }
                 cb.got(iso);
@@ -114,7 +114,7 @@ final class AyuBilling {
             l.add(QueryProductDetailsParams.Product.newBuilder().setProductId(id).setProductType(BillingClient.ProductType.SUBS).build());
             client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(l).build(), (br, details) -> {
                 try {
-                    ProductDetails pd = details.get(0);
+                    ProductDetails pd = details.getProductDetailsList().get(0);
                     List<BillingFlowParams.ProductDetailsParams> pl = new ArrayList<>();
                     pl.add(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(pd).setOfferToken(pd.getSubscriptionOfferDetails().get(0).getOfferToken()).build());
                     pendingBuy = cb;
