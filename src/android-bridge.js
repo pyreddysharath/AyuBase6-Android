@@ -369,13 +369,8 @@
     if(!want){ if(card) card.remove(); return; }
     if(card) return;
     var ex = document.getElementById('ayu-exact-card'); if(ex) ex.remove();
-    card = document.createElement('div');
-    card.id = 'ayu-blocked-card'; card.className = 'ayu-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Notifications are off');
-    card.innerHTML = '<div class="ayu-ec-text"><b>Notifications are off</b><span>Turn on notifications for AyuBase6 to get your reminders. The app comes back here once they are on.</span></div>'
-      + '<button type="button" class="ayu-ec-later ayu-ec-x" aria-label="Close" title="Close">×</button><div class="ayu-ec-btns"><button type="button" class="ayu-ec-allow">Open settings</button></div>';
-    card.querySelector('.ayu-ec-allow').onclick = function(){ P.openNotificationSettings().catch(noop); };
-    card.querySelector('.ayu-ec-later').onclick = function(){ ls(BLOCK_KEY, 'done'); card.remove(); };
-    document.body.appendChild(card);
+    permSheet('ayu-blocked-card', 'Notifications are off', 'Notifications are off', 'Turn on notifications for AyuBase6 to get your reminders. The app comes back here once they are on.', 'Open settings',
+      function(){ P.openNotificationSettings().catch(noop); }, function(){ ls(BLOCK_KEY, 'done'); });
   }
   // Allowed in Android settings: the phone brings the app back and tells us; refresh everything at once.
   try{ P.addListener('permissionsChanged', function(){ refreshStatus().then(function(){ sync(true); }); }); }catch(e){}
@@ -393,6 +388,19 @@
     ls(AK, 'open'); ls(LK, 'off'); return true; // it was on, or never seen: ask now
   }
   // ── "Alarms & reminders" permission: without it Android may deliver reminders some minutes late ──
+  // The permission pop-ups share one design: the section-coloured sheet with hills (same as "Full-screen alarms are off")
+  function permSheet(id, label, title, text, goText, onGo, onLater){
+    dlgCss();
+    var b = document.createElement('div'); b.className = 'ayu-upd-dlg ayu-fs-dlg'; b.id = id; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', label);
+    b.innerHTML = '<div class="ud-card"><div class="ud-grab"></div><div class="ud-head"><div class="ud-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/></svg></div><div><b class="ud-t">' + title + '</b>'
+      + '<p class="ud-p">' + text + '</p></div></div>'
+      + '<div class="ud-btns"><button type="button" class="ud-later">Later</button><button type="button" class="ud-go">' + goText + '</button></div>'
+      + '<svg class="ud-hills" viewBox="0 0 391 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40Q90 10 190 38T391 26V70H0Z" fill="currentColor" opacity=".22"/><path d="M0 52Q110 28 220 52T391 44V70H0Z" fill="currentColor" opacity=".42"/><path d="M0 62Q120 46 250 62T391 58V70H0Z" fill="currentColor" opacity=".85"/></svg></div>';
+    b.querySelector('.ud-later').addEventListener('click', function(){ onLater(); b.remove(); });
+    b.querySelector('.ud-go').addEventListener('click', onGo);
+    document.body.appendChild(b);
+    return b;
+  }
   var CARD_KEY = 'ayuAndroidExactLater';
   function showExactCard(){
     var card = document.getElementById('ayu-exact-card');
@@ -400,13 +408,8 @@
     var want = permAsk('exact', state.exact, state.active) && document.body && !document.getElementById('ayu-blocked-card');
     if(!want){ if(card) card.remove(); return; }
     if(card) return;
-    card = document.createElement('div');
-    card.id = 'ayu-exact-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Allow exact reminders');
-    card.innerHTML = '<div class="ayu-ec-text"><b>Reminders on time</b><span>Allow “Alarms &amp; reminders” for AyuBase6 so reminders arrive at the exact minute.</span></div>'
-      + '<button type="button" class="ayu-ec-later ayu-ec-x" aria-label="Close" title="Close">×</button><div class="ayu-ec-btns"><button type="button" class="ayu-ec-allow">Allow</button></div>';
-    card.querySelector('.ayu-ec-allow').onclick = function(){ P.openExactAlarmSettings().catch(noop); };
-    card.querySelector('.ayu-ec-later').onclick = function(){ ls('ayuAsk_exact', 'done'); card.remove(); };
-    document.body.appendChild(card);
+    permSheet('ayu-exact-card', 'Allow exact reminders', 'Reminders on time', 'Allow “Alarms &amp; reminders” for AyuBase6 so reminders arrive at the exact minute.', 'Allow',
+      function(){ P.openExactAlarmSettings().catch(noop); }, function(){ ls('ayuAsk_exact', 'done'); });
   }
   function addStyle(){
     var st = document.createElement('style'); st.id = 'ayu-android-bridge-css';
