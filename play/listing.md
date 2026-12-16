@@ -57,7 +57,7 @@ Health & Fitness
 Health, Fitness, Yoga, Habit tracker, Reminders
 
 ## Contact details
-- Email: (your support email)
+- Email: justautumn.support@gmail.com
 - Website: https://ayubase6.com
 - Privacy policy: https://ayubase6.com/privacy.html
 
