@@ -724,7 +724,7 @@ final class AyuAuth {
         try {
             FirebaseUser u = !available(c) ? null : FirebaseAuth.getInstance().getCurrentUser();
             if (u == null || u.getEmail() == null) { cb.done(null, "signin"); return; }
-            FirebaseFirestore.getInstance().collection("messages").whereArrayContains("to", u.getEmail()).limit(20).get().addOnCompleteListener(t -> {
+            FirebaseFirestore.getInstance().collection("messages").whereArrayContains("to", u.getEmail().toLowerCase(Locale.ROOT)).limit(20).get().addOnCompleteListener(t -> {
                 try {
                     if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
                     org.json.JSONArray rows = new org.json.JSONArray();
@@ -733,6 +733,7 @@ final class AyuAuth {
                         r.put("id", g.getId());
                         r.put("title", g.getString("title") == null ? "" : g.getString("title"));
                         r.put("body", g.getString("body") == null ? "" : g.getString("body"));
+                        r.put("from", ms(g, "from"));
                         r.put("until", ms(g, "until"));
                         r.put("at", ms(g, "at"));
                         rows.put(r);
@@ -744,7 +745,7 @@ final class AyuAuth {
     }
 
     /** Admin: one message to many people. The list is split into documents of up to 400 emails (the rules let only an admin write them). */
-    static void messageSend(Context c, org.json.JSONArray emails, String title, String body, long until, final Result cb) {
+    static void messageSend(Context c, org.json.JSONArray emails, String title, String body, long from, long until, final Result cb) {
         try {
             FirebaseUser u = !available(c) ? null : FirebaseAuth.getInstance().getCurrentUser();
             if (u == null || u.getEmail() == null) { cb.done(null, "signin"); return; }
@@ -758,6 +759,7 @@ final class AyuAuth {
                 m.put("to", chunk);
                 m.put("title", title == null ? "" : title);
                 m.put("body", body == null ? "" : body);
+                if (from > 0) m.put("from", new Timestamp(new java.util.Date(from)));
                 if (until > 0) m.put("until", new Timestamp(new java.util.Date(until)));
                 m.put("at", FieldValue.serverTimestamp());
                 m.put("by", u.getEmail().toLowerCase(Locale.ROOT));

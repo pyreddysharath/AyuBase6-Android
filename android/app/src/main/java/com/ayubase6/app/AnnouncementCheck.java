@@ -25,7 +25,7 @@ import java.util.Locale;
 
 /**
  * A new announcement banner (config/announcements.json on the website, the same file the app reads) as a notification
- * with the app's logo, once per banner, and only while the app is not in use. Checked about every 3 hours.
+ * with the app's logo, once per banner, and only while the app is not in use. Checked once a day at 10:00.
  * The first check after installing only notes the banners that already exist.
  */
 public class AnnouncementCheck extends BroadcastReceiver {
@@ -33,17 +33,24 @@ public class AnnouncementCheck extends BroadcastReceiver {
     private static final String ACTION = "com.ayubase6.app.ANN_CHECK";
     static volatile boolean appVisible = false;
 
+    /** Once a day at 10:00 (replaces the older every-3-hours alarm, which shared this PendingIntent). */
     static void schedule(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = PendingIntent.getBroadcast(c, 7501, new Intent(c, AnnouncementCheck.class).setAction(ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + 20 * 60000L, 3 * AlarmManager.INTERVAL_HOUR, pi);
+        java.util.Calendar t = java.util.Calendar.getInstance();
+        t.set(java.util.Calendar.HOUR_OF_DAY, 10); t.set(java.util.Calendar.MINUTE, 0); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
+        if (t.getTimeInMillis() <= System.currentTimeMillis() + 60000L) t.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        try { am.cancel(pi); am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi); } catch (Exception ignored) { }
     }
 
     @Override
     public void onReceive(Context context, Intent intent) {
         final Context c = context.getApplicationContext();
+        schedule(c);                                   // tomorrow's 10:00 first
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (h < 9 || h >= 21) return;                  // a late alarm (phone was off) waits for tomorrow: no night-time notification
         final PendingResult pr = goAsync();
         new Thread(() -> { try { check(c); } catch (Exception ignored) {} finally { pr.finish(); } }, "ayu-ann").start();
     }

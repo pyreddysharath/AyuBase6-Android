@@ -296,6 +296,7 @@ public class MainActivity extends BridgeActivity {
             }
         } catch (Exception ignored) {}
         try { AnnouncementCheck.schedule(this); } catch (Exception ignored) {}
+        try { MessageCheck.schedule(this); } catch (Exception ignored) {}
         try { UpdateCheck.schedule(this); } catch (Exception ignored) {}
         try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}   // festival notification pictures (checked at most every 6 hours)
     }

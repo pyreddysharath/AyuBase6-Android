@@ -213,9 +213,16 @@ public class AyuRemindersPlugin extends Plugin {
     public void subsPage(PluginCall call) { AyuAuth.subsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
     public void myMessages(PluginCall call) { AyuAuth.myMessages(getContext(), (st, err) -> authReply(call, st, err)); }
+    /** What the 10:00 check found while the app was closed (notified messages), handed to the page once. */
+    @PluginMethod
+    public void msgNative(PluginCall call) {
+        try { com.getcapacitor.JSObject o = new com.getcapacitor.JSObject(); o.put("ok", true); o.put("day", MessageCheck.day(getContext())); o.put("rows", MessageCheck.pending(getContext())); call.resolve(o); } catch (Exception e) { call.reject("offline"); }
+    }
+    @PluginMethod
+    public void msgNativeClear(PluginCall call) { MessageCheck.clearPending(getContext()); call.resolve(); }
     @PluginMethod
     public void messageSend(PluginCall call) {
-        try { AyuAuth.messageSend(getContext(), call.getArray("emails"), call.getString("title", ""), call.getString("body", ""), (long) call.getDouble("until", 0d).doubleValue(), (st, err) -> authReply(call, st, err)); } catch (Exception e) { authReply(call, null, "offline"); }
+        try { AyuAuth.messageSend(getContext(), call.getArray("emails"), call.getString("title", ""), call.getString("body", ""), (long) call.getDouble("from", 0d).doubleValue(), (long) call.getDouble("until", 0d).doubleValue(), (st, err) -> authReply(call, st, err)); } catch (Exception e) { authReply(call, null, "offline"); }
     }
     @PluginMethod
     public void trialsByEmails(PluginCall call) {
