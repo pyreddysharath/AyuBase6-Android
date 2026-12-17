@@ -196,6 +196,17 @@ public class AyuRemindersPlugin extends Plugin {
                 call.getDouble("days", 0d).doubleValue(), Boolean.TRUE.equals(call.getBoolean("admin", false)), (st, err) -> authReply(call, st, err));
     }
     @PluginMethod
+    public void adminStats(PluginCall call) { AyuAuth.adminStats(getContext(), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void trialsFind(PluginCall call) { AyuAuth.trialsFind(getContext(), call.getString("q", ""), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void subsFind(PluginCall call) { AyuAuth.subsFind(getContext(), call.getString("q", ""), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void subSave(PluginCall call) {
+        AyuAuth.subSave(getContext(), call.getString("product", ""), (long) call.getDouble("start", 0d).doubleValue(), Boolean.TRUE.equals(call.getBoolean("renewing", false)),
+                Boolean.TRUE.equals(call.getBoolean("active", false)), (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
     public void grantDelete(PluginCall call) { AyuAuth.grantDelete(getContext(), call.getString("email"), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
     public void cloudPrefLoad(PluginCall call) { AyuAuth.cloudPrefLoad(getContext(), (st, err) -> authReply(call, st, err)); }

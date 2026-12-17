@@ -17,14 +17,13 @@ import java.util.Calendar;
 import java.util.List;
 
 /**
- * Google Play subscriptions, kept ready and switched off.
- * It stays off (available=false) until a subscription id is listed in PRODUCTS below, so nothing changes in the app until then.
+ * Google Play subscriptions (the yearly plan "ayubase6_premium" from Play Console > Monetize > Subscriptions).
  * The end date is worked out on the phone: the purchase time plus whole billing periods (P1M, P1Y ...). It can be a little off for a
  * grace period, a pause or a refund; an exact date needs a server check against the Play Developer API (see HANDOFF).
  */
 final class AyuBilling {
     /** Subscription ids from Play Console (Monetize > Subscriptions). Empty = billing off. */
-    static final String[] PRODUCTS = {};
+    static final String[] PRODUCTS = { "ayubase6_premium" };
 
     interface Cb { void done(boolean available, boolean active, String product, long expiry, boolean renewing, String error); }
 

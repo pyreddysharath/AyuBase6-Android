@@ -17,6 +17,10 @@ import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.firestore.AggregateSource;
+import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.AuthCredential;
@@ -371,6 +375,7 @@ final class AyuAuth {
                 b.delete(bk.collection("backup").document("prev"));
                 b.delete(bk.collection("backup").document("pref"));
                 b.delete(tref);
+                b.delete(db.collection("subs").document(uid));
                 b.commit().addOnCompleteListener(t -> {
                     if (!t.isSuccessful()) { cb.done(null, "offline"); return; }
                     removeUser(a, u, true, cb);
@@ -550,5 +555,121 @@ final class AyuAuth {
     private static String str(DocumentSnapshot g, String... names) {
         Object v = field(g, names);
         return (v instanceof String && !((String) v).isEmpty()) ? (String) v : null;
+    }
+
+    // ── Admin: counts and searches over the trial and subscriber records (the rules let only an admin read them) ──
+    private static final long DAY_MS = 24L * 3600 * 1000;
+
+    /** Totals for the Admin dashboard: trials (all, still running, ending within 7 days) and subscribers. Counts only, so the cost is about one read per 1000 records. */
+    static void adminStats(Context c, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            long now = System.currentTimeMillis();
+            Timestamp t30 = new Timestamp(new java.util.Date(now - 30 * DAY_MS)), t23 = new Timestamp(new java.util.Date(now - 23 * DAY_MS));
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> a = db.collection("trials").count().get(AggregateSource.SERVER);
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> b = db.collection("trials").whereGreaterThan("start", t30).count().get(AggregateSource.SERVER);
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> d = db.collection("trials").whereGreaterThan("start", t30).whereLessThanOrEqualTo("start", t23).count().get(AggregateSource.SERVER);
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> e = db.collection("subs").whereEqualTo("status", "active").count().get(AggregateSource.SERVER);
+            Tasks.whenAllComplete(a, b, d, e).addOnCompleteListener(t -> {
+                try {
+                    if (!a.isSuccessful() || !b.isSuccessful() || !d.isSuccessful()) { cb.done(null, grantErr(a.getException() != null ? a.getException() : b.getException())); return; }
+                    JSONObject o = new JSONObject();
+                    o.put("ok", true);
+                    o.put("trials", a.getResult().getCount());
+                    o.put("running", b.getResult().getCount());
+                    o.put("ending", d.getResult().getCount());
+                    o.put("subs", e.isSuccessful() ? e.getResult().getCount() : 0);
+                    o.put("at", System.currentTimeMillis());
+                    cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    private static long ms(DocumentSnapshot g, String f) {
+        try { Timestamp t = g.getTimestamp(f, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE); return t == null ? 0 : t.toDate().getTime(); } catch (Throwable x) { return 0; }
+    }
+
+    /** Trials whose email starts with the typed text (at most 50). */
+    static void trialsFind(Context c, String q, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            final String k = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+            if (k.isEmpty()) { JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", new org.json.JSONArray()); cb.done(o, null); return; }
+            FirebaseFirestore.getInstance().collection("trials").orderBy("email").startAt(k).endAt(k + "\uf8ff").limit(50).get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) {
+                        JSONObject r = new JSONObject();
+                        r.put("email", g.getString("email") == null ? "" : g.getString("email"));
+                        r.put("name", g.getString("name") == null ? "" : g.getString("name"));
+                        r.put("start", ms(g, "start"));
+                        rows.put(r);
+                    }
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Subscribers whose email or name starts with the typed text (at most 50). */
+    static void subsFind(Context c, String q, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            final String k = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+            if (k.isEmpty()) { JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", new org.json.JSONArray()); cb.done(o, null); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            final Task<QuerySnapshot> a = db.collection("subs").orderBy("email").startAt(k).endAt(k + "\uf8ff").limit(50).get(Source.SERVER);
+            final Task<QuerySnapshot> b = db.collection("subs").orderBy("nameLower").startAt(k).endAt(k + "\uf8ff").limit(50).get(Source.SERVER);
+            Tasks.whenAllComplete(a, b).addOnCompleteListener(t -> {
+                try {
+                    if (!a.isSuccessful() && !b.isSuccessful()) { cb.done(null, grantErr(a.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    java.util.Set<String> seen = new java.util.HashSet<>();
+                    for (Task<QuerySnapshot> q2 : java.util.Arrays.asList(a, b)) {
+                        if (!q2.isSuccessful() || q2.getResult() == null) continue;
+                        for (DocumentSnapshot g : q2.getResult().getDocuments()) {
+                            if (!seen.add(g.getId())) continue;
+                            JSONObject r = new JSONObject();
+                            r.put("email", g.getString("email") == null ? "" : g.getString("email"));
+                            r.put("name", g.getString("name") == null ? "" : g.getString("name"));
+                            r.put("photo", g.getString("photo") == null ? "" : g.getString("photo"));
+                            r.put("status", g.getString("status") == null ? "" : g.getString("status"));
+                            r.put("product", g.getString("product") == null ? "" : g.getString("product"));
+                            r.put("start", ms(g, "start"));
+                            r.put("updated", ms(g, "updated"));
+                            rows.put(r);
+                        }
+                    }
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Remembers this person's Play subscription (status, start) for the Admin list. Written by the phone, so it is an approximate record, not proof. */
+    static void subSave(Context c, String product, long start, boolean renewing, boolean active, final Result cb) {
+        try {
+            final FirebaseUser u = available(c) ? FirebaseAuth.getInstance().getCurrentUser() : null;
+            if (u == null) { cb.done(null, "signin"); return; }
+            Map<String, Object> m = new HashMap<>();
+            String name = u.getDisplayName() == null ? "" : u.getDisplayName();
+            m.put("email", u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT));
+            m.put("name", name);
+            m.put("nameLower", name.toLowerCase(Locale.ROOT));
+            m.put("photo", u.getPhotoUrl() == null ? "" : u.getPhotoUrl().toString());
+            m.put("product", product == null ? "" : product);
+            if (start > 0) m.put("start", new Timestamp(new java.util.Date(start)));
+            m.put("renewing", renewing);
+            m.put("status", active ? "active" : "ended");
+            m.put("updated", FieldValue.serverTimestamp());
+            FirebaseFirestore.getInstance().collection("subs").document(u.getUid()).set(m, com.google.firebase.firestore.SetOptions.merge()).addOnCompleteListener(t -> {
+                JSONObject o = new JSONObject();
+                try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
+                cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : grantErr(t.getException()));
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
     }
 }

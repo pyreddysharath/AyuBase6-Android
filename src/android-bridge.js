@@ -27,7 +27,11 @@
     // Admin only: the grants table (Firestore rules decide who may)
     grantsList: function(){ return P.grantsList ? P.grantsList() : Promise.resolve({ error:'unavailable' }); },
     grantSave: function(o){ return P.grantSave ? P.grantSave(o) : Promise.resolve({ error:'unavailable' }); },
-    grantDelete: function(email){ return P.grantDelete ? P.grantDelete({ email:email }) : Promise.resolve({ error:'unavailable' }); }
+    grantDelete: function(email){ return P.grantDelete ? P.grantDelete({ email:email }) : Promise.resolve({ error:'unavailable' }); },
+    adminStats: function(){ return P.adminStats ? P.adminStats() : Promise.resolve({ error:'unavailable' }); },
+    trialsFind: function(q){ return P.trialsFind ? P.trialsFind({ q:q||'' }) : Promise.resolve({ error:'unavailable' }); },
+    subsFind: function(q){ return P.subsFind ? P.subsFind({ q:q||'' }) : Promise.resolve({ error:'unavailable' }); },
+    subSave: function(o){ return P.subSave ? P.subSave(o||{}) : Promise.resolve({ error:'unavailable' }); }
   };
   // Google Play subscription: { available, active, expiry, renewing }; available is false until a subscription id is set in AyuBilling.java
   window.ayuBilling = {

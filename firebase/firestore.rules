@@ -4,8 +4,9 @@ service cloud.firestore {
 
     // One trial record per Google account. The app writes it once, with the server's own clock; nobody can change it; only the owner can delete it (account deletion).
     // If the same email deleted its account earlier, the new record must carry the kept start date (trialsKept below), so deleting an account does not give a new free trial.
+    // An admin can also read all trial records (the Admin page: counts and the email search).
     match /trials/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
       allow create: if request.auth != null && request.auth.uid == uid
                     && request.resource.data.keys().hasOnly(['email', 'name', 'start'])
                     && (request.resource.data.start == request.time
@@ -42,6 +43,17 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true
           && (adminRow(/databases/$(database)/documents/grants/$(request.auth.token.email.lower()))
               || adminRow(/databases/$(database)/documents/Grants/$(request.auth.token.email.lower())));
+    }
+
+    // The person's Google Play subscription as the phone saw it (status, start): for the Admin list only, not proof of payment (Play Console is exact).
+    // The owner writes and deletes their own record; an admin can read all of them.
+    match /subs/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+                            && request.resource.data.keys().hasOnly(['email', 'name', 'nameLower', 'photo', 'product', 'start', 'renewing', 'status', 'updated'])
+                            && request.resource.data.email == request.auth.token.email.lower()
+                            && request.resource.data.status in ['active', 'ended'];
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // Gifted access (family, friends). Document id = the Gmail address in lower case.
