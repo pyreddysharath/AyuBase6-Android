@@ -50,8 +50,6 @@ android {
             // Shrink the release APK (unused code removed). Names are NOT obfuscated (proguard-rules.pro: -dontobfuscate):
             // an obfuscated APK from outside Google Play is more likely to be flagged by Play Protect.
             minifyEnabled true
-            // Native debug symbols go inside the Play bundle, so Play Console can read native crashes (and shows no warning).
-            ndk { debugSymbolLevel 'FULL' }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

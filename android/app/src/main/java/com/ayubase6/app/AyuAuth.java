@@ -89,16 +89,6 @@ final class AyuAuth {
 
     private static void remember(Context c, JSONObject o) { try { prefs(c).edit().putString("state", o.toString()).apply(); } catch (Throwable ignored) { } }
 
-    /** A short reason for a failed sign-in (class and message, no personal data), so the person can tell us what Google said */
-    private static String why(Throwable e) {
-        if (e == null) return "unknown";
-        String m = e.getMessage() == null ? "" : e.getMessage().replaceAll("\\s+", " ").trim();
-        String t = e.getClass().getSimpleName();
-        if (e instanceof GetCredentialException) { String ty = ((GetCredentialException) e).getType(); if (ty != null) t = ty.substring(ty.lastIndexOf('.') + 1); }
-        String r = t + (m.isEmpty() ? "" : ": " + m);
-        return r.length() > 90 ? r.substring(0, 90) : r;
-    }
-
     static void signIn(final Activity a, final Result cb) {
         final Context c = a.getApplicationContext();
         if (!available(c)) { cb.done(null, "unavailable"); return; }
@@ -115,16 +105,16 @@ final class AyuAuth {
                                 String idToken = GoogleIdTokenCredential.createFrom(cred.getData()).getIdToken();
                                 AuthCredential ac = GoogleAuthProvider.getCredential(idToken, null);
                                 FirebaseAuth.getInstance().signInWithCredential(ac).addOnCompleteListener(task -> {
-                                    if (task.isSuccessful()) refresh(c, cb); else cb.done(null, "signin:firebase " + why(task.getException()));
+                                    if (task.isSuccessful()) refresh(c, cb); else cb.done(null, "signin");
                                 });
-                            } else cb.done(null, "signin:credential " + cred.getType());
-                        } catch (Throwable t) { cb.done(null, "signin:" + why(t)); }
+                            } else cb.done(null, "signin");
+                        } catch (Throwable t) { cb.done(null, "signin"); }
                     }
                     @Override public void onError(GetCredentialException e) {
-                        cb.done(null, (e instanceof GetCredentialCancellationException ? "cancelled:" : "signin:") + why(e));
+                        cb.done(null, e instanceof GetCredentialCancellationException ? "cancelled" : "signin");
                     }
                 });
-        } catch (Throwable t) { cb.done(null, "signin:" + why(t)); }
+        } catch (Throwable t) { cb.done(null, "signin"); }
     }
 
     static void signOut(Context c, Result cb) {
