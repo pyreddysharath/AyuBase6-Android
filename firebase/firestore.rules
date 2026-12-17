@@ -63,6 +63,22 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // A message from an admin to chosen people: to = their emails (lower case, up to 400 per document), title / body, until (optional), at, by.
+    // The person reads the messages addressed to their own email; an admin writes and deletes them.
+    match /messages/{id} {
+      allow read: if request.auth != null && request.auth.token.email_verified == true
+                  && (isAdmin() || request.auth.token.email in resource.data.to);
+      allow create: if isAdmin()
+                    && request.resource.data.keys().hasOnly(['to', 'title', 'body', 'until', 'at', 'by'])
+                    && request.resource.data.to is list && request.resource.data.to.size() > 0 && request.resource.data.to.size() <= 400
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 120
+                    && request.resource.data.body is string && request.resource.data.body.size() <= 1000
+                    && request.resource.data.at == request.time
+                    && request.resource.data.by == request.auth.token.email.lower();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
     // Gifted access (family, friends). Document id = the Gmail address in lower case.
     // Fields: plan ("premium", "trial" or "guest"), start (timestamp, optional), expiry (timestamp; leave out for lifetime), days (number, optional),
     // admin (boolean, optional): true lets that person use the Admin page (including this table).

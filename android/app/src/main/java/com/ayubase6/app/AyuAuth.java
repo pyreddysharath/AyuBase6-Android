@@ -718,6 +718,61 @@ final class AyuAuth {
         } catch (Throwable t) { cb.done(null, "offline"); }
     }
 
+    // ── Messages from an admin to chosen people (messages/{id}: to[], title, body, until, at, by) ──
+    /** The messages addressed to the signed-in person's email (newest first); the app hides the ones that were dismissed or have ended. */
+    static void myMessages(Context c, final Result cb) {
+        try {
+            FirebaseUser u = !available(c) ? null : FirebaseAuth.getInstance().getCurrentUser();
+            if (u == null || u.getEmail() == null) { cb.done(null, "signin"); return; }
+            FirebaseFirestore.getInstance().collection("messages").whereArrayContains("to", u.getEmail()).limit(20).get().addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) {
+                        JSONObject r = new JSONObject();
+                        r.put("id", g.getId());
+                        r.put("title", g.getString("title") == null ? "" : g.getString("title"));
+                        r.put("body", g.getString("body") == null ? "" : g.getString("body"));
+                        r.put("until", ms(g, "until"));
+                        r.put("at", ms(g, "at"));
+                        rows.put(r);
+                    }
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Admin: one message to many people. The list is split into documents of up to 400 emails (the rules let only an admin write them). */
+    static void messageSend(Context c, org.json.JSONArray emails, String title, String body, long until, final Result cb) {
+        try {
+            FirebaseUser u = !available(c) ? null : FirebaseAuth.getInstance().getCurrentUser();
+            if (u == null || u.getEmail() == null) { cb.done(null, "signin"); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            java.util.List<Task<DocumentReference>> tasks = new java.util.ArrayList<>();
+            for (int i = 0; i < emails.length(); i += 400) {
+                java.util.List<String> chunk = new java.util.ArrayList<>();
+                for (int j = i; j < Math.min(emails.length(), i + 400); j++) { String e = emails.optString(j, "").trim().toLowerCase(Locale.ROOT); if (!e.isEmpty()) chunk.add(e); }
+                if (chunk.isEmpty()) continue;
+                java.util.Map<String, Object> m = new java.util.HashMap<>();
+                m.put("to", chunk);
+                m.put("title", title == null ? "" : title);
+                m.put("body", body == null ? "" : body);
+                if (until > 0) m.put("until", new Timestamp(new java.util.Date(until)));
+                m.put("at", FieldValue.serverTimestamp());
+                m.put("by", u.getEmail().toLowerCase(Locale.ROOT));
+                tasks.add(db.collection("messages").add(m));
+            }
+            if (tasks.isEmpty()) { cb.done(null, "signin"); return; }
+            Tasks.whenAllComplete(tasks).addOnCompleteListener(t -> {
+                try {
+                    for (Task<DocumentReference> q : tasks) if (!q.isSuccessful()) { cb.done(null, grantErr(q.getException())); return; }
+                    JSONObject o = new JSONObject(); o.put("ok", true); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
     /** One page of trials in email order, for "Show all": the next page starts after the given email. */
     static void trialsPage(Context c, String after, int n, final Result cb) {
         try {

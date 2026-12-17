@@ -212,6 +212,12 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void subsPage(PluginCall call) { AyuAuth.subsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
+    public void myMessages(PluginCall call) { AyuAuth.myMessages(getContext(), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void messageSend(PluginCall call) {
+        try { AyuAuth.messageSend(getContext(), call.getArray("emails"), call.getString("title", ""), call.getString("body", ""), (long) call.getDouble("until", 0d).doubleValue(), (st, err) -> authReply(call, st, err)); } catch (Exception e) { authReply(call, null, "offline"); }
+    }
+    @PluginMethod
     public void trialsByEmails(PluginCall call) {
         try { AyuAuth.trialsByEmails(getContext(), call.getArray("emails"), (st, err) -> authReply(call, st, err)); } catch (Exception e) { authReply(call, null, "offline"); }
     }

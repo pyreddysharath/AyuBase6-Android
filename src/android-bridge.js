@@ -34,6 +34,8 @@
     trialExtend: function(o){ return P.trialExtend ? P.trialExtend(o||{}) : Promise.resolve({ error:'unavailable' }); },
     trialsPage: function(after,n){ return P.trialsPage ? P.trialsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     subsPage: function(after,n){ return P.subsPage ? P.subsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
+    myMessages: function(){ return P.myMessages ? P.myMessages() : Promise.resolve({ error:'unavailable' }); },
+    messageSend: function(o){ o=o||{}; return P.messageSend ? P.messageSend({ emails:o.emails||[], title:o.title||'', body:o.body||'', until:o.until||0 }) : Promise.resolve({ error:'unavailable' }); },
     trialsByEmails: function(list){ return P.trialsByEmails ? P.trialsByEmails({ emails:list||[] }) : Promise.resolve({ error:'unavailable' }); },
     subsFind: function(q){ return P.subsFind ? P.subsFind({ q:q||'' }) : Promise.resolve({ error:'unavailable' }); },
     subSave: function(o){ return P.subSave ? P.subSave(o||{}) : Promise.resolve({ error:'unavailable' }); }
