@@ -658,7 +658,7 @@ final class ReminderScheduler {
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
         boolean row = open && (start != null || counting || done != null);
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
-        breakArt(c, v, R.id.nr_art, R.id.nr_content, th, tint, !row && start != null && !counting);   // collapsed with a Start button beside the text: no festival picture, so the title and text keep their room
+        breakArt(c, v, R.id.nr_art, R.id.nr_content, th, tint, !row && start != null && !counting, !open);   // collapsed with a Start button beside the text: no festival picture, so the title and text keep their room
         v.setViewVisibility(R.id.nr_off_side, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_off, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_start_side, !row && start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -739,7 +739,9 @@ final class ReminderScheduler {
         } catch (Throwable ignored) { }
     }
     private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color) { breakArt(c, v, viewId, contentId, theme, color, false); }
-    private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color, boolean noFest) {
+    private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color, boolean noFest) { breakArt(c, v, viewId, contentId, theme, color, noFest, false); }
+    /** collapsed: the closed note is short, so the icon is as small as the text and the usual crop at the edge would cut half of it; it moves in by the crop so the whole figure shows */
+    private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color, boolean noFest, boolean collapsed) {
         try {
             // A festival on (occasions/ in GitHub): its picture takes the place of the faint Health Break icon, in the empty space at the right
             Bitmap fest = noFest ? null : OccasionArt.pick(c);
@@ -755,6 +757,7 @@ final class ReminderScheduler {
             Bitmap b = k == null ? null : BreakArt.icon(k, color);
             if (b == null) { v.setViewVisibility(viewId, android.view.View.GONE); return; }
             v.setImageViewBitmap(viewId, b);
+            if (collapsed) v.setViewPadding(viewId, 0, 0, (int) (18 * c.getResources().getDisplayMetrics().density), 0);
             v.setViewVisibility(viewId, android.view.View.VISIBLE);
         } catch (Throwable ignored) { }
     }
@@ -940,7 +943,7 @@ final class ReminderScheduler {
     }
     private static RemoteViews stdView(Context c, int col, String title, String body, int lines, NotificationArt.Theme t) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_std);
-        breakArt(c, v, R.id.ns_art, R.id.ns_content, t, col, true);   // the standard notes (Walk, Water, Eyes...) carry no festival picture
+        breakArt(c, v, R.id.ns_art, R.id.ns_content, t, col, true, lines <= 2);   // the standard notes (Walk, Water, Eyes...) carry no festival picture
         v.setTextViewText(R.id.ns_title, title == null ? "" : title);
         v.setTextColor(R.id.ns_title, col);
         boolean has = body != null && !body.isEmpty();
