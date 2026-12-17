@@ -30,6 +30,8 @@
     grantDelete: function(email){ return P.grantDelete ? P.grantDelete({ email:email }) : Promise.resolve({ error:'unavailable' }); },
     adminStats: function(){ return P.adminStats ? P.adminStats() : Promise.resolve({ error:'unavailable' }); },
     trialsFind: function(q){ return P.trialsFind ? P.trialsFind({ q:q||'' }) : Promise.resolve({ error:'unavailable' }); },
+    extendedList: function(){ return P.extendedList ? P.extendedList() : Promise.resolve({ error:'unavailable' }); },
+    trialExtend: function(o){ return P.trialExtend ? P.trialExtend(o||{}) : Promise.resolve({ error:'unavailable' }); },
     subsFind: function(q){ return P.subsFind ? P.subsFind({ q:q||'' }) : Promise.resolve({ error:'unavailable' }); },
     subSave: function(o){ return P.subSave ? P.subSave(o||{}) : Promise.resolve({ error:'unavailable' }); }
   };

@@ -169,6 +169,8 @@ final class AyuAuth {
             o.put("photo", u.getPhotoUrl() == null ? "" : u.getPhotoUrl().toString());
             Timestamp st = trial == null ? null : trial.getTimestamp("start", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
             o.put("trialStart", st == null ? System.currentTimeMillis() : st.toDate().getTime());
+            Timestamp ex = trial == null ? null : trial.getTimestamp("extendedTo", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);   // an admin extended this trial
+            if (ex != null) o.put("trialEnd", ex.toDate().getTime());
         } catch (Exception ignored) { }
         if (email.isEmpty()) { remember(c, o); cb.done(o, null); return; }
         // The gift row may sit in "grants" or "Grants" (capitals do not matter for the collection name; the document id stays the lower-case email).
@@ -571,18 +573,33 @@ final class AyuAuth {
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> b = db.collection("trials").whereGreaterThan("start", t30).count().get(AggregateSource.SERVER);
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> d = db.collection("trials").whereGreaterThan("start", t30).whereLessThanOrEqualTo("start", t23).count().get(AggregateSource.SERVER);
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> e = db.collection("subs").whereEqualTo("status", "active").count().get(AggregateSource.SERVER);
-            Tasks.whenAllComplete(a, b, d, e).addOnCompleteListener(t -> {
+            final Task<QuerySnapshot> x = db.collection("trials").orderBy("extendedTo").limit(1000).get(Source.SERVER);   // the few extended trials: their new end date decides
+            final long nowF = now;
+            Tasks.whenAllComplete(a, b, d, e, x).addOnCompleteListener(t -> {
                 try {
                     if (!a.isSuccessful() || !b.isSuccessful() || !d.isSuccessful()) { cb.done(null, grantErr(a.getException() != null ? a.getException() : b.getException())); return; }
+                    long running = b.getResult().getCount(), ending = d.getResult().getCount();
+                    if (x.isSuccessful() && x.getResult() != null) {
+                        for (DocumentSnapshot g : x.getResult().getDocuments()) {
+                            long st = ms(g, "start"), to = ms(g, "extendedTo");
+                            if (st <= 0 || to <= 0) continue;
+                            boolean inBase = st > nowF - 30 * DAY_MS, inEnding = inBase && st <= nowF - 23 * DAY_MS;
+                            boolean active = to > nowF, soon = active && to <= nowF + 7 * DAY_MS;
+                            if (inBase && !active) running--;
+                            if (!inBase && active) running++;
+                            if (inEnding) ending--;
+                            if (soon) ending++;
+                        }
+                    }
                     JSONObject o = new JSONObject();
                     o.put("ok", true);
                     o.put("trials", a.getResult().getCount());
-                    o.put("running", b.getResult().getCount());
-                    o.put("ending", d.getResult().getCount());
+                    o.put("running", Math.max(0, running));
+                    o.put("ending", Math.max(0, ending));
                     o.put("subs", e.isSuccessful() ? e.getResult().getCount() : 0);
                     o.put("at", System.currentTimeMillis());
                     cb.done(o, null);
-                } catch (Exception x) { cb.done(null, "offline"); }
+                } catch (Exception ex) { cb.done(null, "offline"); }
             });
         } catch (Throwable t) { cb.done(null, "offline"); }
     }
@@ -601,15 +618,55 @@ final class AyuAuth {
                 try {
                     if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
                     org.json.JSONArray rows = new org.json.JSONArray();
-                    for (DocumentSnapshot g : t.getResult().getDocuments()) {
-                        JSONObject r = new JSONObject();
-                        r.put("email", g.getString("email") == null ? "" : g.getString("email"));
-                        r.put("name", g.getString("name") == null ? "" : g.getString("name"));
-                        r.put("start", ms(g, "start"));
-                        rows.put(r);
-                    }
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) rows.put(trialRow(g));
                     JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
                 } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    private static JSONObject trialRow(DocumentSnapshot g) throws Exception {
+        JSONObject r = new JSONObject();
+        r.put("uid", g.getId());
+        r.put("email", g.getString("email") == null ? "" : g.getString("email"));
+        r.put("name", g.getString("name") == null ? "" : g.getString("name"));
+        r.put("start", ms(g, "start"));
+        r.put("extendedFrom", ms(g, "extendedFrom"));
+        r.put("extendedTo", ms(g, "extendedTo"));
+        r.put("extendedAt", ms(g, "extendedAt"));
+        r.put("extendedBy", g.getString("extendedBy") == null ? "" : g.getString("extendedBy"));
+        return r;
+    }
+
+    /** All extended trials (there are few): for the Extended filter. */
+    static void extendedList(Context c, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            FirebaseFirestore.getInstance().collection("trials").orderBy("extendedTo", Query.Direction.DESCENDING).limit(300).get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) rows.put(trialRow(g));
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Extends one trial: only the extension fields change, never the start date (the Firestore rules allow nothing else). */
+    static void trialExtend(Context c, String uid, long from, long to, final Result cb) {
+        try {
+            final FirebaseUser u = available(c) ? FirebaseAuth.getInstance().getCurrentUser() : null;
+            if (u == null || uid == null || uid.isEmpty() || to <= 0) { cb.done(null, "signin"); return; }
+            Map<String, Object> m = new HashMap<>();
+            if (from > 0) m.put("extendedFrom", new Timestamp(new java.util.Date(from)));
+            m.put("extendedTo", new Timestamp(new java.util.Date(to)));
+            m.put("extendedAt", FieldValue.serverTimestamp());
+            m.put("extendedBy", u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT));
+            FirebaseFirestore.getInstance().collection("trials").document(uid).update(m).addOnCompleteListener(t -> {
+                JSONObject o = new JSONObject();
+                try { o.put("ok", t.isSuccessful()); } catch (Exception ignored) { }
+                cb.done(t.isSuccessful() ? o : null, t.isSuccessful() ? null : grantErr(t.getException()));
             });
         } catch (Throwable t) { cb.done(null, "offline"); }
     }

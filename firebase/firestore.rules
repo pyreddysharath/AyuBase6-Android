@@ -13,7 +13,14 @@ service cloud.firestore {
                         || (request.auth.token.email_verified == true
                             && exists(/databases/$(database)/documents/trialsKept/$(request.auth.token.email.lower()))
                             && request.resource.data.start == get(/databases/$(database)/documents/trialsKept/$(request.auth.token.email.lower())).data.start));
-      allow update: if false;
+      // An admin can extend a trial: only the four extension fields may change, never the start date, email or name.
+      allow update: if isAdmin()
+                    && request.resource.data.start == resource.data.start
+                    && request.resource.data.email == resource.data.email
+                    && request.resource.data.name == resource.data.name
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['extendedFrom', 'extendedTo', 'extendedAt', 'extendedBy'])
+                    && request.resource.data.extendedTo is timestamp
+                    && request.resource.data.extendedBy == request.auth.token.email.lower();
       // the owner can delete it (Delete my account, ayubase6.com/delete-account.html)
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
