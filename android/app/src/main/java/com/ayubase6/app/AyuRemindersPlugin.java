@@ -208,8 +208,16 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void subsFind(PluginCall call) { AyuAuth.subsFind(getContext(), call.getString("q", ""), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
+    public void trialsPage(PluginCall call) { AyuAuth.trialsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void subsPage(PluginCall call) { AyuAuth.subsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
+    public void trialsByEmails(PluginCall call) {
+        try { AyuAuth.trialsByEmails(getContext(), call.getArray("emails"), (st, err) -> authReply(call, st, err)); } catch (Exception e) { authReply(call, null, "offline"); }
+    }
+    @PluginMethod
     public void subSave(PluginCall call) {
-        AyuAuth.subSave(getContext(), call.getString("product", ""), (long) call.getDouble("start", 0d).doubleValue(), Boolean.TRUE.equals(call.getBoolean("renewing", false)),
+        AyuAuth.subSave(getContext(), call.getString("product", ""), (long) call.getDouble("start", 0d).doubleValue(), (long) call.getDouble("expiry", 0d).doubleValue(), Boolean.TRUE.equals(call.getBoolean("renewing", false)),
                 Boolean.TRUE.equals(call.getBoolean("active", false)), (st, err) -> authReply(call, st, err));
     }
     @PluginMethod

@@ -136,10 +136,13 @@ final class AyuAuth {
             final FirebaseFirestore db = FirebaseFirestore.getInstance();
             final String email = u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT);
             final DocumentReference tref = db.collection("trials").document(u.getUid());
+            // the gift rows are read at the same time as the trial record (they only need the email), so sign-in does not wait for them one after another
+            final Task<DocumentSnapshot> g1 = email.isEmpty() ? null : db.collection("grants").document(email).get();
+            final Task<DocumentSnapshot> g2 = email.isEmpty() ? null : db.collection("Grants").document(email).get();
             tref.get().addOnCompleteListener(t1 -> {
                 if (!t1.isSuccessful()) { cb.done(cached(c), null); return; }
                 DocumentSnapshot ts = t1.getResult();
-                if (ts != null && ts.exists()) { gift(c, u, email, ts, db, cb); return; }
+                if (ts != null && ts.exists()) { gift(c, u, email, ts, db, g1, g2, cb); return; }
                 // This account has no trial record. If this email deleted an account before, its trial start was kept: use that date, so deleting does not give a new trial.
                 // (If the kept record cannot be read, for example the rules are not published yet, a new trial starts as before.)
                 db.collection("trialsKept").document(email).get().addOnCompleteListener(tk -> {
@@ -151,9 +154,13 @@ final class AyuAuth {
                     m.put("start", kept != null ? kept : FieldValue.serverTimestamp());
                     tref.set(m).addOnCompleteListener(t2 -> {
                         if (!t2.isSuccessful()) { cb.done(cached(c), null); return; }
-                        tref.get().addOnCompleteListener(t3 -> {
-                            if (!t3.isSuccessful()) { cb.done(cached(c), null); return; }
-                            gift(c, u, email, t3.getResult(), db, cb);
+                        // the record was just written, so the phone already holds it: read it from there (no second trip to the server)
+                        tref.get(Source.CACHE).addOnCompleteListener(t3 -> {
+                            if (t3.isSuccessful() && t3.getResult() != null && t3.getResult().exists()) { gift(c, u, email, t3.getResult(), db, g1, g2, cb); return; }
+                            tref.get().addOnCompleteListener(t4 -> {
+                                if (!t4.isSuccessful()) { cb.done(cached(c), null); return; }
+                                gift(c, u, email, t4.getResult(), db, g1, g2, cb);
+                            });
                         });
                     });
                 });
@@ -161,7 +168,7 @@ final class AyuAuth {
         } catch (Throwable t) { cb.done(cached(c), null); }
     }
 
-    private static void gift(final Context c, final FirebaseUser u, final String email, final DocumentSnapshot trial, FirebaseFirestore db, final Result cb) {
+    private static void gift(final Context c, final FirebaseUser u, final String email, final DocumentSnapshot trial, FirebaseFirestore db, final Task<DocumentSnapshot> g1, final Task<DocumentSnapshot> g2, final Result cb) {
         final JSONObject o = base(true);
         try {
             o.put("name", u.getDisplayName() == null ? "" : u.getDisplayName());
@@ -174,9 +181,9 @@ final class AyuAuth {
         } catch (Exception ignored) { }
         if (email.isEmpty()) { remember(c, o); cb.done(o, null); return; }
         // The gift row may sit in "grants" or "Grants" (capitals do not matter for the collection name; the document id stays the lower-case email).
-        db.collection("grants").document(email).get().addOnCompleteListener(t -> {
+        g1.addOnCompleteListener(t -> {
             if (t.isSuccessful() && t.getResult() != null && t.getResult().exists()) { giftDone(c, o, t, cb); return; }
-            db.collection("Grants").document(email).get().addOnCompleteListener(t2 -> {
+            g2.addOnCompleteListener(t2 -> {
                 if (t2.isSuccessful() && t2.getResult() != null && t2.getResult().exists()) giftDone(c, o, t2, cb);
                 else giftDone(c, o, t, cb);   // neither has it (or the second could not be read): the first answer decides
             });
@@ -574,8 +581,9 @@ final class AyuAuth {
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> d = db.collection("trials").whereGreaterThan("start", t30).whereLessThanOrEqualTo("start", t23).count().get(AggregateSource.SERVER);
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> e = db.collection("subs").whereEqualTo("status", "active").count().get(AggregateSource.SERVER);
             final Task<QuerySnapshot> x = db.collection("trials").orderBy("extendedTo").limit(1000).get(Source.SERVER);   // the few extended trials: their new end date decides
+            final Task<QuerySnapshot> sx = db.collection("subs").whereGreaterThan("expiry", new Timestamp(new java.util.Date(now))).whereLessThanOrEqualTo("expiry", new Timestamp(new java.util.Date(now + 7 * DAY_MS))).limit(1000).get(Source.SERVER);
             final long nowF = now;
-            Tasks.whenAllComplete(a, b, d, e, x).addOnCompleteListener(t -> {
+            Tasks.whenAllComplete(a, b, d, e, x, sx).addOnCompleteListener(t -> {
                 try {
                     if (!a.isSuccessful() || !b.isSuccessful() || !d.isSuccessful()) { cb.done(null, grantErr(a.getException() != null ? a.getException() : b.getException())); return; }
                     long running = b.getResult().getCount(), ending = d.getResult().getCount();
@@ -597,6 +605,9 @@ final class AyuAuth {
                     o.put("running", Math.max(0, running));
                     o.put("ending", Math.max(0, ending));
                     o.put("subs", e.isSuccessful() ? e.getResult().getCount() : 0);
+                    long sEnding = 0;
+                    if (sx.isSuccessful() && sx.getResult() != null) for (DocumentSnapshot g : sx.getResult().getDocuments()) if ("active".equals(g.getString("status"))) sEnding++;
+                    o.put("subsEnding", sEnding);
                     o.put("at", System.currentTimeMillis());
                     cb.done(o, null);
                 } catch (Exception ex) { cb.done(null, "offline"); }
@@ -696,6 +707,7 @@ final class AyuAuth {
                             r.put("status", g.getString("status") == null ? "" : g.getString("status"));
                             r.put("product", g.getString("product") == null ? "" : g.getString("product"));
                             r.put("start", ms(g, "start"));
+                            r.put("expiry", ms(g, "expiry"));
                             r.put("updated", ms(g, "updated"));
                             rows.put(r);
                         }
@@ -706,8 +718,82 @@ final class AyuAuth {
         } catch (Throwable t) { cb.done(null, "offline"); }
     }
 
+    /** One page of trials in email order, for "Show all": the next page starts after the given email. */
+    static void trialsPage(Context c, String after, int n, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            Query q = FirebaseFirestore.getInstance().collection("trials").orderBy("email");
+            if (after != null && !after.isEmpty()) q = q.startAfter(after);
+            q.limit(Math.max(1, Math.min(n, 50))).get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) rows.put(trialRow(g));
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** The trial records of these emails (the people who hold a grant), so the Dashboard can leave them out of the free-trial numbers. */
+    static void trialsByEmails(Context c, org.json.JSONArray emails, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            java.util.List<Task<QuerySnapshot>> tasks = new java.util.ArrayList<>();
+            for (int i = 0; i < emails.length(); i += 10) {
+                java.util.List<String> chunk = new java.util.ArrayList<>();
+                for (int j = i; j < Math.min(emails.length(), i + 10); j++) chunk.add(emails.optString(j, "").toLowerCase(Locale.ROOT));
+                tasks.add(db.collection("trials").whereIn("email", chunk).get(Source.SERVER));
+            }
+            if (tasks.isEmpty()) { JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", new org.json.JSONArray()); cb.done(o, null); return; }
+            Tasks.whenAllComplete(tasks).addOnCompleteListener(t -> {
+                try {
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (Task<QuerySnapshot> q : tasks) {
+                        if (!q.isSuccessful() || q.getResult() == null) { cb.done(null, grantErr(q.getException())); return; }
+                        for (DocumentSnapshot g : q.getResult().getDocuments()) rows.put(trialRow(g));
+                    }
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** One page of subscriber records in email order. */
+    static void subsPage(Context c, String after, int n, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            Query q = FirebaseFirestore.getInstance().collection("subs").orderBy("email");
+            if (after != null && !after.isEmpty()) q = q.startAfter(after);
+            q.limit(Math.max(1, Math.min(n, 50))).get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", subRows(t.getResult().getDocuments())); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    private static org.json.JSONArray subRows(java.util.List<DocumentSnapshot> docs) throws Exception {
+        org.json.JSONArray rows = new org.json.JSONArray();
+        for (DocumentSnapshot g : docs) {
+            JSONObject r = new JSONObject();
+            r.put("email", g.getString("email") == null ? "" : g.getString("email"));
+            r.put("name", g.getString("name") == null ? "" : g.getString("name"));
+            r.put("photo", g.getString("photo") == null ? "" : g.getString("photo"));
+            r.put("status", g.getString("status") == null ? "" : g.getString("status"));
+            r.put("product", g.getString("product") == null ? "" : g.getString("product"));
+            r.put("start", ms(g, "start"));
+            r.put("expiry", ms(g, "expiry"));
+            r.put("updated", ms(g, "updated"));
+            rows.put(r);
+        }
+        return rows;
+    }
+
     /** Remembers this person's Play subscription (status, start) for the Admin list. Written by the phone, so it is an approximate record, not proof. */
-    static void subSave(Context c, String product, long start, boolean renewing, boolean active, final Result cb) {
+    static void subSave(Context c, String product, long start, long expiry, boolean renewing, boolean active, final Result cb) {
         try {
             final FirebaseUser u = available(c) ? FirebaseAuth.getInstance().getCurrentUser() : null;
             if (u == null) { cb.done(null, "signin"); return; }
@@ -719,6 +805,7 @@ final class AyuAuth {
             m.put("photo", u.getPhotoUrl() == null ? "" : u.getPhotoUrl().toString());
             m.put("product", product == null ? "" : product);
             if (start > 0) m.put("start", new Timestamp(new java.util.Date(start)));
+            if (expiry > 0) m.put("expiry", new Timestamp(new java.util.Date(expiry)));
             m.put("renewing", renewing);
             m.put("status", active ? "active" : "ended");
             m.put("updated", FieldValue.serverTimestamp());

@@ -57,7 +57,7 @@ service cloud.firestore {
     match /subs/{uid} {
       allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
       allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
-                            && request.resource.data.keys().hasOnly(['email', 'name', 'nameLower', 'photo', 'product', 'start', 'renewing', 'status', 'updated'])
+                            && request.resource.data.keys().hasOnly(['email', 'name', 'nameLower', 'photo', 'product', 'start', 'expiry', 'renewing', 'status', 'updated'])
                             && request.resource.data.email == request.auth.token.email.lower()
                             && request.resource.data.status in ['active', 'ended'];
       allow delete: if request.auth != null && request.auth.uid == uid;
