@@ -200,6 +200,13 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void trialsFind(PluginCall call) { AyuAuth.trialsFind(getContext(), call.getString("q", ""), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
+    public void trialsByDate(PluginCall call) {
+        AyuAuth.trialsByDate(getContext(), call.getString("field", "start"), (long) call.getDouble("from", 0d).doubleValue(), (long) call.getDouble("to", 0d).doubleValue(),
+                (long) call.getDouble("afterT", 0d).doubleValue(), call.getString("afterId", ""), call.getInt("n", 20), (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
+    public void trialsBackfill(PluginCall call) { AyuAuth.trialsBackfill(getContext(), call.getString("after", ""), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
     public void extendedList(PluginCall call) { AyuAuth.extendedList(getContext(), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
     public void trialExtend(PluginCall call) {

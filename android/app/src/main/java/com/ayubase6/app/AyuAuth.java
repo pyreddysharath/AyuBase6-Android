@@ -30,6 +30,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
@@ -150,7 +151,10 @@ final class AyuAuth {
                     try { if (tk.isSuccessful() && tk.getResult() != null && tk.getResult().exists()) kept = tk.getResult().getTimestamp("start"); } catch (Throwable ignored) { }
                     Map<String, Object> m = new HashMap<>();
                     m.put("email", email);
-                    m.put("name", u.getDisplayName() == null ? "" : u.getDisplayName());
+                    String nm = u.getDisplayName() == null ? "" : u.getDisplayName();
+                    m.put("name", nm);
+                    m.put("nameLower", nm.toLowerCase(Locale.ROOT));   // for the admin's name search
+                    m.put("endAt", new Timestamp(new java.util.Date((kept != null ? kept.toDate().getTime() : System.currentTimeMillis()) + 30L * 86400000L)));   // the trial's end date, for the admin's date search (the app itself works the end out from "start")
                     m.put("start", kept != null ? kept : FieldValue.serverTimestamp());
                     tref.set(m).addOnCompleteListener(t2 -> {
                         if (!t2.isSuccessful()) { cb.done(cached(c), null); return; }
@@ -619,18 +623,88 @@ final class AyuAuth {
         try { Timestamp t = g.getTimestamp(f, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE); return t == null ? 0 : t.toDate().getTime(); } catch (Throwable x) { return 0; }
     }
 
-    /** Trials whose email starts with the typed text (at most 50). */
+    /** Trials whose email or name starts with the typed text (at most 50 of each). */
     static void trialsFind(Context c, String q, final Result cb) {
         try {
             if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
             final String k = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
             if (k.isEmpty()) { JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", new org.json.JSONArray()); cb.done(o, null); return; }
-            FirebaseFirestore.getInstance().collection("trials").orderBy("email").startAt(k).endAt(k + "\uf8ff").limit(50).get(Source.SERVER).addOnCompleteListener(t -> {
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            final Task<QuerySnapshot> a = db.collection("trials").orderBy("email").startAt(k).endAt(k + "\uf8ff").limit(50).get(Source.SERVER);
+            final Task<QuerySnapshot> b = db.collection("trials").orderBy("nameLower").startAt(k).endAt(k + "\uf8ff").limit(50).get(Source.SERVER);
+            Tasks.whenAllComplete(a, b).addOnCompleteListener(t -> {
+                try {
+                    if (!a.isSuccessful() || a.getResult() == null) { cb.done(null, grantErr(a.getException())); return; }
+                    java.util.Set<String> seen = new java.util.HashSet<>();
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : a.getResult().getDocuments()) { if (seen.add(g.getId())) rows.put(trialRow(g)); }
+                    if (b.isSuccessful() && b.getResult() != null) {   // the name search is a bonus: if it fails, the email results still show
+                        for (DocumentSnapshot g : b.getResult().getDocuments()) { if (seen.add(g.getId())) rows.put(trialRow(g)); }
+                    }
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Trials whose start date ("start") or end date ("endAt") is in [from, to): one page; the next page starts after (afterT, afterId). */
+    static void trialsByDate(Context c, String field, long from, long to, long afterT, String afterId, int n, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null || from <= 0 || to <= from) { cb.done(null, "signin"); return; }
+            final String f = "endAt".equals(field) ? "endAt" : "start";
+            Query q = FirebaseFirestore.getInstance().collection("trials")
+                    .whereGreaterThanOrEqualTo(f, new Timestamp(new java.util.Date(from)))
+                    .whereLessThan(f, new Timestamp(new java.util.Date(to)))
+                    .orderBy(f).orderBy(FieldPath.documentId());
+            if (afterId != null && !afterId.isEmpty()) q = q.startAfter(new Timestamp(new java.util.Date(afterT)), afterId);
+            q.limit(Math.max(1, Math.min(n, 50))).get(Source.SERVER).addOnCompleteListener(t -> {
                 try {
                     if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
                     org.json.JSONArray rows = new org.json.JSONArray();
                     for (DocumentSnapshot g : t.getResult().getDocuments()) rows.put(trialRow(g));
                     JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Admin, one time: gives older trial records the lower-case name and the end date that the searches use. 300 records per call; "next" is where the next call starts ("" when done). */
+    static void trialsBackfill(Context c, String after, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            Query q = db.collection("trials").orderBy(FieldPath.documentId());
+            if (after != null && !after.isEmpty()) q = q.startAfter(after);
+            q.limit(300).get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    final java.util.List<DocumentSnapshot> docs = t.getResult().getDocuments();
+                    WriteBatch b = db.batch();
+                    int upd = 0;
+                    String last = "";
+                    for (DocumentSnapshot g : docs) {
+                        last = g.getId();
+                        if (g.getString("nameLower") != null && g.getTimestamp("endAt") != null) continue;
+                        Timestamp st = g.getTimestamp("start");
+                        if (st == null) continue;
+                        Timestamp ex = g.getTimestamp("extendedTo");
+                        Timestamp end = ex != null ? ex : new Timestamp(new java.util.Date(st.toDate().getTime() + 30L * 86400000L));
+                        String nm = g.getString("name") == null ? "" : g.getString("name");
+                        Map<String, Object> m = new HashMap<>();
+                        m.put("nameLower", nm.toLowerCase(Locale.ROOT));
+                        m.put("endAt", end);
+                        b.update(g.getReference(), m);
+                        upd++;
+                    }
+                    final JSONObject o = new JSONObject();
+                    o.put("ok", true);
+                    o.put("scanned", docs.size());
+                    o.put("updated", upd);
+                    o.put("next", docs.size() < 300 ? "" : last);
+                    if (upd == 0) { cb.done(o, null); return; }
+                    b.commit().addOnCompleteListener(w -> {
+                        if (w.isSuccessful()) cb.done(o, null); else cb.done(null, grantErr(w.getException()));
+                    });
                 } catch (Exception x) { cb.done(null, "offline"); }
             });
         } catch (Throwable t) { cb.done(null, "offline"); }
@@ -646,6 +720,7 @@ final class AyuAuth {
         r.put("extendedTo", ms(g, "extendedTo"));
         r.put("extendedAt", ms(g, "extendedAt"));
         r.put("extendedBy", g.getString("extendedBy") == null ? "" : g.getString("extendedBy"));
+        r.put("endAt", ms(g, "endAt"));
         return r;
     }
 
@@ -672,6 +747,7 @@ final class AyuAuth {
             Map<String, Object> m = new HashMap<>();
             if (from > 0) m.put("extendedFrom", new Timestamp(new java.util.Date(from)));
             m.put("extendedTo", new Timestamp(new java.util.Date(to)));
+            m.put("endAt", new Timestamp(new java.util.Date(to)));
             m.put("extendedAt", FieldValue.serverTimestamp());
             m.put("extendedBy", u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT));
             FirebaseFirestore.getInstance().collection("trials").document(uid).update(m).addOnCompleteListener(t -> {
