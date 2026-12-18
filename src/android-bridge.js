@@ -469,8 +469,8 @@
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null, t = setTimeout(function(){ try{ if(ctl) ctl.abort(); }catch(e){} }, ms);
     return fetch(url, ctl ? { cache:'no-store', signal:ctl.signal } : { cache:'no-store' }).then(function(r){ clearTimeout(t); return r; }, function(e){ clearTimeout(t); throw e; });
   }
-  state.updateCheck = function(){
-    if(state.store === 'play'){ upd.error = ''; upd.phase = ''; upd.latest = null; upd.checkedAt = Date.now(); updEvent(); return Promise.resolve(upd); }
+  state.updateCheck = function(loud){
+    if(state.store === 'play') return playCheck(true, !!loud);   // Google Play (in-app update); never the Play Store page
     upd.error = ''; upd.phase = upd.phase === 'downloading' ? upd.phase : 'checking'; updEvent();
     return Promise.all([
       P.getStatus().catch(function(){ return {}; }),
@@ -523,7 +523,7 @@
   // then download that one. If the site cannot be reached, the version found earlier is used.
   var starting = false;
   state.updateStart = function(){
-    if(state.store === 'play') return startNow();
+    if(state.store === 'play') return playStart();
     if(!upd.latest || upd.phase === 'downloading' || starting) return Promise.resolve();
     starting = true;
     return fetchWithin('config/android-app.json?t=' + Date.now(), 4000)
@@ -535,7 +535,7 @@
       .then(function(){ starting = false; return startNow(); });
   };
   function startNow(){
-    if(state.store === 'play'){ P.openUrl({ url:PLAY_URL }).catch(noop); return Promise.resolve(); }   // Google Play installs the updates
+    if(state.store === 'play') return playStart();   // Google Play installs the updates (in-app)
     var cfg = upd.latest; if(!cfg) return Promise.resolve();
     if(state.selfInstall === false || typeof P.updateDownload !== 'function'){   // no installer in the app: the browser downloads it, the person opens the file
       P.openUrl({ url:String(cfg.url) }).catch(noop); upd.phase = ''; upd.browserAt = Date.now(); updEvent(); return Promise.resolve();
@@ -565,6 +565,119 @@
     }
     if(upd.phase === 'installing'){ upd.phase = ''; updEvent(); }   // back from Android's screen without updating
   });
+
+
+  // ── Google Play version: in-app update (flexible). The page asks Google Play (not the website, not Firebase) when the app opens or
+  // comes to the front, at most every 6 hours. A banner at the foot of every tab (in the tab's colour) offers Update; Google Play
+  // downloads it while the app keeps working; then Restart. The × hides the banner for 7 days (a newer version shows it again at once). ──
+  var PU = (typeof C.registerPlugin === 'function') ? C.registerPlugin('AyuPlayUpdate') : (C.Plugins && C.Plugins.AyuPlayUpdate);
+  var PK = 'ayuPlayUpd', PHIDE = 'ayuPlayUpdHide', PGAP = 6 * 3600 * 1000, PHIDE_MS = 7 * 86400 * 1000, pbarClosed = false, pBusy = false;
+  function pGet(k){ try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
+  function pSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function pHidden(code){ var h = pGet(PHIDE); return !!(h && code <= h.code && Date.now() >= h.at && Date.now() - h.at < PHIDE_MS); }
+  function playCheck(manual, loud){
+    if(!PU || typeof PU.check !== 'function'){ if(manual){ upd.error = 'failed'; upd.checkedAt = Date.now(); updEvent(); } return Promise.resolve(upd); }
+    if(pBusy) return Promise.resolve(upd);
+    pBusy = true; upd.error = '';
+    var t0 = Date.now();
+    if(loud && !upd.phase){ upd.phase = 'checking'; updEvent(); }
+    return PU.check().then(function(r){
+      var wait = loud ? Math.max(0, 700 - (Date.now() - t0)) : 0;
+      return new Promise(function(ok){ setTimeout(function(){ ok(r); }, wait); });
+    }).then(function(r){
+      pBusy = false; upd.checkedAt = Date.now();
+      if(!r || r.ok === false){ upd.error = navigator.onLine === false ? 'offline' : 'failed'; if(upd.phase === 'checking') upd.phase = ''; if(!manual) upd.error = ''; }
+      else {
+        upd.latest = r.available ? { versionCode:Number(r.code) || 0 } : null;
+        upd.phase = r.downloaded ? 'ready' : (r.downloading ? 'downloading' : '');
+        if(r.downloaded) pbarClosed = false;
+        pSet(PK, { at:Date.now(), code:upd.latest ? upd.latest.versionCode : 0 });
+        try{ localStorage.setItem(AUTO_KEY, String(Date.now())); }catch(e){}
+      }
+      updEvent(); return upd;
+    }, function(){ pBusy = false; if(upd.phase === 'checking') upd.phase = ''; if(manual) upd.error = 'failed'; updEvent(); return upd; });
+  }
+  function playAuto(){
+    if(state.store !== 'play') return;
+    if(upd.phase === 'downloading' || upd.phase === 'ready'){ playCheck(false, false); return; }   // back from another app: it may have finished downloading
+    var last = +(localStorage.getItem(AUTO_KEY) || 0);
+    if(last && Date.now() - last < PGAP && Date.now() >= last) return;
+    playCheck(false, false);
+  }
+  function playStart(){
+    if(!PU || typeof PU.start !== 'function') return Promise.resolve();
+    if(upd.phase === 'ready') return playRestart();
+    if(upd.phase === 'downloading') return Promise.resolve();
+    upd.phase = 'downloading'; upd.pct = 0; upd.error = ''; pbarClosed = false; updEvent();
+    return PU.start().then(noop, function(){ upd.phase = ''; updEvent(); });   // Google Play asks once; "No thanks" brings the banner back as it was
+  }
+  function playRestart(){ if(!PU || typeof PU.complete !== 'function') return Promise.resolve(); return PU.complete().catch(noop); }
+  state.updateRestart = playRestart;
+  storeP.then(function(s){
+    if(s !== 'play') return;
+    var k = pGet(PK);   // the last answer is kept, so a restart within 6 hours still shows the banner
+    if(k && k.code && upd.mine && k.code > upd.mine.code){ upd.latest = { versionCode:k.code }; upd.checkedAt = k.at; }
+    else if(k && k.at) upd.checkedAt = k.at;
+    updEvent();
+    try{ if(PU) PU.addListener('playUpdate', function(d){
+      var st = d && d.status;
+      if(st === 'downloading'){ upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
+      else if(st === 'downloaded'){ upd.phase = 'ready'; pbarClosed = false; }
+      else if(st === 'failed' || st === 'canceled'){ upd.phase = ''; }
+      updEvent();
+    }); }catch(e){}
+    setTimeout(playAuto, 1500);
+  });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && state.store === 'play') setTimeout(playAuto, 800); });
+  // The banner
+  var bar = null;
+  function barBuild(){
+    if(bar) return bar;
+    if(!document.getElementById('ayu-ub-css')){
+      var cs = document.createElement('style'); cs.id = 'ayu-ub-css';
+      cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;align-items:center;gap:10px;box-sizing:border-box;padding:7px 8px 7px 14px;padding-bottom:calc(7px + env(safe-area-inset-bottom,0px));background:var(--footer-accent,#1a86b5);color:#fff;font:inherit;font-size:.86rem;font-weight:800;box-shadow:0 -2px 10px rgba(0,0,0,.18)}'
+        + '#ayu-upd-bar.on{display:flex}#ayu-upd-bar .ub-ic{flex:none;display:flex}'
+        + '#ayu-upd-bar .ub-tx{flex:1;min-width:0;line-height:1.2}#ayu-upd-bar .ub-pb{height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin-top:5px;overflow:hidden}#ayu-upd-bar .ub-pb i{display:block;height:100%;width:0;background:#fff;transition:width .3s}'
+        + '#ayu-upd-bar .ub-go{flex:none;border:0;border-radius:10px;padding:6px 14px;font:inherit;font-size:.86rem;font-weight:800;background:#fff;color:color-mix(in srgb,var(--footer-accent,#1a86b5) 70%,#000);cursor:pointer}'
+        + '#ayu-upd-bar .ub-x{flex:none;border:0;background:none;padding:6px;display:flex;color:#fff;opacity:.9;cursor:pointer}'
+        + 'html.ayu-has-upd-bar body{padding-bottom:calc(50px + env(safe-area-inset-bottom,0px))!important}'
+        + 'html.ayu-has-upd-bar #ayu-toast{bottom:calc(64px + env(safe-area-inset-bottom,0px))}'
+        + 'html.ayu-kbd #ayu-upd-bar{display:none!important}';
+      document.head.appendChild(cs);
+    }
+    bar = document.createElement('div'); bar.id = 'ayu-upd-bar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span class="ub-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg></span>'
+      + '<span class="ub-tx"><span class="ub-t"></span><div class="ub-pb" hidden><i></i></div></span>'
+      + '<button type="button" class="ub-go"></button>'
+      + '<button type="button" class="ub-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    document.body.appendChild(bar);
+    bar.querySelector('.ub-go').addEventListener('click', function(){ if(upd.phase === 'ready') playRestart(); else playStart(); });
+    bar.querySelector('.ub-x').addEventListener('click', function(){
+      if(upd.phase === 'downloading' || upd.phase === 'ready') pbarClosed = true;   // downloading: hidden until it is ready; ready: hidden until the app opens again
+      else if(upd.latest) pSet(PHIDE, { code:upd.latest.versionCode || 0, at:Date.now() });   // 7 days, or until a newer version
+      barPaint();
+    });
+    var kb = function(e){ var t = e.target && e.target.tagName; if(/^(INPUT|TEXTAREA|SELECT)$/.test(t || '')) document.documentElement.classList.toggle('ayu-kbd', e.type === 'focusin'); };
+    document.addEventListener('focusin', kb); document.addEventListener('focusout', kb);
+    return bar;
+  }
+  function barPaint(){
+    if(state.store !== 'play' || !document.body) return;
+    var mode = '';
+    if(upd.phase === 'ready' && !pbarClosed) mode = 'ready';
+    else if(upd.phase === 'downloading' && !pbarClosed) mode = 'dl';
+    else if(!upd.phase && upd.latest && !pHidden(upd.latest.versionCode || 0)) mode = 'new';
+    if(!mode && !bar) return;
+    var b = barBuild(), on = !!mode;
+    b.classList.toggle('on', on); document.documentElement.classList.toggle('ayu-has-upd-bar', on);
+    if(!on) return;
+    var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
+    t.textContent = mode === 'new' ? 'New version available' : (mode === 'dl' ? 'Downloading update…' : 'Update ready');
+    pb.hidden = mode !== 'dl'; if(mode === 'dl') pb.firstChild.style.width = (upd.pct || 0) + '%';
+    go.hidden = mode === 'dl'; go.textContent = mode === 'ready' ? 'Restart' : 'Update';
+  }
+  window.addEventListener('ayu-update-info', barPaint);
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', barPaint);
 
   // The bottom pop-up styles (Update available, notes, and the full-screen alarm notice)
   function dlgCss(){

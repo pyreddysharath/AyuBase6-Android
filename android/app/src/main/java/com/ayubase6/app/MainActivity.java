@@ -212,6 +212,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         tCreate = android.os.SystemClock.elapsedRealtime();
         registerPlugin(AyuRemindersPlugin.class);
+        registerPlugin(PlayUpdatePlugin.class);
         try {
             // The start screen (lotus + name) stays until the page has drawn its first screen (the page tells us through bootReady), 5 s at most, so there is no blank screen in between
             final long splashT0 = android.os.SystemClock.uptimeMillis();
