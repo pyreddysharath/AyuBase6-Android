@@ -664,7 +664,9 @@
   function barPaint(){
     if(state.store !== 'play' || !document.body) return;
     var mode = '';
-    if(upd.phase === 'ready' && !pbarClosed) mode = 'ready';
+    var sa = document.getElementById('sec-appupd') || document.getElementById('sec-app'), onAU = !!(sa && sa.getClientRects().length && getComputedStyle(sa).display !== 'none');   // Info → App Update shows the same Update button: no banner there
+    if(onAU) mode = '';
+    else if(upd.phase === 'ready' && !pbarClosed) mode = 'ready';
     else if(upd.phase === 'downloading' && !pbarClosed) mode = 'dl';
     else if(!upd.phase && upd.latest && !pHidden(upd.latest.versionCode || 0)) mode = 'new';
     if(!mode && !bar) return;
@@ -677,6 +679,7 @@
     go.hidden = mode === 'dl'; go.textContent = mode === 'ready' ? 'Restart' : 'Update';
   }
   window.addEventListener('ayu-update-info', barPaint);
+  setInterval(function(){ if(state.store === 'play' && document.body) barPaint(); }, 400);   // follows the screen: gone on App Update, back on the others
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', barPaint);
 
   // The bottom pop-up styles (Update available, notes, and the full-screen alarm notice)
