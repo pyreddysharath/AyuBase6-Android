@@ -51,6 +51,7 @@
   };
   // Free-trial notices (7, 3 and 1 days before the end, and at the end): the page hands over the end time
   window.ayuTrialNotices = function(end, on){ try{ if(P.trialNotices) P.trialNotices({ end:Number(end)||0, on:!!on }); }catch(e){} };
+  window.ayuSubNotices = function(end, renew, src, on){ try{ if(P.subNotices) P.subNotices({ end:Number(end)||0, renew:!!renew, src:String(src||'play'), on:!!on }); }catch(e){} };
   function noop(){}
   function ls(k, v){ try{ if(arguments.length > 1) localStorage.setItem(k, v); else return localStorage.getItem(k); }catch(e){} }
 

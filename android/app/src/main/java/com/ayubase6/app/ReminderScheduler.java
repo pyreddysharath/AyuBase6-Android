@@ -460,6 +460,7 @@ final class ReminderScheduler {
     private static final java.util.concurrent.ScheduledExecutorService GAP = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
 
     private static void onAlarmInner(Context c, long target) {
+        if (SubNotice.paused(c)) return;   // the plan has ended (confirmed with Google Play): reminders and alarms stay quiet until a live plan is back
         JSONObject rules = loadRules(c);
         long now = System.currentTimeMillis() / 60000L;
         if (muted(c)) {   // Mute all: what is due now is skipped (not queued); "Not yet" reminders that fell inside the mute are dropped too

@@ -258,6 +258,11 @@ public class AyuRemindersPlugin extends Plugin {
         call.resolve();
     }
     @PluginMethod
+    public void subNotices(PluginCall call) {
+        try { SubNotice.plan(getContext(), (long) call.getDouble("end", 0d).doubleValue(), call.getBoolean("renew", false), call.getString("src", "play"), call.getBoolean("on", false)); } catch (Exception ignored) { }
+        call.resolve();
+    }
+    @PluginMethod
     public void authDeleteAccount(PluginCall call) {
         if (getActivity() == null) { authReply(call, null, "signin"); return; }
         getActivity().runOnUiThread(() -> AyuAuth.deleteAccount(getActivity(), (st, err) -> authReply(call, st, err)));
