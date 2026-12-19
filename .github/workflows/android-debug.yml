@@ -18,6 +18,14 @@ on:
         description: Also build the signed release APK and publish it on ayubase6.com
         type: boolean
         default: false
+      track:
+        description: "Google Play track for the upload (needs the PLAY_SERVICE_ACCOUNT_JSON secret; without it nothing is uploaded)"
+        type: choice
+        options: [internal, production, none]
+        default: internal
+      rollout:
+        description: Production only - share of users who get it first (0.1 = 10%, 1 = everyone)
+        default: "0.1"
 
 permissions:
   contents: write
@@ -209,3 +217,14 @@ jobs:
           gh release create debug-latest out/AyuBase6-debug-*.apk --prerelease --target "$GITHUB_SHA" \
             --title "Debug build ${VERSION_CODE}" \
             --notes "Debug APK for testing. App ${GITHUB_SHA::7}, web app ${WEB_SHA}. Install on the phone and allow notifications."
+
+      - name: Upload the bundle to Google Play
+        if: github.event.inputs.publish == 'true' && github.event.inputs.track != 'none'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::notice::PLAY_SERVICE_ACCOUNT_JSON is not set, so nothing was uploaded to Google Play. Upload the .aab from this run by hand."; exit 0
+          fi
+          pip install --quiet google-auth requests
+          python3 scripts/play-upload.py play-out/*.aab com.ayubase6.app "${{ github.event.inputs.track || 'internal' }}" "${{ github.event.inputs.rollout || '1' }}"

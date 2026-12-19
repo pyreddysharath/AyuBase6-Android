@@ -371,7 +371,7 @@
       }
       var ex = !(r && r.exactAlarm === false);
       if(ex !== state.exact){ state.exact = ex; sync(true); }
-      if(r && typeof r.batteryUnrestricted === 'boolean') state.battery = r.batteryUnrestricted;
+      if(r && typeof r.batteryUnrestricted === 'boolean') state.battery = r.batteryUnrestricted || r.bgAllowed === true;   // allowed on the phone's own background page counts too (some phones use that page, so the standard check still says no)
       showExactCard(); showBlockedCard(); showBatteryCard();
       return r;
     }).catch(noop);
