@@ -185,6 +185,19 @@ public class AyuRemindersPlugin extends Plugin {
         String enc = call.getString("enc", "raw");
         AyuAuth.cloudSave(getContext(), d, enc, (st, err) -> authReply(call, st, err));
     }
+    // ── Google Drive hidden app folder: the access token for the person's saved data ──
+    @PluginMethod
+    public void driveToken(PluginCall call) {
+        final boolean ui = Boolean.TRUE.equals(call.getBoolean("ui", false));
+        final android.app.Activity act = getActivity();
+        final Runnable go = () -> AyuDrive.token(getContext(), act, ui, (t, err) -> {
+            JSObject r = new JSObject();
+            if (t != null) r.put("token", t);
+            if (err != null) r.put("error", err);
+            call.resolve(r);
+        });
+        if (act != null) act.runOnUiThread(go); else go.run();
+    }
     // ── Admin: the grants table ──
     @PluginMethod
     public void grantsList(PluginCall call) { AyuAuth.grantsList(getContext(), (st, err) -> authReply(call, st, err)); }

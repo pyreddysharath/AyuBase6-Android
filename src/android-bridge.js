@@ -12,6 +12,21 @@
   var P = (typeof C.registerPlugin === 'function') ? C.registerPlugin('AyuReminders') : (C.Plugins && C.Plugins.AyuReminders);
   if(!P) return;
   state.native = true;
+  // The person's saved data lives in their own Google Drive (hidden app folder). The page does the saving (src/care/0623 of the web app); the phone only hands over the access token.
+  var driveTok = null, driveAt = 0, driveNo = 0;
+  function driveToken(ui){
+    return P.driveToken ? P.driveToken({ ui:!!ui }).then(function(r){ if(r && r.token){ driveTok = r.token; driveAt = Date.now(); driveNo = 0; return r.token; } if(r && r.error === 'cancelled') driveNo = Date.now(); return null; }, function(){ return null; }) : Promise.resolve(null);
+  }
+  window.ayuDriveAuth = { native:true, granted:function(){ return true; },
+    reset:function(){ driveNo = 0; },
+    ask:function(){
+      if(driveNo && Date.now() - driveNo < 6 * 3600e3) return Promise.reject(new Error('later'));   // said no a moment ago: not asked again for a few hours (the cloud switch asks again at once)
+      return driveToken(true).then(function(t){ if(!t) throw new Error('no'); try{ if(window.ayuCloud) window.ayuCloud.resume(); }catch(e){} return { ok:true }; });
+    } };
+  (function w(){
+    if(window.ayuDrive && window.ayuDrive.setToken) window.ayuDrive.setToken(function(force){ if(!force && driveTok && Date.now() - driveAt < 45 * 60 * 1000) return Promise.resolve(driveTok); return driveToken(false); });
+    else setTimeout(w, 300);
+  })();
   // Real Google sign-in and the plan record (Firebase): the page uses it when the build has Firebase (available is true)
   window.ayuAuth = {
     state: function(){ return P.authState ? P.authState() : Promise.resolve({ available:false }); },

@@ -5,6 +5,12 @@ import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    /** Google's Drive permission screen answers here (see AyuDrive). */
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        if (AyuDrive.onResult(this, requestCode, resultCode, data)) return;
+        super.onActivityResult(requestCode, resultCode, data);
+    }
     /** The launch screen (animated logo, corner shapes, sign-in) is drawn by the page. While it loads the phone shows only the page colour, so the logo and shapes are not shown twice. Set to false to bring the old logo splash back. */
     private static final boolean WEB_LAUNCH = true;
 
