@@ -591,7 +591,7 @@
   // comes to the front, at most every 6 hours. A banner at the foot of every tab (in the tab's colour) offers Update; Google Play
   // downloads it while the app keeps working; then Install & restart. The × hides the banner for 7 days (a newer version shows it again at once). ──
   var PU = (typeof C.registerPlugin === 'function') ? C.registerPlugin('AyuPlayUpdate') : (C.Plugins && C.Plugins.AyuPlayUpdate);
-  var pNote = false, PK = 'ayuPlayUpd', PHIDE = 'ayuPlayUpdHide', PGAP = 6 * 3600 * 1000, PHIDE_MS = 7 * 86400 * 1000, pbarClosed = false, pBusy = false;
+  var pNote = false, pTry = 0, pAuto = false, PK = 'ayuPlayUpd', PHIDE = 'ayuPlayUpdHide', PGAP = 6 * 3600 * 1000, PHIDE_MS = 7 * 86400 * 1000, pbarClosed = false, pBusy = false;
   function pGet(k){ try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
   function pSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   function pHidden(code){ var h = pGet(PHIDE); return !!(h && code <= h.code && Date.now() >= h.at && Date.now() - h.at < cfgNum('updates.hideDays', 7, 1, 30) * 86400 * 1000); }
@@ -606,8 +606,9 @@
       return new Promise(function(ok){ setTimeout(function(){ ok(r); }, wait); });
     }).then(function(r){
       pBusy = false; upd.checkedAt = Date.now();
-      if(!r || r.ok === false){ upd.error = navigator.onLine === false ? 'offline' : 'failed'; if(upd.phase === 'checking') upd.phase = ''; if(!manual) upd.error = ''; }
+      if(!r || r.ok === false){ upd.error = navigator.onLine === false ? 'offline' : 'failed'; if(upd.phase === 'checking') upd.phase = ''; if(!manual){ upd.error = ''; if(pTry < 3){ pTry++; setTimeout(function(){ playCheck(false, false); }, [4000, 15000, 45000][pTry - 1]); } } }
       else {
+        pTry = 0;
         upd.latest = r.available ? { versionCode:Number(r.code) || 0 } : null;
         upd.phase = r.downloaded ? 'ready' : (r.downloading ? 'downloading' : '');
         if(r.downloaded) pbarClosed = false;
@@ -643,7 +644,7 @@
     if(upd.phase === 'ready') return playRestart();
     if(upd.phase === 'downloading' || pStarting) return Promise.resolve();
     // The progress starts only after the person taps Update in Google Play's own window (start() answers then); "No thanks" leaves the banner as it was
-    pStarting = true; upd.error = ''; pbarClosed = false;
+    pStarting = true; upd.error = ''; pbarClosed = false; pAuto = true;   // one tap: it restarts by itself when the download ends
     return PU.start().then(function(){ pStarting = false; if(!upd.phase){ upd.phase = 'downloading'; upd.pct = 0; } updEvent(); }, function(){ pStarting = false; });
   }
   function playRestart(){ if(!PU || typeof PU.complete !== 'function') return Promise.resolve(); return PU.complete().catch(noop); }
@@ -659,8 +660,11 @@
     try{ if(PU) PU.addListener('playUpdate', function(d){
       var st = d && d.status;
       if(st === 'downloading'){ upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
-      else if(st === 'downloaded'){ upd.phase = 'ready'; pbarClosed = false; }
-      else if(st === 'failed' || st === 'canceled'){ upd.phase = ''; }
+      else if(st === 'downloaded'){ upd.phase = 'ready'; pbarClosed = false;
+        if(pAuto){ pAuto = false; var busy = false; try{ busy = !!(window.ayuClockBusy && window.ayuClockBusy()); }catch(e){}
+          if(!document.hidden && !busy) setTimeout(playRestart, 700); }   // app on screen and no timer running: restart now; otherwise the bar offers Install & restart
+      }
+      else if(st === 'failed' || st === 'canceled'){ upd.phase = ''; pAuto = false; }
       updEvent();
     }); }catch(e){}
     setTimeout(function(){ playAuto(true); }, 1500);
@@ -673,25 +677,27 @@
     if(!document.getElementById('ayu-ub-css')){
       var cs = document.createElement('style'); cs.id = 'ayu-ub-css';
       var SC = 'max(14px,env(safe-area-inset-bottom,0px))';   // the gap under the strip (gesture area): filled with scenery
-      cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;flex-direction:column;box-sizing:border-box;background:var(--footer-accent,#1a86b5);color:#fff;font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:0 -2px 10px rgba(0,0,0,.18)}'
+      cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;flex-direction:column;box-sizing:border-box;background:color-mix(in srgb,var(--footer-accent,#1a86b5) 11%,#fff);color:color-mix(in srgb,var(--footer-accent,#1a86b5) 78%,#000);font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:0 -2px 10px rgba(0,0,0,.18)}'
         + '#ayu-upd-bar.on{display:flex}'
         + '#ayu-upd-bar .ub-row{display:flex;align-items:center;gap:9px;height:36px;padding:0 6px 0 12px;box-sizing:border-box}'
         + '#ayu-upd-bar .ub-ic{flex:none;display:flex}#ayu-upd-bar .ub-ic svg{width:17px;height:17px}'
         + '#ayu-upd-bar .ub-tx{flex:1;min-width:0}#ayu-upd-bar .ub-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
         + '#ayu-upd-bar .ub-pb{height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin-top:4px;overflow:hidden}#ayu-upd-bar .ub-pb i{display:block;height:100%;width:0;background:#fff;transition:width .3s}'
-        + '#ayu-upd-bar .ub-go{flex:none;border:0;border-radius:10px;padding:4px 12px;font:inherit;font-size:13px;font-weight:800;background:#fff;color:color-mix(in srgb,var(--footer-accent,#1a86b5) 70%,#000);cursor:pointer}'
-        + '#ayu-upd-bar .ub-x{flex:none;border:0;background:none;padding:4px;display:flex;color:#fff;opacity:.9;cursor:pointer}'
+        + '#ayu-upd-bar .ub-go{flex:none;border:0;border-radius:10px;padding:4px 12px;font:inherit;font-size:13px;font-weight:800;background:var(--footer-accent,#1a86b5);color:#fff;cursor:pointer}'
+        + '#ayu-upd-bar .ub-x{flex:none;border:0;background:none;padding:4px;display:flex;color:inherit;opacity:.9;cursor:pointer}'
         + '#ayu-upd-bar .ub-sc{display:block;position:relative;width:100%;height:' + SC + ';overflow:hidden;pointer-events:none}#ayu-upd-bar .ub-sc svg{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block}'
         + 'html.ayu-has-upd-bar body{padding-bottom:calc(44px + ' + SC + ')!important}'
         + 'html.ayu-has-upd-bar #ayu-toast{bottom:calc(50px + ' + SC + ')}'
+        + 'html.ayu-tp-bottom #ayu-upd-bar{bottom:var(--ayu-bn,0px)}html.ayu-tp-bottom #ayu-upd-bar .ub-sc{display:none}'
+        + 'html.ayu-tp-bottom.ayu-has-upd-bar body{padding-bottom:calc(var(--ayu-bn,0px) + 38px)!important}html.ayu-tp-bottom.ayu-has-upd-bar #ayu-toast{bottom:calc(var(--ayu-bn,0px) + 50px)}'
         + 'html.ayu-kbd #ayu-upd-bar{display:none!important}';
       document.head.appendChild(cs);
     }
     bar = document.createElement('div'); bar.id = 'ayu-upd-bar'; bar.setAttribute('role', 'status');
-    bar.innerHTML = '<div class="ub-row"><span class="ub-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg></span>'
+    bar.innerHTML = '<div class="ub-row"><span class="ub-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg></span>'
       + '<span class="ub-tx"><span class="ub-t"></span><div class="ub-pb" hidden><i></i></div></span>'
       + '<button type="button" class="ub-go"></button>'
-      + '<button type="button" class="ub-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+      + '<button type="button" class="ub-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       // the gap under the strip (where the phone's gesture line sits): small hills, trees and stars
       + '<div class="ub-sc"><svg viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 C40 4 80 4 120 12 S200 20 250 10 S340 2 390 12 V26 H0Z" fill="rgba(255,255,255,.20)"/><path d="M0 20 C50 12 100 12 150 19 S250 24 300 17 S360 12 390 18 V26 H0Z" fill="rgba(0,0,0,.16)"/><g fill="rgba(0,0,0,.22)"><path d="M300 17l4-9 4 9z"/><path d="M309 18l3.5-8 3.5 8z"/><path d="M60 19l3.5-8 3.5 8z"/></g><circle cx="338" cy="7" r="2" fill="rgba(255,255,255,.7)"/><circle cx="90" cy="6" r="1.4" fill="rgba(255,255,255,.6)"/><circle cx="200" cy="5" r="1.2" fill="rgba(255,255,255,.55)"/></svg></div>';
     document.body.appendChild(bar);
@@ -723,7 +729,7 @@
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
     t.textContent = mode === 'new' ? (req ? req.text : 'New version available') : (mode === 'dl' ? 'Downloading update…' : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
     pb.hidden = mode !== 'dl'; if(mode === 'dl') pb.firstChild.style.width = (upd.pct || 0) + '%';
-    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Install & restart' : 'Update';
+    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Install & restart' : 'Update & restart';
     b.querySelector('.ub-x').style.display = (mode === 'note' || req) ? 'none' : '';
   }
   window.addEventListener('ayu-update-info', barPaint);
