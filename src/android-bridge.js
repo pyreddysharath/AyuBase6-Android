@@ -329,6 +329,9 @@
   if(typeof P.soundCheck === 'function') state.soundCheck = function(){ return P.soundCheck(); };
   state.openFullScreen = function(){ return typeof P.openFullScreenSettings === 'function' ? P.openFullScreenSettings().catch(noop) : Promise.resolve(); };
   state.openExact = function(){ return P.openExactAlarmSettings().catch(noop); };
+  // Settings → Notifications → System: the phone's permission states in one call, and the app's own Android page (Battery is one tap from there)
+  state.sysState = function(){ return P.checkPermissions().catch(function(){ return null; }); };
+  state.openAppSettings = function(){ return typeof P.openAppSettings === 'function' ? P.openAppSettings().catch(noop) : Promise.resolve(); };
   state.openBattery = function(){ return typeof P.openBatterySettings === 'function' ? P.openBatterySettings().catch(noop) : Promise.resolve(); };
   // Clock: the page's timer / stopwatch / World Clock state goes to the phone (live notifications with buttons, the timer's alarm)
   if(typeof P.clockSet === 'function' && typeof P.clockGet === 'function'){
@@ -441,7 +444,7 @@
     if(document.querySelector('.ayu-upd-dlg')) return;   // one pop-up at a time; asked on a later check
     if(!permAsk('battery', false, state.active)) return;
     permSheet('ayu-battery-card', 'Keep reminders on time', 'Keep reminders on time', 'Let AyuBase6 run in the background.', 'Allow',
-      function(){ ls('ayuAsk_battery', 'done'); var c = document.getElementById('ayu-battery-card'); if(c) c.remove(); state.openBattery(); },
+      function(){ ls('ayuAsk_battery', 'done'); var c = document.getElementById('ayu-battery-card'); if(c) c.remove(); state.openAppSettings(); },
       function(){ ls('ayuAsk_battery', 'done'); });
   }
   function addStyle(){

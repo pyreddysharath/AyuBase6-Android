@@ -322,6 +322,9 @@ public class AyuRemindersPlugin extends Plugin {
         r.put("notifications", notificationState());
         r.put("exactAlarm", ReminderScheduler.canExact(getContext()));
         r.put("batteryUnrestricted", batteryUnrestricted());
+        if (Build.VERSION.SDK_INT >= 34) {   // Android 14+: full-screen alarms over the lock screen (Settings → System)
+            try { r.put("fullScreen", ((android.app.NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent()); } catch (Exception ignored) {}
+        }
         long next = ReminderScheduler.nextAt(getContext());
         if (next > 0) r.put("next", next); else r.put("next", JSONObject.NULL);
         r.put("rules", ReminderScheduler.loadRules(getContext()) != null);
@@ -813,6 +816,13 @@ public class AyuRemindersPlugin extends Plugin {
         try { if (preview != null) { preview.stop(); preview.release(); } } catch (Exception ignored) {}
         preview = null;
         notifyListeners("previewEnded", new JSObject());
+    }
+
+    /** Ayu Base6's own page in Android settings (Battery is one tap from there; phone makers' battery pages cannot be opened directly). */
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try { getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()))); } catch (Exception ignored) {}
+        call.resolve(status());
     }
 
     @PluginMethod
