@@ -583,7 +583,7 @@ final class AyuAuth {
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> a = db.collection("trials").count().get(AggregateSource.SERVER);
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> b = db.collection("trials").whereGreaterThan("start", t30).count().get(AggregateSource.SERVER);
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> d = db.collection("trials").whereGreaterThan("start", t30).whereLessThanOrEqualTo("start", t23).count().get(AggregateSource.SERVER);
-            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> e = db.collection("subs").whereEqualTo("status", "active").count().get(AggregateSource.SERVER);
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> e = db.collection("subs").whereGreaterThan("expiry", new Timestamp(new java.util.Date(now))).count().get(AggregateSource.SERVER);   // Subscribed = an end date still ahead (a record whose end date has passed is not counted, even if its phone never reported the end)
             final Task<QuerySnapshot> x = db.collection("trials").orderBy("extendedTo").limit(1000).get(Source.SERVER);   // the few extended trials: their new end date decides
             final Task<QuerySnapshot> sx = db.collection("subs").whereGreaterThan("expiry", new Timestamp(new java.util.Date(now))).whereLessThanOrEqualTo("expiry", new Timestamp(new java.util.Date(now + 7 * DAY_MS))).limit(1000).get(Source.SERVER);
             final long nowF = now;
