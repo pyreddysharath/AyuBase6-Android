@@ -604,12 +604,14 @@
     if(last && Date.now() - last < PGAP && Date.now() >= last) return;
     playCheck(false, false);
   }
+  var pStarting = false;
   function playStart(){
     if(!PU || typeof PU.start !== 'function') return Promise.resolve();
     if(upd.phase === 'ready') return playRestart();
-    if(upd.phase === 'downloading') return Promise.resolve();
-    upd.phase = 'downloading'; upd.pct = 0; upd.error = ''; pbarClosed = false; updEvent();
-    return PU.start().then(noop, function(){ upd.phase = ''; updEvent(); });   // Google Play asks once; "No thanks" brings the banner back as it was
+    if(upd.phase === 'downloading' || pStarting) return Promise.resolve();
+    // The progress starts only after the person taps Update in Google Play's own window (start() answers then); "No thanks" leaves the banner as it was
+    pStarting = true; upd.error = ''; pbarClosed = false;
+    return PU.start().then(function(){ pStarting = false; if(!upd.phase){ upd.phase = 'downloading'; upd.pct = 0; } updEvent(); }, function(){ pStarting = false; });
   }
   function playRestart(){ if(!PU || typeof PU.complete !== 'function') return Promise.resolve(); return PU.complete().catch(noop); }
   state.updateRestart = playRestart;
