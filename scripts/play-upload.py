@@ -12,6 +12,7 @@ from google.oauth2 import service_account
 
 aab, pkg, track = sys.argv[1], sys.argv[2], sys.argv[3]
 frac = float(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else 1.0
+vname = sys.argv[5] if len(sys.argv) > 5 else ""   # the version name, shown as the release name
 info = json.loads(os.environ["PLAY_SERVICE_ACCOUNT_JSON"])
 creds = service_account.Credentials.from_service_account_info(info, scopes=["https://www.googleapis.com/auth/androidpublisher"])
 s = gtr.AuthorizedSession(creds)
@@ -32,6 +33,7 @@ print("Uploaded version code", code)
 
 def release(status):
     rel = {"status": status, "versionCodes": [code]}
+    if vname: rel["name"] = vname
     if status == "inProgress": rel["userFraction"] = frac
     return {"track": track, "releases": [rel]}
 

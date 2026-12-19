@@ -227,4 +227,17 @@ jobs:
             echo "::notice::PLAY_SERVICE_ACCOUNT_JSON is not set, so nothing was uploaded to Google Play. Upload the .aab from this run by hand."; exit 0
           fi
           pip install --quiet google-auth requests
-          python3 scripts/play-upload.py play-out/*.aab com.ayubase6.app "${{ github.event.inputs.track || 'internal' }}" "${{ github.event.inputs.rollout || '1' }}"
+          python3 scripts/play-upload.py play-out/*.aab com.ayubase6.app "${{ github.event.inputs.track || 'internal' }}" "${{ github.event.inputs.rollout || '1' }}" "$(sed -n 's/^name=//p' play/version.properties)"
+
+      - name: Update the Google Play versions file
+        if: github.event.inputs.publish == 'true' && github.event.inputs.track != 'none'
+        continue-on-error: true
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] && exit 0
+          pip install --quiet google-auth requests
+          python3 scripts/play-status.py com.ayubase6.app play/status.json
+          git config user.name "AyuBase6 build"; git config user.email "noreply@github.com"
+          git add play/status.json
+          git diff --cached --quiet || { git commit -m "Google Play versions file" && git pull -q --rebase origin main && git push origin HEAD:main; }

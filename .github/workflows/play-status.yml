@@ -1,0 +1,33 @@
+name: Google Play builds check
+
+# Once a day (and by hand: Actions > Google Play builds check > Run workflow) reads which version is in Production
+# and in Internal testing on Google Play and saves it in play/status.json. The app's admin view reads that file.
+# Needs the secret PLAY_SERVICE_ACCOUNT_JSON, and "View app information" for that service account in Play Console.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play-status
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the versions from Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::notice::PLAY_SERVICE_ACCOUNT_JSON is not set."; exit 0; fi
+          pip install --quiet google-auth requests
+          python3 scripts/play-status.py com.ayubase6.app play/status.json
+          git config user.name "AyuBase6 build"; git config user.email "noreply@github.com"
+          git add play/status.json
+          git diff --cached --quiet || { git commit -m "Google Play versions file" && git pull -q --rebase origin main && git push origin HEAD:main; }
