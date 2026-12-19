@@ -219,7 +219,8 @@ public class MainActivity extends BridgeActivity {
             androidx.core.splashscreen.SplashScreen sp = androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
             // The lotus stays on screen until the page says its launch screen is painted (bootReady), 5 s at most; then it goes, with no blank screen in between
             // The start screen (the lotus) now goes at the first frame: the window under it already holds the same lotus with the two corner circles, so lotus and edges are there together
-            if (WEB_LAUNCH) sp.setKeepOnScreenCondition(() -> false);
+            // (Option A) the lotus start screen stays until the page has painted its launch picture (bootReady), 5 s at most, then it goes straight to that picture
+            if (WEB_LAUNCH) sp.setKeepOnScreenCondition(() -> !bootReady && android.os.SystemClock.uptimeMillis() - splashT0 < 5000);
             sp.setOnExitAnimationListener(p -> p.remove());
         } catch (Throwable ignored) {}
         // Full screen from the very first moment: the start screen is laid out over the whole screen (under the status and navigation bars) straight away,
