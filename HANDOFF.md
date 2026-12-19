@@ -2,25 +2,34 @@
 
 Owner: Sharath (Hyderabad, India). App: **AyuBase6**, a health PWA (Body, Food, Checks, Reminders, Mind, Vitals). Live at **ayubase6.com** (GitHub Pages).
 
-## Repositories
-- App (website): `pyreddysharath/AyuBase6.com` — `index.html` (no-push build, the live site), `index-with-Cloudflare.html` (push build, base of the Android app), `config/announcements.json`, `content/` JSON, `sw.js`, `icons/`.
-- Push server: `pyreddysharath/ayubase6-push` (Cloudflare Worker `ayubase6-push`, redeploys itself on commit). **Paused**: `crons = []` in `wrangler.toml` (no every-minute timer). Free-tier request limit is a concern, so avoid anything that adds server calls.
-- Android: `pyreddysharath/AyuBase6-Android` (private). See "Android app" below and `DECISIONS.md`. In this repository only, commit and push as you go without waiting for "commit". The website and push-server repositories still follow the "commit only when told" rule.
+## Current rules and state (19 Dec 2026) — this section wins over anything older below
+**Repositories**
+- Web: `pyreddysharath/AyuBase6.com` (branch `main`, GitHub Pages, ayubase6.com). ONE web file, `index.html`, built from `src/` pieces (listed in `src/manifest.txt`; new pieces go at the end). Edit `src/`, run `python3 tools/build.py`, then `python3 tools/build.py --check` must say ok. Bump the cache name in `sw.js` on every web change; the file must stay exactly 10357 bytes. There is no "with Cloudflare" file any more, and the push server is not used.
+- Android: `pyreddysharath/ayubase6-android` (Capacitor 8, package `com.ayubase6.app`). The CI build bundles the web repo, so a web change reaches the app only through a new Android build. `src/android-bridge.js` and `www/android-bridge.js` must stay identical.
+- Never write the word "Cloudflare" in user-visible text. Avoid anything that adds Cloudflare requests. The app and website do not call Firebase when opened; data loads on demand only.
 
-## Two builds of the same app (single-file HTML)
-- **Without Cloudflare** = `index.html` in the repo (the live site since 03-Nov-2026). No server; reminders only while the app is open. Delivered to Sharath as `index-without-Cloudflare.html`.
-- **With Cloudflare** = `index-with-Cloudflare.html` in the repo. Web push through the worker (`push.json` holds the API address). Not served as the site; the Android app is built from it (it holds `buildRules()`), with push switched off. Delivered as `index-with-Cloudflare.html`.
-- To turn web push back on: swap the two file names again, point the Android `scripts/prepare-www.mjs` at the push build, restore `crons = ["* * * * *"]`.
-- Never write the word "Cloudflare" in user-visible app text.
-- Changes are applied to both builds with exact-count Python string-replace patches (assert each match count). Extra CSS/JS are appended as `<style id=…>` / `<script id=…>` blocks before the last `</body>`.
+**Working rules**
+1. Make only the requested changes; list anything else at the end ("Changes you didn't ask for").
+2. "How about / what do you think / can we / what do you suggest": give an opinion first and wait for "go ahead". Mocks are real screenshots of the real screen with the change applied; change nothing until he picks.
+3. Test web changes in Playwright on desktop and mobile and check for page errors. Regression: the all-tabs script must print no errors on 391 px and 1280 px.
+4. Always commit, push and publish every change in BOTH repos without waiting for "commit". Publish = dispatch the Android workflow `android-debug.yml` on `main` with `publish=true`, after raising the Play version code in `play/version.properties`. Do not wait for the build. End every reply with one line saying whether code was committed and published.
+5. Never commit signing keys, passwords or service-account keys (GitHub secrets only). Do not share app files or zips. Update this file only when he asks, and say so.
+6. Apply changes to website desktop, mobile app and mobile browser wherever applicable. Think as if the app is already on the Play Store (Play Internal testing is treated as production).
 
-## Working rules (Sharath's standing rules)
-1. Make only the requested changes.
-2. Test in a real browser (Playwright) on desktop and mobile before sharing. Check for page errors.
-3. "How about / what do you think" questions: give an opinion first and wait for "go ahead".
-4. Deliver only the modified files, named `index-with-Cloudflare.html` and `index-without-Cloudflare.html`. No zip. New data files (e.g. `announcements.json`) are delivered separately.
-5. Commit and push to GitHub **only when he says "commit"**. Commit footer lines: `Co-Authored-By: Claude <model> <noreply@anthropic.com>` and the session link.
-6. Keep notes short. End by naming the files. Answer his questions at the end of the reply.
+**Play and updates**
+- The app updates through Google Play's in-app update. On every open the app checks (retries after 4, 15 and 45 s if the first check fails); resume checks use `updates.checkEveryHours`. The bar shows "Update & restart"; when the download is ready it restarts by itself unless the app is in the background or a Clock timer / stopwatch is running (then "Install & restart"). With tabs at the bottom the bar sits above the tab bar.
+- `config/app-config.json` (read from GitHub at most once a day, cached; see `config/README.md`): `updates.banner`, `checkEveryHours`, `hideDays`, and the must-update fields `requiredCode` (minimum Play version code, 0 = off), `requiredText` (up to 40 letters), `requiredUntil` (date like `25-Dec-2026`, blank = no end date). A must-update bar has no ✕ and ignores hide and `banner:false`.
+- Play version code: `play/version.properties` (99 on 19 Dec 2026). Upload only the newest green build. Uploads are manual for now. Planned, not built: automatic upload to Internal testing from GitHub with a service account (secret `PLAY_SERVICE_ACCOUNT_JSON`) and an optional Production track per build; promotion to Production stays a click in Play Console. Waiting for his Google Cloud and Play Console steps.
+- TO REMOVE BEFORE PRODUCTION: the temporary "Screens 0.1.x · Play code N" line in Settings → App updates. Remind him when he says "let's move to production".
+
+**Features added since early December (key facts)**
+- Plan system (`window.ayuPlan`, `src/care/0630-plan-20261201-js.html`): trial, premium, guest, grace period with a subscription banner and a read-only lock after the plan ends (tabs stay readable, Backup stays open). Firebase: `grants/{email}` has `start` (future activation date) and optional `days`; `subs/{uid}` and `nameLower` / `endAt` exist on trials. His own checks: published Firestore rules must match `firebase/firestore.rules`; restrict the API keys.
+- Settings → Notifications → **System** rows (app only, `0714`): Notifications, Alarms & reminders, Full-screen alarms (Android 14+), Run in background, each with a dot, text and a button (Manage / Allow / Open). Run in background opens the app's battery page (`openAppSettings`, native intent with a fallback to App info). Rows appear when the System tab opens.
+- Clock (Alerts tab): bar order Alarm | Stopwatch | Timer | World Clock | Reminders; the Timer ends exactly on time; every Clock pop-up (Alarm, Timer, Reminders, "Repeat for", date pickers) is Clock blue `#4098bd` (`0713`, `0718`); "Repeat for" shows "Set time" until the Timer length is set.
+- Tabs top or bottom (Settings → Tab; `localStorage ayuBase6-tabpos`, class `ayu-tp-bottom`): the Top / Bottom and Left / Right tiles are same-size boxes; bottom tabs are see-through so the page picture (festival or default) shows through, same as the top tabs; the label glow is on both. The update bar and the tour panel (Skip / Back / Next) sit above the bottom tabs. The menu icon row keeps its positions in the menu and in section views.
+- Backup: Settings → Data & backup saves to a file and restores; in the app "Save a copy in the cloud" keeps a copy in the user's Google account. Uninstalling removes local data.
+
+## Older notes (Nov to early Dec 2026) — parts are out of date (with/without Cloudflare builds, "commit only when told")
 
 ## Features built so far (key facts)
 - **Footer icons** (order): Backup, Settings, Announcements (solid megaphone), Help, Legal, Other sites. Each takes the open section's colour (`--footer-accent`). Dots: Backup amber (backup due), Settings (notifications or cookies on), Announcements (unread), Help (notification problem).
