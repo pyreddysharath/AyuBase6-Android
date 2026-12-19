@@ -589,7 +589,7 @@
 
   // ── Google Play version: in-app update (flexible). The page asks Google Play (not the website, not Firebase) when the app opens or
   // comes to the front, at most every 6 hours. A banner at the foot of every tab (in the tab's colour) offers Update; Google Play
-  // downloads it while the app keeps working; then Restart. The × hides the banner for 7 days (a newer version shows it again at once). ──
+  // downloads it while the app keeps working; then Install & restart. The × hides the banner for 7 days (a newer version shows it again at once). ──
   var PU = (typeof C.registerPlugin === 'function') ? C.registerPlugin('AyuPlayUpdate') : (C.Plugins && C.Plugins.AyuPlayUpdate);
   var pNote = false, PK = 'ayuPlayUpd', PHIDE = 'ayuPlayUpdHide', PGAP = 6 * 3600 * 1000, PHIDE_MS = 7 * 86400 * 1000, pbarClosed = false, pBusy = false;
   function pGet(k){ try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
@@ -710,7 +710,7 @@
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
     t.textContent = mode === 'new' ? 'New version available' : (mode === 'dl' ? 'Downloading update…' : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
     pb.hidden = mode !== 'dl'; if(mode === 'dl') pb.firstChild.style.width = (upd.pct || 0) + '%';
-    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Restart' : 'Update';
+    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Install & restart' : 'Update';
     b.querySelector('.ub-x').style.display = mode === 'note' ? 'none' : '';
   }
   window.addEventListener('ayu-update-info', barPaint);
