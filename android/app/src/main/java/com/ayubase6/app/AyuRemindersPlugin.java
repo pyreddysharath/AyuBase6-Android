@@ -322,6 +322,11 @@ public class AyuRemindersPlugin extends Plugin {
         r.put("notifications", notificationState());
         r.put("exactAlarm", ReminderScheduler.canExact(getContext()));
         r.put("batteryUnrestricted", batteryUnrestricted());
+        try {   // "Allow background usage" as some phones show it: background running is not restricted for this app
+            android.app.AppOpsManager ao = (android.app.AppOpsManager) getContext().getSystemService(android.content.Context.APP_OPS_SERVICE);
+            int m = ao.checkOpNoThrow("android:run_any_in_background", android.os.Process.myUid(), getContext().getPackageName());
+            r.put("bgAllowed", m == android.app.AppOpsManager.MODE_ALLOWED);
+        } catch (Throwable ignored) {}
         if (Build.VERSION.SDK_INT >= 34) {   // Android 14+: full-screen alarms over the lock screen (Settings → System)
             try { r.put("fullScreen", ((android.app.NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent()); } catch (Exception ignored) {}
         }
@@ -573,7 +578,13 @@ public class AyuRemindersPlugin extends Plugin {
         if (NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) {
             // already on: just open Android's page for Ayu Base6 (its switch turns them off)
             try { getActivity().startActivity(i); } catch (Exception e) {
-                try { getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()))); } catch (Exception ignored) {}
+                Uri pkg = Uri.parse("package:" + getContext().getPackageName());
+        boolean done = false;
+        try {   // the app's own battery page (where "Allow background usage" is); many phones have it, the others fall back to the app info page
+            Intent bi = new Intent("android.settings.VIEW_ADVANCED_POWER_USAGE_DETAIL", pkg);
+            if (bi.resolveActivity(getContext().getPackageManager()) != null) { getActivity().startActivity(bi); done = true; }
+        } catch (Exception ignored) {}
+        if (!done) { try { getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)); } catch (Exception ignored) {} }
             }
             call.resolve(status()); return;
         }
