@@ -259,6 +259,7 @@ public class AyuRemindersPlugin extends Plugin {
     }
     @PluginMethod
     public void subNotices(PluginCall call) {
+        try { SubNotice.cfg(getContext(), call.getInt("grace", 3), call.getBoolean("n7", true), call.getBoolean("n1", true), call.getBoolean("nday", true), call.getBoolean("nend", true)); } catch (Exception ignored) { }
         try { SubNotice.plan(getContext(), (long) call.getDouble("end", 0d).doubleValue(), call.getBoolean("renew", false), call.getString("src", "play"), call.getBoolean("on", false)); } catch (Exception ignored) { }
         call.resolve();
     }

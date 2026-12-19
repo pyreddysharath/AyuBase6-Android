@@ -51,7 +51,7 @@
   };
   // Free-trial notices (7, 3 and 1 days before the end, and at the end): the page hands over the end time
   window.ayuTrialNotices = function(end, on){ try{ if(P.trialNotices) P.trialNotices({ end:Number(end)||0, on:!!on }); }catch(e){} };
-  window.ayuSubNotices = function(end, renew, src, on){ try{ if(P.subNotices) P.subNotices({ end:Number(end)||0, renew:!!renew, src:String(src||'play'), on:!!on }); }catch(e){} };
+  window.ayuSubNotices = function(end, renew, src, on){ try{ if(P.subNotices) P.subNotices({ end:Number(end)||0, renew:!!renew, src:String(src||'play'), on:!!on, grace:cfgNum('subscription.graceDays', 3, 1, 7), n7:cfgOn('subscription.notice7Days', true), n1:cfgOn('subscription.notice1Day', true), nday:cfgOn('subscription.noticeLastDay', true), nend:cfgOn('subscription.noticeEndDay', true) }); }catch(e){} };
   function noop(){}
   function ls(k, v){ try{ if(arguments.length > 1) localStorage.setItem(k, v); else return localStorage.getItem(k); }catch(e){} }
 
@@ -382,7 +382,7 @@
   function showBlockedCard(){
     var card = document.getElementById('ayu-blocked-card');
     if(perm !== 'denied' && ls(BLOCK_KEY)) ls(BLOCK_KEY, '');   // allowed again: a later block asks again
-    var want = perm === 'denied' && wantsNotifications() && !ls(BLOCK_KEY) && document.body;   // "Later" is final
+    var want = perm === 'denied' && wantsNotifications() && cfgOn('asks.notifications', true) && !ls(BLOCK_KEY) && document.body;   // "Later" is final
     if(!want){ if(card) card.remove(); return; }
     if(card) return;
     var ex = document.getElementById('ayu-exact-card'); if(ex) ex.remove();
@@ -395,7 +395,11 @@
   // ── "Alarms & reminders" permission: without it Android may deliver reminders some minutes late ──
   // Asking for a permission: only when it was on before and is off now (an update can turn it off), or never asked yet.
   // "Later" on its card is final. Turning the permission on starts it fresh, so a later reset asks again.
+  // the switch panel (config/app-config.json, read by the page): missing or no copy yet = the built-in value
+  function cfgOn(path, def){ try{ return window.ayuCfg ? window.ayuCfg.on(path, def) : def; }catch(e){ return def; } }
+  function cfgNum(path, def, min, max){ try{ return window.ayuCfg ? window.ayuCfg.num(path, def, min, max) : def; }catch(e){ return def; } }
   function permAsk(name, on, active){
+    if(!on && !cfgOn('asks.' + ({ exact:'exactAlarms', fs:'fullScreenAlarms', battery:'battery', notif:'notifications' }[name] || name), true)) return false;   // switched off in the config file
     var AK = 'ayuAsk_' + name, LK = 'ayuLast_' + name, ask = ls(AK), last = ls(LK);
     if(on){ if(ask) ls(AK, ''); ls(LK, 'on'); return false; }
     if(!active) return false;                   // no alarm or reminder set: nothing to ask for
@@ -587,7 +591,7 @@
   var pNote = false, PK = 'ayuPlayUpd', PHIDE = 'ayuPlayUpdHide', PGAP = 6 * 3600 * 1000, PHIDE_MS = 7 * 86400 * 1000, pbarClosed = false, pBusy = false;
   function pGet(k){ try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
   function pSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-  function pHidden(code){ var h = pGet(PHIDE); return !!(h && code <= h.code && Date.now() >= h.at && Date.now() - h.at < PHIDE_MS); }
+  function pHidden(code){ var h = pGet(PHIDE); return !!(h && code <= h.code && Date.now() >= h.at && Date.now() - h.at < cfgNum('updates.hideDays', 7, 1, 30) * 86400 * 1000); }
   function playCheck(manual, loud){
     if(!PU || typeof PU.check !== 'function'){ if(manual){ upd.error = 'failed'; upd.checkedAt = Date.now(); updEvent(); } return Promise.resolve(upd); }
     if(pBusy) return Promise.resolve(upd);
@@ -614,7 +618,7 @@
     if(state.store !== 'play') return;
     if(upd.phase === 'downloading' || upd.phase === 'ready'){ playCheck(false, false); return; }   // back from another app: it may have finished downloading
     var last = +(localStorage.getItem(AUTO_KEY) || 0);
-    if(last && Date.now() - last < PGAP && Date.now() >= last) return;
+    if(last && Date.now() - last < cfgNum('updates.checkEveryHours', 6, 1, 72) * 3600 * 1000 && Date.now() >= last) return;
     playCheck(false, false);
   }
   var pStarting = false;
@@ -689,11 +693,13 @@
     if(state.store !== 'play' || !document.body) return;
     var mode = '';
     var sa = document.getElementById('sec-appupd') || document.getElementById('sec-app'), onAU = !!(sa && sa.getClientRects().length && getComputedStyle(sa).display !== 'none');   // Info → App Update shows the same Update button: no banner there
-    if(pNote) mode = 'note';   // "App updated": the first open on a newer version, for a few seconds
+    var subOn = !!(window.ayuSubBarOn && window.ayuSubBarOn());   // the subscription banner is showing: it takes the place of this one
+    if(subOn) mode = '';
+    else if(pNote) mode = 'note';   // "App updated": the first open on a newer version, for a few seconds
     else if(onAU) mode = '';
     else if(upd.phase === 'ready' && !pbarClosed) mode = 'ready';
     else if(upd.phase === 'downloading' && !pbarClosed) mode = 'dl';
-    else if(!upd.phase && upd.latest && !pHidden(upd.latest.versionCode || 0)) mode = 'new';
+    else if(!upd.phase && upd.latest && cfgOn('updates.banner', true) && !pHidden(upd.latest.versionCode || 0)) mode = 'new';
     if(!mode && !bar) return;
     var b = barBuild(), on = !!mode;
     b.classList.toggle('on', on); document.documentElement.classList.toggle('ayu-has-upd-bar', on);
