@@ -617,12 +617,25 @@
       updEvent(); return upd;
     }, function(){ pBusy = false; if(upd.phase === 'checking') upd.phase = ''; if(manual) upd.error = 'failed'; updEvent(); return upd; });
   }
-  function playAuto(){
+  function playAuto(onOpen){
     if(state.store !== 'play') return;
+    if(onOpen === true){ playCheck(false, false); return; }   // every time the app opens: look straight away
     if(upd.phase === 'downloading' || upd.phase === 'ready'){ playCheck(false, false); return; }   // back from another app: it may have finished downloading
     var last = +(localStorage.getItem(AUTO_KEY) || 0);
-    if(last && Date.now() - last < cfgNum('updates.checkEveryHours', 6, 1, 72) * 3600 * 1000 && Date.now() >= last) return;
+    if(last && Date.now() - last < cfgNum('updates.checkEveryHours', 1, 1, 72) * 3600 * 1000 && Date.now() >= last) return;
     playCheck(false, false);
+  }
+  // Must-update (config file): builds older than updates.requiredCode get the bar without the X, until updates.requiredUntil (if given)
+  function pReq(){
+    var code = cfgNum('updates.requiredCode', 0, 0, 999999), mine = upd.mine && upd.mine.code;
+    if(!(code > 0) || !mine || mine >= code) return null;
+    var until = '';
+    try{ until = String(window.ayuCfg.get('updates.requiredUntil', '') || ''); }catch(e){}
+    var m = /^\s*(\d{1,2})-([A-Za-z]{3})-(\d{4})\s*$/.exec(until);
+    if(m){ var mo = 'jan feb mar apr may jun jul aug sep oct nov dec'.indexOf(m[2].toLowerCase()) / 4, end = new Date(+m[3], mo, +m[1], 23, 59, 59);
+      if(mo === (mo | 0) && mo >= 0 && Date.now() > end.getTime()) return null; }
+    var tx = ''; try{ tx = String(window.ayuCfg.get('updates.requiredText', '') || '').trim().slice(0, 40); }catch(e){}
+    return { text: tx || 'Update required' };
   }
   var pStarting = false;
   function playStart(){
@@ -650,9 +663,9 @@
       else if(st === 'failed' || st === 'canceled'){ upd.phase = ''; }
       updEvent();
     }); }catch(e){}
-    setTimeout(playAuto, 1500);
+    setTimeout(function(){ playAuto(true); }, 1500);
   });
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden && state.store === 'play') setTimeout(playAuto, 800); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && state.store === 'play') setTimeout(function(){ playAuto(); }, 800); });
   // The banner
   var bar = null;
   function barBuild(){
@@ -694,24 +707,24 @@
   }
   function barPaint(){
     if(state.store !== 'play' || !document.body) return;
-    var mode = '';
+    var mode = '', req = pReq();
     var sa = document.getElementById('sec-appupd') || document.getElementById('sec-app'), onAU = !!(sa && sa.getClientRects().length && getComputedStyle(sa).display !== 'none');   // Info → App Update shows the same Update button: no banner there
     var subOn = !!(window.ayuSubBarOn && window.ayuSubBarOn());   // the subscription banner is showing: it takes the place of this one
     if(subOn) mode = '';
     else if(pNote) mode = 'note';   // "App updated": the first open on a newer version, for a few seconds
     else if(onAU) mode = '';
-    else if(upd.phase === 'ready' && !pbarClosed) mode = 'ready';
-    else if(upd.phase === 'downloading' && !pbarClosed) mode = 'dl';
-    else if(!upd.phase && upd.latest && cfgOn('updates.banner', true) && !pHidden(upd.latest.versionCode || 0)) mode = 'new';
+    else if(upd.phase === 'ready' && (!pbarClosed || req)) mode = 'ready';
+    else if(upd.phase === 'downloading' && (!pbarClosed || req)) mode = 'dl';
+    else if(!upd.phase && upd.latest && (req || (cfgOn('updates.banner', true) && !pHidden(upd.latest.versionCode || 0)))) mode = 'new';
     if(!mode && !bar) return;
     var b = barBuild(), on = !!mode;
     b.classList.toggle('on', on); document.documentElement.classList.toggle('ayu-has-upd-bar', on);
     if(!on) return;
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
-    t.textContent = mode === 'new' ? 'New version available' : (mode === 'dl' ? 'Downloading update…' : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
+    t.textContent = mode === 'new' ? (req ? req.text : 'New version available') : (mode === 'dl' ? 'Downloading update…' : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
     pb.hidden = mode !== 'dl'; if(mode === 'dl') pb.firstChild.style.width = (upd.pct || 0) + '%';
     go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Install & restart' : 'Update';
-    b.querySelector('.ub-x').style.display = mode === 'note' ? 'none' : '';
+    b.querySelector('.ub-x').style.display = (mode === 'note' || req) ? 'none' : '';
   }
   window.addEventListener('ayu-update-info', barPaint);
   setInterval(function(){ if(state.store === 'play' && document.body) barPaint(); }, 400);   // follows the screen: gone on App Update, back on the others
