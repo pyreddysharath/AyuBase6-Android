@@ -315,7 +315,7 @@
     P.setRules({ rules:rules }).then(function(r){
       lastSent = body; state.active = !!rules; state.error = '';
       state.next = (r && r.next) || null; state.exact = !(r && r.exact === false);
-      showExactCard();
+      showExactCard(); showBatteryCard();
     }).catch(function(e){ lastSent = null; state.error = String(e && e.message || e); })
       .then(function(){ busy = false; if(again){ again = false; setTimeout(sync, 0); } });
   }
@@ -368,7 +368,8 @@
       }
       var ex = !(r && r.exactAlarm === false);
       if(ex !== state.exact){ state.exact = ex; sync(true); }
-      showExactCard(); showBlockedCard();
+      if(r && typeof r.batteryUnrestricted === 'boolean') state.battery = r.batteryUnrestricted;
+      showExactCard(); showBlockedCard(); showBatteryCard();
       return r;
     }).catch(noop);
   }
@@ -385,7 +386,7 @@
     if(!want){ if(card) card.remove(); return; }
     if(card) return;
     var ex = document.getElementById('ayu-exact-card'); if(ex) ex.remove();
-    permSheet('ayu-blocked-card', 'Notifications are off', 'Notifications are off', 'Turn on notifications for AyuBase6 to get your reminders. The app comes back here once they are on.', 'Open settings',
+    permSheet('ayu-blocked-card', 'Notifications are off', 'Notifications are off', 'Turn on notifications to get your reminders.', 'Open settings',
       function(){ P.openNotificationSettings().catch(noop); }, function(){ ls(BLOCK_KEY, 'done'); });
   }
   // Allowed in Android settings: the phone brings the app back and tells us; refresh everything at once.
@@ -424,8 +425,20 @@
     var want = permAsk('exact', state.exact, state.active) && document.body && !document.getElementById('ayu-blocked-card');
     if(!want){ if(card) card.remove(); return; }
     if(card) return;
-    permSheet('ayu-exact-card', 'Allow exact reminders', 'Reminders on time', 'Allow “Alarms &amp; reminders” for AyuBase6 so reminders arrive at the exact minute.', 'Allow',
+    permSheet('ayu-exact-card', 'Allow exact reminders', 'Reminders on time', 'Allow “Alarms &amp; reminders” so reminders ring on the exact minute.', 'Allow',
       function(){ P.openExactAlarmSettings().catch(noop); }, function(){ ls('ayuAsk_exact', 'done'); });
+  }
+  // ── Battery: "Unrestricted" keeps reminders on time on phones with strict battery savers. Asked once, after a reminder is on ──
+  function showBatteryCard(){
+    var card = document.getElementById('ayu-battery-card');
+    if(typeof state.battery !== 'boolean' || !document.body) return;
+    if(state.battery){ ls('ayuLast_battery', 'on'); if(card) card.remove(); return; }
+    if(card) return;
+    if(document.querySelector('.ayu-upd-dlg')) return;   // one pop-up at a time; asked on a later check
+    if(!permAsk('battery', false, state.active)) return;
+    permSheet('ayu-battery-card', 'Keep reminders on time', 'Keep reminders on time', 'Let AyuBase6 run in the background.', 'Allow',
+      function(){ ls('ayuAsk_battery', 'done'); var c = document.getElementById('ayu-battery-card'); if(c) c.remove(); state.openBattery(); },
+      function(){ ls('ayuAsk_battery', 'done'); });
   }
   function addStyle(){
     var st = document.createElement('style'); st.id = 'ayu-android-bridge-css';
@@ -707,12 +720,12 @@
           + '.ayu-upd-dlg .ud-ic svg{width:14px;height:14px}'
           + '.ayu-upd-dlg .ud-t{display:block;font-weight:800;font-size:.94rem;color:var(--footer-accent,#6f9a1c)}'
           + '.ayu-upd-dlg .ud-p{margin:0;font-size:.78rem;line-height:1.35;color:#475569}'
-          + '.ayu-upd-dlg .ud-btns{display:flex;gap:8px;margin-top:6px}'
-          + '.ayu-upd-dlg .ud-btns button{border-radius:10px;padding:6px 12px;font:inherit;font-size:.86rem;font-weight:800;cursor:pointer}'
+          + '.ayu-upd-dlg .ud-btns{display:flex;gap:8px;margin-top:8px}'
+          + '.ayu-upd-dlg .ud-btns button{border-radius:10px;padding:3px 12px;font:inherit;font-size:.84rem;line-height:1.25;font-weight:800;cursor:pointer}'
           + '.ayu-upd-dlg .ud-later{flex:1;background:#fff;border:1.5px solid color-mix(in srgb,var(--footer-accent,#6f9a1c) 30%,#fff);color:var(--footer-accent,#6f9a1c)}'
           + '.ayu-upd-dlg .ud-go{flex:2;border:0;background:var(--footer-accent,#6f9a1c);color:#fff}'
-          + '.ayu-fs-dlg .ud-card{margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));position:relative;overflow:hidden}'
-          + '.ayu-fs-dlg .ud-hills{display:block;position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(12px + env(safe-area-inset-bottom,0px));color:var(--footer-accent,#6f9a1c);pointer-events:none}';
+          + '.ayu-fs-dlg .ud-card{margin:0;border-radius:18px 18px 0 0;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));position:relative;overflow:hidden}'
+          + '.ayu-fs-dlg .ud-hills{display:block;position:absolute;left:0;right:0;bottom:0;width:100%;height:max(8px,env(safe-area-inset-bottom,0px));color:var(--footer-accent,#6f9a1c);pointer-events:none}';
         document.head.appendChild(cs);
       }
   }
@@ -732,7 +745,7 @@
       dlgCss();
       var b = document.createElement('div'); b.className = 'ayu-upd-dlg ayu-fs-dlg'; b.id = 'ayu-fs-card'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Full-screen alarms are off');
       b.innerHTML = '<div class="ud-card"><div class="ud-grab"></div><div class="ud-head"><div class="ud-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/></svg></div><div><b class="ud-t">Full-screen alarms are off</b>'
-        + '<p class="ud-p">Full-screen alarms are off for AyuBase6. Allow it so alarms open on a locked phone.</p></div></div>'
+        + '<p class="ud-p">Allow full-screen alarms so they open on a locked phone.</p></div></div>'
         + '<div class="ud-btns"><button type="button" class="ud-later">Later</button><button type="button" class="ud-go">Allow</button></div>'
         + '<svg class="ud-hills" viewBox="0 0 391 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40Q90 10 190 38T391 26V70H0Z" fill="currentColor" opacity=".22"/><path d="M0 52Q110 28 220 52T391 44V70H0Z" fill="currentColor" opacity=".42"/><path d="M0 62Q120 46 250 62T391 58V70H0Z" fill="currentColor" opacity=".85"/></svg></div>';
       b.querySelector('.ud-later').addEventListener('click', function(){ ls('ayuAsk_fs', 'done'); b.remove(); });
