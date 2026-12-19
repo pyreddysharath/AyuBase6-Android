@@ -623,6 +623,7 @@
     }).then(function(r){
       pBusy = false; upd.checkedAt = Date.now();
       if(!r || r.ok === false){ upd.error = navigator.onLine === false ? 'offline' : 'failed'; if(upd.phase === 'checking') upd.phase = ''; if(!manual){ upd.error = ''; if(pTry < 3){ pTry++; setTimeout(function(){ playCheck(false, false); }, [4000, 15000, 45000][pTry - 1]); } } }
+      else if(pStarting){ updEvent(); }   // Google's window is open: leave the screen as it is
       else {
         pTry = 0;
         upd.latest = r.available ? { versionCode:Number(r.code) || 0 } : null;
@@ -675,7 +676,8 @@
     if(cur){ if(seen && cur > seen){ pNote = true; setTimeout(function(){ pNote = false; barPaint(); }, 4000); barPaint(); } ls('ayuSeenVer', String(cur)); }
     try{ if(PU) PU.addListener('playUpdate', function(d){
       var st = d && d.status;
-      if(st === 'downloading'){ upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
+      if(st === 'downloading'){ if(pStarting) return;   // Google's own window is still open: no bar yet (it starts when the person taps Update there)
+        upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
       else if(st === 'downloaded'){ pbarClosed = false;
         var go = false;
         if(pAuto){ pAuto = false; var busy = false; try{ busy = !!(window.ayuClockBusy && window.ayuClockBusy()); }catch(e){}
