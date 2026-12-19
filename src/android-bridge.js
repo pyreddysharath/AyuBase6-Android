@@ -756,9 +756,9 @@
     b.classList.toggle('on', on); document.documentElement.classList.toggle('ayu-has-upd-bar', on);
     if(!on) return;
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
-    t.textContent = mode === 'new' ? (req ? req.text : 'New version available') : (mode === 'dl' ? 'Downloading update…' : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
+    t.textContent = mode === 'new' ? (req ? req.text : 'New version available') : (mode === 'dl' ? ((upd.pct || 0) >= 100 ? 'Restarting…' : 'Updating… ' + (upd.pct || 0) + '%') : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
     pb.hidden = mode !== 'dl'; if(mode === 'dl') pb.firstChild.style.width = (upd.pct || 0) + '%';
-    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Install & restart' : 'Update & restart';
+    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Restart now' : 'Update & restart';
     b.querySelector('.ub-x').style.display = (mode === 'note' || req) ? 'none' : '';
   }
   window.addEventListener('ayu-update-info', barPaint);
