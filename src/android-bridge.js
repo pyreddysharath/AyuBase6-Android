@@ -676,9 +676,13 @@
     try{ if(PU) PU.addListener('playUpdate', function(d){
       var st = d && d.status;
       if(st === 'downloading'){ upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
-      else if(st === 'downloaded'){ upd.phase = 'ready'; pbarClosed = false;
+      else if(st === 'downloaded'){ pbarClosed = false;
+        var go = false;
         if(pAuto){ pAuto = false; var busy = false; try{ busy = !!(window.ayuClockBusy && window.ayuClockBusy()); }catch(e){}
-          if(!document.hidden && !busy) setTimeout(playRestart, 700); }   // app on screen and no timer running: restart now; otherwise the bar offers Install & restart
+          go = !document.hidden && !busy; }   // app on screen and no timer running: restart now; otherwise the bar offers Install & restart
+        if(go){ upd.phase = 'downloading'; upd.pct = 100; setTimeout(playRestart, 700);   // the bar stays full (no flash of "Install & restart") until Google restarts the app
+          setTimeout(function(){ if(upd.phase === 'downloading' && upd.pct === 100){ upd.phase = 'ready'; updEvent(); } }, 8000); }   // still here after 8 s: offer the button
+        else upd.phase = 'ready';
       }
       else if(st === 'failed' || st === 'canceled'){ upd.phase = ''; pAuto = false; }
       updEvent();
