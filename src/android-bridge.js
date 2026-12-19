@@ -414,6 +414,7 @@
   // ── "Alarms & reminders" permission: without it Android may deliver reminders some minutes late ──
   // The permission pop-ups share one design: the section-coloured sheet with hills (same as "Full-screen alarms are off")
   function permSheet(id, label, title, text, goText, onGo, onLater){
+    if(document.getElementById('ayu-setup')) return null;   // the one-time set-up sheet is open: it asks for these; they are asked later if still needed
     dlgCss();
     var b = document.createElement('div'); b.className = 'ayu-upd-dlg ayu-fs-dlg'; b.id = id; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', label);
     b.innerHTML = '<div class="ud-card"><div class="ud-grab"></div><div class="ud-head"><div class="ud-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/></svg></div><div><b class="ud-t">' + title + '</b>'
@@ -767,6 +768,7 @@
   function fsNotice(tries){
     tries = tries || 0;
     if(typeof P.soundCheck !== 'function') return;
+    if(document.getElementById('ayu-setup')){ setTimeout(function(){ fsNotice(tries); }, 5000); return; }   // the set-up sheet is open
     if(document.querySelector('.ayu-upd-dlg') && tries < 6){ setTimeout(function(){ fsNotice(tries + 1); }, 5000); return; }   // one pop-up at a time
     P.soundCheck().then(function(r){
       if(!r || typeof r.fullScreen !== 'boolean') return;   // not asked by this Android
