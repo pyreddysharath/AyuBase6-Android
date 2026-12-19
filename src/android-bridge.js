@@ -664,6 +664,11 @@
     pStarting = true; upd.error = ''; pbarClosed = false; pAuto = true;   // one tap: it restarts by itself when the download ends
     return PU.start().then(function(){ pStarting = false; if(!upd.phase){ upd.phase = 'downloading'; upd.pct = 0; } updEvent(); }, function(){ pStarting = false; });
   }
+  var pRestartOnShow = false;
+  function pRestartSoon(){
+    setTimeout(playRestart, 700);
+    setTimeout(function(){ if(upd.phase === 'downloading' && upd.pct === 100){ upd.phase = 'ready'; updEvent(); } }, 8000);   // still here after 8 s: offer the button
+  }
   function playRestart(){ if(!PU || typeof PU.complete !== 'function') return Promise.resolve(); return PU.complete().catch(noop); }
   state.updateRestart = playRestart;
   storeP.then(function(s){
@@ -679,19 +684,21 @@
       if(st === 'downloading'){ if(pStarting) return;   // Google's own window is still open: no bar yet (it starts when the person taps Update there)
         upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
       else if(st === 'downloaded'){ pbarClosed = false;
-        var go = false;
-        if(pAuto){ pAuto = false; var busy = false; try{ busy = !!(window.ayuClockBusy && window.ayuClockBusy()); }catch(e){}
-          go = !document.hidden && !busy; }   // app on screen and no timer running: restart now; otherwise the bar offers Install & restart
-        if(go){ upd.phase = 'downloading'; upd.pct = 100; setTimeout(playRestart, 700);   // the bar stays full (no flash of "Install & restart") until Google restarts the app
-          setTimeout(function(){ if(upd.phase === 'downloading' && upd.pct === 100){ upd.phase = 'ready'; updEvent(); } }, 8000); }   // still here after 8 s: offer the button
-        else upd.phase = 'ready';
+        var busy = false; try{ busy = !!(window.ayuClockBusy && window.ayuClockBusy()); }catch(e){}
+        if(pAuto && !busy){ pAuto = false; upd.phase = 'downloading'; upd.pct = 100;   // the bar stays full (no "Install & restart" flash) until Google restarts the app
+          if(document.hidden) pRestartOnShow = true;   // Google's window is still in front: restart as soon as the app is back on screen
+          else pRestartSoon(); }
+        else { pAuto = false; upd.phase = 'ready'; }   // a timer is running (or the person did not start it): the button offers it
       }
       else if(st === 'failed' || st === 'canceled'){ upd.phase = ''; pAuto = false; }
       updEvent();
     }); }catch(e){}
     setTimeout(function(){ playAuto(true); }, 1500);
   });
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden && state.store === 'play') setTimeout(function(){ playAuto(); }, 800); });
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && pRestartOnShow){ pRestartOnShow = false; pRestartSoon(); return; }
+    if(!document.hidden && state.store === 'play') setTimeout(function(){ playAuto(); }, 800);
+  });
   // The banner
   var bar = null;
   function barBuild(){
