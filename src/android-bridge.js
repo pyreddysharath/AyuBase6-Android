@@ -584,7 +584,7 @@
   // comes to the front, at most every 6 hours. A banner at the foot of every tab (in the tab's colour) offers Update; Google Play
   // downloads it while the app keeps working; then Restart. The × hides the banner for 7 days (a newer version shows it again at once). ──
   var PU = (typeof C.registerPlugin === 'function') ? C.registerPlugin('AyuPlayUpdate') : (C.Plugins && C.Plugins.AyuPlayUpdate);
-  var PK = 'ayuPlayUpd', PHIDE = 'ayuPlayUpdHide', PGAP = 6 * 3600 * 1000, PHIDE_MS = 7 * 86400 * 1000, pbarClosed = false, pBusy = false;
+  var pNote = false, PK = 'ayuPlayUpd', PHIDE = 'ayuPlayUpdHide', PGAP = 6 * 3600 * 1000, PHIDE_MS = 7 * 86400 * 1000, pbarClosed = false, pBusy = false;
   function pGet(k){ try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
   function pSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   function pHidden(code){ var h = pGet(PHIDE); return !!(h && code <= h.code && Date.now() >= h.at && Date.now() - h.at < PHIDE_MS); }
@@ -634,6 +634,8 @@
     if(k && k.code && upd.mine && k.code > upd.mine.code){ upd.latest = { versionCode:k.code }; upd.checkedAt = k.at; }
     else if(k && k.at) upd.checkedAt = k.at;
     updEvent();
+    var cur = upd.mine && upd.mine.code, seen = +(ls('ayuSeenVer') || 0);   // first open on a newer version: a short "App updated" note
+    if(cur){ if(seen && cur > seen){ pNote = true; setTimeout(function(){ pNote = false; barPaint(); }, 4000); barPaint(); } ls('ayuSeenVer', String(cur)); }
     try{ if(PU) PU.addListener('playUpdate', function(d){
       var st = d && d.status;
       if(st === 'downloading'){ upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
@@ -687,7 +689,8 @@
     if(state.store !== 'play' || !document.body) return;
     var mode = '';
     var sa = document.getElementById('sec-appupd') || document.getElementById('sec-app'), onAU = !!(sa && sa.getClientRects().length && getComputedStyle(sa).display !== 'none');   // Info → App Update shows the same Update button: no banner there
-    if(onAU) mode = '';
+    if(pNote) mode = 'note';   // "App updated": the first open on a newer version, for a few seconds
+    else if(onAU) mode = '';
     else if(upd.phase === 'ready' && !pbarClosed) mode = 'ready';
     else if(upd.phase === 'downloading' && !pbarClosed) mode = 'dl';
     else if(!upd.phase && upd.latest && !pHidden(upd.latest.versionCode || 0)) mode = 'new';
@@ -696,9 +699,10 @@
     b.classList.toggle('on', on); document.documentElement.classList.toggle('ayu-has-upd-bar', on);
     if(!on) return;
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
-    t.textContent = mode === 'new' ? 'New version available' : (mode === 'dl' ? 'Downloading update…' : 'Update ready');
+    t.textContent = mode === 'new' ? 'New version available' : (mode === 'dl' ? 'Downloading update…' : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
     pb.hidden = mode !== 'dl'; if(mode === 'dl') pb.firstChild.style.width = (upd.pct || 0) + '%';
-    go.hidden = mode === 'dl'; go.textContent = mode === 'ready' ? 'Restart' : 'Update';
+    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Restart' : 'Update';
+    b.querySelector('.ub-x').style.display = mode === 'note' ? 'none' : '';
   }
   window.addEventListener('ayu-update-info', barPaint);
   setInterval(function(){ if(state.store === 'play' && document.body) barPaint(); }, 400);   // follows the screen: gone on App Update, back on the others
