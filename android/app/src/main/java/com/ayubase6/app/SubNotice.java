@@ -26,7 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *  - At the end: a gift just ends. A Google Play subscription is checked with the Play Store app first (it may have renewed).
  *      renewed            -> the new end date is kept, the alarms are set again, nothing is said
  *      confirmed ended    -> one notice "has ended" and the reminders and alarms are paused
- *      no answer (offline)-> Premium stays on for up to 7 days; one gentle notice, and a new check once a day. After 7 days it ends.
+ *      no answer (offline)-> Premium stays on for up to 7 days; one gentle notice, and a new check once a day. On day 6 (10 AM) one more notice
+ *                            "Connect to the internet today" if there is still no answer. After 7 days it ends.
  * The page hands over the end time (plan()) whenever the plan is known, and clears the pause as soon as a live plan is handed over.
  */
 public class SubNotice extends BroadcastReceiver {
@@ -61,10 +62,10 @@ public class SubNotice extends BroadcastReceiver {
         if (am == null) return;
         SharedPreferences sp = prefs(c);
         long end = sp.getLong("end", 0L), now = System.currentTimeMillis();
-        for (int i = 0; i < 4; i++) am.cancel(pending(c, i));
+        for (int i = 0; i < 5; i++) am.cancel(pending(c, i));
         if (end <= 0 || sp.getBoolean("done", false)) return;
-        long[] at = { tenAm(end - 7 * DAY), tenAm(end - DAY), end, sp.getLong("retry", 0L) };
-        for (int i = 0; i < 4; i++) {
+        long[] at = { tenAm(end - 7 * DAY), tenAm(end - DAY), end, sp.getLong("retry", 0L), tenAm(end + 6 * DAY) };   // [4] = day 6 of the offline grace
+        for (int i = 0; i < 5; i++) {
             if (at[i] > now) { try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at[i], pending(c, i)); } catch (Exception ignored) { } }
         }
         // the end has passed and no answer came yet (e.g. the phone was off): look again soon
@@ -94,7 +95,7 @@ public class SubNotice extends BroadcastReceiver {
             int i = intent.getIntExtra("i", -1);
             final SharedPreferences sp = prefs(c);
             final long end = sp.getLong("end", 0L);
-            if (i < 0 || i > 3 || end <= 0 || sp.getBoolean("done", false)) return;
+            if (i < 0 || i > 4 || end <= 0 || sp.getBoolean("done", false)) return;
             final boolean gift = "gift".equals(sp.getString("src", "play")), renew = sp.getBoolean("renew", false);
             if (i <= 1) {   // 7 days / 1 day before
                 if (renew && !gift) return;   // it renews by itself
@@ -103,6 +104,11 @@ public class SubNotice extends BroadcastReceiver {
                 show(c, (gift ? "Your Premium access ends in " : "Your subscription ends in ") + d + (d == 1 ? " day" : " days"),
                     gift ? "Your data stays safe. Your reminders and alarms pause when it ends."
                          : "It is not set to renew. Open Google Play to renew and keep your reminders and alarms running.");
+                return;
+            }
+            if (i == 4) {   // day 6 of the offline grace: still no answer from Google Play, one day left
+                if (gift || !sp.getBoolean("warned", false) || AnnouncementCheck.appVisible) return;
+                show(c, "Connect to the internet today", "We still could not check your subscription. Open the app online today to keep your reminders and alarms running.");
                 return;
             }
             if (end > System.currentTimeMillis() + 60000L) return;   // not the end yet (an alarm from an older end date)
