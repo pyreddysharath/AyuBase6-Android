@@ -358,6 +358,10 @@ public class AyuRemindersPlugin extends Plugin {
             r.put("versionCode", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode);
             r.put("versionName", pi.versionName);
         } catch (Exception ignored) {}
+        try {   // the phone's model and Android version, shown on Info > App Update
+            r.put("deviceModel", Build.MODEL == null ? "" : Build.MODEL);
+            r.put("osVersion", Build.VERSION.RELEASE == null ? "" : Build.VERSION.RELEASE);
+        } catch (Exception ignored) {}
         return r;
     }
 
