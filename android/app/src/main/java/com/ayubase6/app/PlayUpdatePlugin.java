@@ -83,6 +83,8 @@ public class PlayUpdatePlugin extends Plugin {
                     boolean avail = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
                             && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE);
                     o.put("ok", true);
+                    o.put("ua", info.updateAvailability());   // what Google Play said (1 = nothing newer, 2 = update available) - shown to admins
+                    o.put("flex", info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE));
                     o.put("available", avail);
                     o.put("code", info.availableVersionCode());
                     o.put("downloaded", downloaded);
@@ -95,6 +97,7 @@ public class PlayUpdatePlugin extends Plugin {
                 public void onFailure(Exception e) {
                     JSObject o = new JSObject();
                     o.put("ok", false);   // not installed from Google Play, or Google Play is not reachable
+                    o.put("err", String.valueOf(e.getMessage()).replaceAll("[^A-Za-z0-9 ._:()-]", "").trim());
                     o.put("available", false);
                     call.resolve(o);
                 }

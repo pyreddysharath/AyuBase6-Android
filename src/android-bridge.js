@@ -622,6 +622,7 @@
       return new Promise(function(ok){ setTimeout(function(){ ok(r); }, wait); });
     }).then(function(r){
       pBusy = false; upd.checkedAt = Date.now();
+      try{ window.AYU_PLAY_DIAG = { ok: !!(r && r.ok !== false), ua: r && r.ua, flex: !!(r && r.flex), avail: !!(r && r.available), code: Number(r && r.code) || 0, err: String((r && r.err) || '').split(':')[0].slice(0, 40) }; }catch(e){}   // for the admin Google Play box
       if(!r || r.ok === false){ upd.error = navigator.onLine === false ? 'offline' : 'failed'; if(upd.phase === 'checking') upd.phase = ''; if(!manual){ upd.error = ''; if(pTry < 3){ pTry++; setTimeout(function(){ playCheck(false, false); }, [4000, 15000, 45000][pTry - 1]); } } }
       else if(pStarting){ updEvent(); }   // Google's window is open: leave the screen as it is
       else {
