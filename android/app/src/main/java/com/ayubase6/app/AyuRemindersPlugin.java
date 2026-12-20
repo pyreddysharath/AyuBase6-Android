@@ -360,6 +360,7 @@ public class AyuRemindersPlugin extends Plugin {
         } catch (Exception ignored) {}
         try {   // the phone's model and Android version, shown on Info > App Update
             r.put("deviceModel", Build.MODEL == null ? "" : Build.MODEL);
+            r.put("deviceBrand", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER);
             r.put("osVersion", Build.VERSION.RELEASE == null ? "" : Build.VERSION.RELEASE);
         } catch (Exception ignored) {}
         return r;
