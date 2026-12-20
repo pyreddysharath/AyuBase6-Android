@@ -3,8 +3,7 @@ name: Android debug APK
 # Builds an installable debug APK from this repository plus the web app (pyreddysharath/AyuBase6.com).
 # The APK is attached to this run and published as the "debug-latest" pre-release (Releases page).
 # Run it by hand with "publish" ticked to also build the signed release APK and put it on the website:
-# a release in AyuBase6.com (download link .../releases/latest/download/AyuBase6.apk) and config/android-app.json,
-# which the website's "Get the app" and the app's update notice read.
+# the signed Google Play bundle (uploaded to Google Play). The website APK is no longer published: people get the app from Google Play.
 # Needs repository secrets: RELEASE_KEYSTORE_B64, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD,
 # and WEB_DEPLOY_TOKEN (fine-grained token, AyuBase6.com, Contents: read and write).
 on:
@@ -176,38 +175,6 @@ jobs:
           name: AyuBase6-play-bundle-${{ github.run_number }}
           path: play-out/*.aab
 
-      - name: Publish the release APK on ayubase6.com
-        if: github.event.inputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.WEB_DEPLOY_TOKEN }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then echo "::error::Secret WEB_DEPLOY_TOKEN is missing."; exit 1; fi
-          REPO=pyreddysharath/AyuBase6.com
-          NAME="0.1.${VERSION_CODE}"
-          SIZE=$(stat -c %s out/AyuBase6.apk)
-          # the same file again under a name and link of its own: the app's Download button uses this one, so a phone can never reuse an older AyuBase6.apk it saved before
-          cp out/AyuBase6.apk "out/AyuBase6-${NAME}.apk"
-          gh release create "app-v${VERSION_CODE}" out/AyuBase6.apk "out/AyuBase6-${NAME}.apk" -R "$REPO" --latest \
-            --title "AyuBase6 for Android ${NAME}" \
-            --notes "Android app ${NAME}. Download: https://github.com/${REPO}/releases/latest/download/AyuBase6.apk"
-          # The version file the website and the app read (small; committed to the website's main branch).
-          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" site
-          cat > site/config/android-app.json <<JSON
-          {
-            "versionCode": ${VERSION_CODE},
-            "versionName": "${NAME}",
-            "url": "https://github.com/${REPO}/releases/download/app-v${VERSION_CODE}/AyuBase6-${NAME}.apk",
-            "sizeBytes": ${SIZE},
-            "date": "$(date -u +%d-%b-%Y)",
-            "minAndroid": "8.0"
-          }
-          JSON
-          cd site
-          git config user.name "AyuBase6 build"
-          git config user.email "noreply@github.com"
-          git add config/android-app.json
-          git commit -m "Android app ${NAME} published" && git push origin HEAD:main
-
       - name: Publish as the "debug-latest" pre-release
         if: github.ref == 'refs/heads/main'
         env:
@@ -234,10 +201,15 @@ jobs:
         continue-on-error: true
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          GH_TOKEN: ${{ secrets.WEB_DEPLOY_TOKEN }}
         run: |
           [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] && exit 0
+          [ -z "$GH_TOKEN" ] && exit 0
           pip install --quiet google-auth requests
-          python3 scripts/play-status.py com.ayubase6.app play/status.json
+          # the file lives in the public website repo (config/play-status.json): the app's admin view reads it from there
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/pyreddysharath/AyuBase6.com.git" webstatus
+          python3 scripts/play-status.py com.ayubase6.app webstatus/config/play-status.json
+          cd webstatus
           git config user.name "AyuBase6 build"; git config user.email "noreply@github.com"
-          git add play/status.json
+          git add config/play-status.json
           git diff --cached --quiet || { git commit -m "Google Play versions file" && git pull -q --rebase origin main && git push origin HEAD:main; }

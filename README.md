@@ -12,4 +12,4 @@ Local build (needs Android SDK): `npm ci && WEB_DIR=../AyuBase6.com npm run sync
 Alarm tones (res/raw) after a tone change: `python3 scripts/make-tones.py`.
 Parity fixture after a change to the server rules: `node scripts/make-parity-fixture.mjs ../ayubase6-push/src/rules.js`.
 
-Google Play status for the admin view: `play/status.json`, updated at the end of each Play upload and by the workflow `.github/workflows/play-status.yml` (every 12 hours, and by hand). Run it by hand: GitHub → this repo → Actions → Google Play builds check → Run workflow. Details in `HANDOFF.md` ("Google Play status").
+Google Play status for the admin view: `config/play-status.json` in the website repo (pyreddysharath/AyuBase6.com), updated at the end of each Play upload and by the workflow `.github/workflows/play-status.yml` (every 12 hours, and by hand). Run it by hand: GitHub → this repo → Actions → Google Play builds check → Run workflow. Details in `HANDOFF.md` ("Google Play status").

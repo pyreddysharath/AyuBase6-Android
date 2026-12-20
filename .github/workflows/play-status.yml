@@ -1,7 +1,7 @@
 name: Google Play builds check
 
 # Every 12 hours (and by hand: Actions > Google Play builds check > Run workflow) reads which version is in Production
-# and in Internal testing on Google Play and saves it in play/status.json. The app's admin view reads that file.
+# and in Internal testing on Google Play and saves it in config/play-status.json of the website repo. The app's admin view reads that file.
 # Needs the secret PLAY_SERVICE_ACCOUNT_JSON, and "View app information" for that service account in Play Console.
 on:
   schedule:
@@ -25,6 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          WEB_DEPLOY_TOKEN: ${{ secrets.WEB_DEPLOY_TOKEN }}
         run: |
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::notice::PLAY_SERVICE_ACCOUNT_JSON is not set."; exit 0; fi
           # Google Play allows one open edit at a time: a look while a build is uploading would make that upload fail
@@ -32,7 +33,11 @@ jobs:
             echo "::notice::A build is running, so the check is skipped (the build refreshes the file by itself)."; exit 0
           fi
           pip install --quiet google-auth requests
-          python3 scripts/play-status.py com.ayubase6.app play/status.json
+          [ -z "$WEB_DEPLOY_TOKEN" ] && { echo "::notice::WEB_DEPLOY_TOKEN is not set."; exit 0; }
+          # the file lives in the public website repo (config/play-status.json): the app's admin view reads it from there
+          git clone --depth 1 "https://x-access-token:${WEB_DEPLOY_TOKEN}@github.com/pyreddysharath/AyuBase6.com.git" webstatus
+          python3 scripts/play-status.py com.ayubase6.app webstatus/config/play-status.json
+          cd webstatus
           git config user.name "AyuBase6 build"; git config user.email "noreply@github.com"
-          git add play/status.json
+          git add config/play-status.json
           git diff --cached --quiet || { git commit -m "Google Play versions file" && git pull -q --rebase origin main && git push origin HEAD:main; }
