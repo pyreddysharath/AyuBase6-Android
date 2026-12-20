@@ -28,6 +28,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to delete old saved build files (keeps the free Actions storage down)
 
 concurrency:
   group: android-debug
@@ -41,6 +42,15 @@ jobs:
       VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Delete old saved build files (frees Actions storage)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[].id' | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null 2>&1 || true
+          done
 
       - name: Check out the web app
         uses: actions/checkout@v4
@@ -144,6 +154,7 @@ jobs:
         with:
           name: AyuBase6-debug-${{ github.run_number }}
           path: out/*.apk
+          retention-days: 2
 
       - name: Build signed release APK
         if: github.event.inputs.publish == 'true'
@@ -174,6 +185,7 @@ jobs:
         with:
           name: AyuBase6-play-bundle-${{ github.run_number }}
           path: play-out/*.aab
+          retention-days: 2
 
       - name: Publish as the "debug-latest" pre-release
         if: github.ref == 'refs/heads/main'
