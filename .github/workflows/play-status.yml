@@ -1,11 +1,11 @@
 name: Google Play builds check
 
-# Once a day (and by hand: Actions > Google Play builds check > Run workflow) reads which version is in Production
+# Every 12 hours (and by hand: Actions > Google Play builds check > Run workflow) reads which version is in Production
 # and in Internal testing on Google Play and saves it in play/status.json. The app's admin view reads that file.
 # Needs the secret PLAY_SERVICE_ACCOUNT_JSON, and "View app information" for that service account in Play Console.
 on:
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "17 */12 * * *"
   workflow_dispatch:
 
 permissions:
