@@ -684,11 +684,10 @@
       if(st === 'downloading'){ if(pStarting) return;   // Google's own window is still open: no bar yet (it starts when the person taps Update there)
         upd.phase = 'downloading'; upd.pct = Math.max(0, Math.min(100, +(d.pct) || 0)); }
       else if(st === 'downloaded'){ pbarClosed = false;
-        var busy = false; try{ busy = !!(window.ayuClockBusy && window.ayuClockBusy()); }catch(e){}
-        if(pAuto && !busy){ pAuto = false; upd.phase = 'downloading'; upd.pct = 100;   // the bar stays full (no "Install & restart" flash) until Google restarts the app
+        if(pAuto){ pAuto = false; upd.phase = 'downloading'; upd.pct = 100;   // the bar stays full (no "Install & restart" flash) until Google restarts the app
           if(document.hidden) pRestartOnShow = true;   // Google's window is still in front: restart as soon as the app is back on screen
           else pRestartSoon(); }
-        else { pAuto = false; upd.phase = 'ready'; }   // a timer is running (or the person did not start it): the button offers it
+        else { pAuto = false; upd.phase = 'ready'; }   // the person did not start it in this session: the one button ("Update & restart") finishes it
       }
       else if(st === 'failed' || st === 'canceled'){ upd.phase = ''; pAuto = false; }
       updEvent();
@@ -758,7 +757,7 @@
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
     t.textContent = mode === 'new' ? (req ? req.text : 'New version available') : (mode === 'dl' ? ((upd.pct || 0) >= 100 ? 'Installing…' : 'Downloading… ' + (upd.pct || 0) + '%') : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
     pb.hidden = mode !== 'dl'; if(mode === 'dl') pb.firstChild.style.width = (upd.pct || 0) + '%';
-    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = mode === 'ready' ? 'Restart now' : 'Update & restart';
+    go.hidden = mode === 'dl' || mode === 'note'; go.textContent = 'Update & restart';
     b.querySelector('.ub-x').style.display = (mode === 'note' || req) ? 'none' : '';
   }
   window.addEventListener('ayu-update-info', barPaint);
