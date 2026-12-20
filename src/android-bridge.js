@@ -499,7 +499,7 @@
       if(n < 2 && typeof P.reloadFresh === 'function'){ sessionStorage.setItem('ayuFreshTry', String(n + 1)); P.reloadFresh().catch(noop); }
     }catch(e){}
   }
-  var storeP = P.getStatus().then(function(st){ screensCheck(st); if(st && !upd.mine && st.versionName){ upd.mine = { code:Number(st.versionCode) || 0, name:String(st.versionName || '') }; updEvent(); }   /* the Google Play version shows its number too */ if(st && st.selfInstall === false){ state.selfInstall = false; upd.viaBrowser = true; } return String((st && st.store) || 'website'); }, function(){ return 'website'; })
+  var storeP = P.getStatus().then(function(st){ if(st && st.versionCode){ window.AYU_APP_CODE = Number(st.versionCode) || 0; } screensCheck(st); if(st && !upd.mine && st.versionName){ upd.mine = { code:Number(st.versionCode) || 0, name:String(st.versionName || '') }; updEvent(); }   /* the Google Play version shows its number too */ if(st && st.selfInstall === false){ state.selfInstall = false; upd.viaBrowser = true; } return String((st && st.store) || 'website'); }, function(){ return 'website'; })
     .then(function(s){ state.store = upd.store = s; if(s === 'play'){ upd.latest = null; updEvent(); } return s; });
   function fetchWithin(url, ms){
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null, t = setTimeout(function(){ try{ if(ctl) ctl.abort(); }catch(e){} }, ms);
