@@ -265,7 +265,13 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void festIconGet(PluginCall call) { JSObject o = new JSObject(); o.put("on", LauncherIcon.userOn(getContext())); call.resolve(o); }
     @PluginMethod
-    public void festIconSet(PluginCall call) { LauncherIcon.setUserOn(getContext(), call.getBoolean("on", true)); call.resolve(); }
+    public void festIconSet(PluginCall call) {
+        final android.content.Context ctx = getContext();
+        LauncherIcon.setUserOn(ctx, call.getBoolean("on", true));
+        call.resolve();
+        // change the home-screen icon right away (the app stays open), so it is already done before the person reaches the home screen
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() { try { LauncherIcon.apply(ctx); } catch (Throwable ignored) { } } }, 600);
+    }
     @PluginMethod
     public void muteSet(PluginCall call) {
         try { ReminderScheduler.setMute(getContext(), (long) call.getDouble("until", 0d).doubleValue()); } catch (Throwable ignored) { }
