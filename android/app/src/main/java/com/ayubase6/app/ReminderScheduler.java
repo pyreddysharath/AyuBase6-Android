@@ -121,7 +121,7 @@ final class ReminderScheduler {
         try {
             int at = wakeAlarmAt(c);
             JSONObject cur = wakeActual(c);
-            if (at >= 0 && (cur == null || cur.optBoolean("guess", true))) {
+            if (at >= 0) {   // every tap counts: the latest "Start my day" is when the day starts
                 int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
                 if (delta <= 180) {
                     dayStartsAfter(c, delta);
@@ -139,7 +139,7 @@ final class ReminderScheduler {
         try {
             int at = wakeAlarmAt(c);
             JSONObject cur = wakeActual(c);
-            if (at >= 0 && (cur == null || cur.optBoolean("guess", true))) {
+            if (at >= 0) {   // every tap counts: the latest "Start my day" is when the day starts
                 int now = local(System.currentTimeMillis() / 60000L).min, delta = now - at;
                 if (delta <= 180) {
                     dayStartsAfter(c, delta);
@@ -221,6 +221,11 @@ final class ReminderScheduler {
         else if (key == null) reschedule(c);   // the note before an alarm: rebuilt from the alarm rules (not if Dismiss was tapped)
     }
     static final String A_UP_START = "upcoming-start", A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
+    /** The wake-up time was picked again on the clock (the same time): today's "Dismiss" / "Start my day" no longer skips that ring, so the alarm is armed again. */
+    static void rearmWake(Context c) {
+        try { prefs(c).edit().remove(PREF_UP_DISMISSED).apply(); } catch (Exception ignored) {}
+        reschedule(c);
+    }
     /** "Dismiss" on the note before an alarm: that ring is skipped (a repeating alarm rings next time as scheduled). */
     static void dismissUpcoming(Context c, long ringMs) { prefs(c).edit().putLong(PREF_UP_DISMISSED, ringMs).apply(); cancel(c, UPCOMING_TAG); reschedule(c); }
     private static final long UPCOMING_MS = 2 * 60 * 60000L;

@@ -142,6 +142,8 @@ public class AyuRemindersPlugin extends Plugin {
     /** The app has moved today's wake-up time itself: the phone's own shift ends. */
     @PluginMethod
     public void wakeShiftClear(PluginCall call) { ReminderScheduler.clearWakeShift(getContext()); call.resolve(); }
+    @PluginMethod
+    public void rearmWake(PluginCall call) { ReminderScheduler.rearmWake(getContext()); call.resolve(); }
 
     // ── Google sign-in and the plan record (Firebase). All optional: without Firebase in the build, available is false ──
     private void authReply(PluginCall call, org.json.JSONObject st, String err) {
