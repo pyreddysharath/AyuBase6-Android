@@ -343,6 +343,7 @@
   // Help's check: ringer, volumes, Do Not Disturb, channels, exact alarms, battery, a force stop when the app was last closed
   if(typeof P.soundCheck === 'function') state.soundCheck = function(){ return P.soundCheck(); };
   state.openFullScreen = function(){ return typeof P.openFullScreenSettings === 'function' ? P.openFullScreenSettings().catch(noop) : Promise.resolve(); };
+  state.openPermission = function(page){ return typeof P.openPermissionPage === 'function' ? P.openPermissionPage({ page: page }).catch(noop) : Promise.resolve(false); };   // Setup tab: the item's own Android page, also when it is already allowed
   state.openExact = function(){ return P.openExactAlarmSettings().catch(noop); };
   // Settings → Notifications → System: the phone's permission states in one call, and the app's own Android page (Battery is one tap from there)
   state.sysState = function(){ return P.checkPermissions().catch(function(){ return null; }); };

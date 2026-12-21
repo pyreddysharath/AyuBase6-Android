@@ -592,6 +592,27 @@ public class AyuRemindersPlugin extends Plugin {
         } else call.resolve(status());
     }
 
+    /** The Setup tab: tapping an allowed row always opens that item's own Android page (even when it is already allowed): notifications, exact alarms, full-screen alarms, or the app's battery page. */
+    @PluginMethod
+    public void openPermissionPage(PluginCall call) {
+        String page = call.getString("page", "");
+        Uri pkg = Uri.parse("package:" + getContext().getPackageName());
+        Intent i = null;
+        try {
+            if ("notif".equals(page)) i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            else if ("exact".equals(page) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg);
+            else if ("fs".equals(page) && Build.VERSION.SDK_INT >= 34) i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg);
+            else if ("battery".equals(page)) {
+                Intent bi = new Intent("android.settings.VIEW_ADVANCED_POWER_USAGE_DETAIL", pkg);
+                if (bi.resolveActivity(getContext().getPackageManager()) != null) i = bi;
+            }
+        } catch (Exception ignored) {}
+        if (i == null) i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg);
+        try { getActivity().startActivity(i); }
+        catch (Exception e) { try { getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)); } catch (Exception ignored) {} }
+        call.resolve(status());
+    }
+
     @PluginMethod
     public void openNotificationSettings(PluginCall call) {
         Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
