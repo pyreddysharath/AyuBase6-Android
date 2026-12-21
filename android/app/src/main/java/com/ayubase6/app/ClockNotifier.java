@@ -85,17 +85,39 @@ final class ClockNotifier {
         return n == 0 ? "Alert " + r + " · repeats until stopped" : "Alert " + r + " of " + n;
     }
 
+    /** The Timer / Stopwatch notification body: the title, the time in large digits (live while running, fixed while paused) and one small line. */
+    private static RemoteViews timeViews(Context c, String title, long ms, boolean live, boolean countDown, String sub) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_clock_time);
+        v.setTextViewText(R.id.clk_title, title);
+        v.setTextViewText(R.id.clk_sub, sub);
+        v.setViewVisibility(R.id.clk_sub, sub == null || sub.isEmpty() ? View.GONE : View.VISIBLE);
+        if (live) {
+            v.setViewVisibility(R.id.clk_live, View.VISIBLE); v.setViewVisibility(R.id.clk_still, View.GONE);
+            long base = android.os.SystemClock.elapsedRealtime() + (countDown ? ms : -ms);
+            v.setChronometerCountDown(R.id.clk_live, countDown);
+            v.setChronometer(R.id.clk_live, base, null, true);
+        } else {
+            v.setViewVisibility(R.id.clk_live, View.GONE); v.setViewVisibility(R.id.clk_still, View.VISIBLE);
+            v.setTextViewText(R.id.clk_still, countDown ? ClockKit.hms(ms) : swText(ms));
+        }
+        return v;
+    }
+    private static NotificationCompat.Builder timeStyle(NotificationCompat.Builder b, RemoteViews v) {
+        return b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(v).setUsesChronometer(false).setShowWhen(false);
+    }
+
     static void postTimer(Context c, JSONObject t, long now) {
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
         String run = ClockKit.run(t);
         if ("idle".equals(run)) { nm.cancel(ID_TIMER); return; }
         NotificationCompat.Builder b = base(c).setCategory(NotificationCompat.CATEGORY_ALARM).setContentTitle(timerTitle(t));
         if ("running".equals(run)) {
-            b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(t.optLong("endAt")).setShowWhen(true)
-             .setContentText(roundText(t) + " · every " + ClockKit.hms(ClockKit.len(t)))
+            b.setContentText(roundText(t) + " · every " + ClockKit.hms(ClockKit.len(t)));
+            timeStyle(b, timeViews(c, timerTitle(t), Math.max(0, t.optLong("endAt") - now), true, true, roundText(t) + " · every " + ClockKit.hms(ClockKit.len(t))))
              .addAction(0, "Pause", act(c, "t_pause", 7431)).addAction(0, "+1 min", act(c, "t_add", 7432)).addAction(0, "Reset", act(c, "t_reset", 7433));
         } else {
-            b.setShowWhen(false).setContentText("Paused · " + ClockKit.hms(t.optLong("left")) + " left · " + roundText(t))
+            b.setContentText("Paused · " + ClockKit.hms(t.optLong("left")) + " left · " + roundText(t));
+            timeStyle(b, timeViews(c, timerTitle(t), t.optLong("left"), false, true, "Paused · " + roundText(t)))
              .addAction(0, "Resume", act(c, "t_resume", 7434)).addAction(0, "+1 min", act(c, "t_add", 7432)).addAction(0, "Reset", act(c, "t_reset", 7433));
         }
         try { nm.notify(ID_TIMER, b.build()); } catch (SecurityException ignored) {}
@@ -116,10 +138,12 @@ final class ClockNotifier {
         NotificationCompat.Builder b = base(c, "stopwatch").setContentTitle("⏱ Stopwatch");
         String lapTxt = n == 0 ? "" : (n == 1 ? "1 lap" : n + " laps");
         if ("running".equals(run)) {
-            b.setUsesChronometer(true).setWhen(now - el).setShowWhen(true).setContentText(lapTxt.isEmpty() ? "Running" : lapTxt)
+            b.setContentText(lapTxt.isEmpty() ? "Running" : lapTxt);
+            timeStyle(b, timeViews(c, "⏱ Stopwatch", el, true, false, lapTxt))
              .addAction(0, "Pause", act(c, "s_pause", 7441)).addAction(0, "Lap", act(c, "s_lap", 7442)).addAction(0, "Reset", act(c, "s_reset", 7443));
         } else {
-            b.setShowWhen(false).setContentText("Paused · " + swText(el) + (lapTxt.isEmpty() ? "" : " · " + lapTxt))
+            b.setContentText("Paused · " + swText(el) + (lapTxt.isEmpty() ? "" : " · " + lapTxt));
+            timeStyle(b, timeViews(c, "⏱ Stopwatch", el, false, false, "Paused" + (lapTxt.isEmpty() ? "" : " · " + lapTxt)))
              .addAction(0, "Resume", act(c, "s_resume", 7444)).addAction(0, "Reset", act(c, "s_reset", 7443));
         }
         try { nm.notify(ID_SW, b.build()); } catch (SecurityException ignored) {}
