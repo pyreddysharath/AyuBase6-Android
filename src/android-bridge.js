@@ -708,15 +708,15 @@
     if(!document.getElementById('ayu-ub-css')){
       var cs = document.createElement('style'); cs.id = 'ayu-ub-css';
       var SC = 'max(14px,env(safe-area-inset-bottom,0px))';   // the gap under the strip (gesture area): filled with scenery
-      cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;flex-direction:column;box-sizing:border-box;background:var(--footer-accent,#1a86b5);color:#fff;font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:0 -2px 10px rgba(0,0,0,.18)}'
+      cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;flex-direction:column;box-sizing:border-box;width:100%;background:color-mix(in srgb,var(--footer-accent,#1a86b5) 20%,#fff);color:color-mix(in srgb,var(--footer-accent,#1a86b5) 72%,#000);font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:0 -1px 8px rgba(0,0,0,.12)}'
         + '#ayu-upd-bar.on{display:flex}'
         + '#ayu-upd-bar .ub-row{display:flex;align-items:center;gap:9px;height:32px;padding:0 6px 0 12px;box-sizing:border-box}'
         + '#ayu-upd-bar .ub-ic{flex:none;display:flex}#ayu-upd-bar .ub-ic svg{width:17px;height:17px}'
         + '#ayu-upd-bar .ub-tx{flex:1;min-width:0}#ayu-upd-bar .ub-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-        + '#ayu-upd-bar .ub-pb{height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin-top:4px;overflow:hidden}#ayu-upd-bar .ub-pb i{display:block;height:100%;width:0;background:#fff;transition:width .3s}'
-        + '#ayu-upd-bar .ub-go{flex:none;border:0;border-radius:10px;padding:4px 12px;font:inherit;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--footer-accent,#1a86b5) 18%,#fff);color:color-mix(in srgb,var(--footer-accent,#1a86b5) 55%,#000);cursor:pointer}'
+        + '#ayu-upd-bar .ub-pb{height:4px;border-radius:2px;background:color-mix(in srgb,var(--footer-accent,#1a86b5) 28%,#fff);margin-top:4px;overflow:hidden}#ayu-upd-bar .ub-pb i{display:block;height:100%;width:0;background:var(--footer-accent,#1a86b5);transition:width .3s}'
+        + '#ayu-upd-bar .ub-go{flex:none;border:0;border-radius:10px;padding:4px 12px;font:inherit;font-size:13px;font-weight:800;background:var(--footer-accent,#1a86b5);color:#fff;cursor:pointer}'
         + '#ayu-upd-bar .ub-x{flex:none;border:0;background:none;padding:4px;display:flex;color:inherit;opacity:.9;cursor:pointer}'
-        + '#ayu-upd-bar .ub-sc{display:block;position:relative;width:100%;height:' + SC + ';overflow:hidden;pointer-events:none}#ayu-upd-bar .ub-sc svg{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block}'
+        + '#ayu-upd-bar .ub-sc{display:block;position:relative;width:calc(100% + 2px);margin:0 -1px -1px;height:calc(' + SC + ' + 1px);overflow:hidden;pointer-events:none}#ayu-upd-bar .ub-sc svg{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block}'
         + 'html.ayu-has-upd-bar body{padding-bottom:calc(40px + ' + SC + ')!important}'
         + 'html.ayu-has-upd-bar #ayu-toast{bottom:calc(46px + ' + SC + ')}'
         + 'html.ayu-tp-bottom #ayu-upd-bar{bottom:var(--ayu-bn,0px)}html.ayu-tp-bottom #ayu-upd-bar .ub-sc{display:none}'
@@ -732,7 +732,7 @@
       + '<button type="button" class="ub-go"></button>'
       + '<button type="button" class="ub-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       // the gap under the strip (where the phone's gesture line sits): small hills, trees and stars
-      + '<div class="ub-sc"><svg viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 C40 4 80 4 120 12 S200 20 250 10 S340 2 390 12 V26 H0Z" fill="rgba(255,255,255,.20)"/><path d="M0 20 C50 12 100 12 150 19 S250 24 300 17 S360 12 390 18 V26 H0Z" fill="rgba(0,0,0,.16)"/><g fill="rgba(0,0,0,.22)"><path d="M300 17l4-9 4 9z"/><path d="M309 18l3.5-8 3.5 8z"/><path d="M60 19l3.5-8 3.5 8z"/></g><circle cx="338" cy="7" r="2" fill="rgba(255,255,255,.7)"/><circle cx="90" cy="6" r="1.4" fill="rgba(255,255,255,.6)"/><circle cx="200" cy="5" r="1.2" fill="rgba(255,255,255,.55)"/></svg></div>';
+      + '<div class="ub-sc"><svg viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 C40 4 80 4 120 12 S200 20 250 10 S340 2 390 12 V26 H0Z" style="fill:color-mix(in srgb,var(--footer-accent,#1a86b5) 38%,#fff)"/><path d="M0 20 C50 12 100 12 150 19 S250 24 300 17 S360 12 390 18 V26 H0Z" style="fill:color-mix(in srgb,var(--footer-accent,#1a86b5) 58%,#fff)"/><g style="fill:color-mix(in srgb,var(--footer-accent,#1a86b5) 80%,#fff)"><path d="M300 17l4-9 4 9z"/><path d="M309 18l3.5-8 3.5 8z"/><path d="M60 19l3.5-8 3.5 8z"/></g><circle cx="338" cy="7" r="2" style="fill:color-mix(in srgb,var(--footer-accent,#1a86b5) 70%,#fff)"/><circle cx="90" cy="6" r="1.4" style="fill:color-mix(in srgb,var(--footer-accent,#1a86b5) 60%,#fff)"/><circle cx="200" cy="5" r="1.2" style="fill:color-mix(in srgb,var(--footer-accent,#1a86b5) 55%,#fff)"/></svg></div>';
     document.body.appendChild(bar);
     bar.querySelector('.ub-go').addEventListener('click', function(){ if(upd.phase === 'ready') playRestart(); else playStart(); });
     bar.querySelector('.ub-x').addEventListener('click', function(){
