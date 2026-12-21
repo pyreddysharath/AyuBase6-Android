@@ -192,6 +192,26 @@ final class OccasionArt {
         } catch (Throwable e) { return null; }
     }
 
+    /** The festival whose launcher icon is on today (latest start wins), or null: from the saved occasions list, so it works offline. Switch: show.launcherIcon (a festival can override). */
+    static String iconFolder(Context c) {
+        try {
+            String json = sp(c).getString("json", null); if (json == null) return null;
+            JSONObject rootJ = new JSONObject(json);
+            JSONArray list = rootJ.optJSONArray("occasions"); if (list == null) return null;
+            LocalDate today = LocalDate.now(IST), bestStart = null; String best = null;
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject o = list.optJSONObject(i);
+                if (o == null || !o.optBoolean("enabled", false)) continue;
+                if (!flag(rootJ, o, "launcherIcon", true)) continue;
+                String f = o.optString("folder", "");
+                if (!OccasionRules.folderOk(f) || !OccasionRules.active(o.optString("start", ""), o.optString("end", ""), today)) continue;
+                LocalDate st = OccasionRules.parse(o.optString("start", ""));
+                if (bestStart == null || st.isAfter(bestStart)) { bestStart = st; best = f; }
+            }
+            return best;
+        } catch (Throwable e) { return null; }
+    }
+
     /** The occasion on today whose notifications carry a picture (latest start wins), or null. */
     private static String activeFolder(Context c) {
         try {
