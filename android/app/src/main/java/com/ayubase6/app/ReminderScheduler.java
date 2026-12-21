@@ -755,7 +755,7 @@ final class ReminderScheduler {
             if (fest != null) {
                 float dn = c.getResources().getDisplayMetrics().density;
                 v.setImageViewBitmap(viewId, fest);
-                v.setViewPadding(viewId, (int) (50 * dn), (int) (2 * dn), (int) (18 * dn), (int) (2 * dn));   // a 52 dp picture at the far right (the view is 120 dp wide and sits 18 dp past the edge)
+                v.setViewPadding(viewId, (int) (68 * dn), (int) (2 * dn), 0, (int) (2 * dn));   // a 52 dp picture at the far right (the view is 120 dp wide and ends at the edge)
                 v.setViewPadding(contentId, 0, 0, (int) (56 * dn), 0);   // the text stops before the picture
                 v.setViewVisibility(viewId, android.view.View.VISIBLE);
                 return;
@@ -764,7 +764,6 @@ final class ReminderScheduler {
             Bitmap b = k == null ? null : BreakArt.icon(k, color);
             if (b == null) { v.setViewVisibility(viewId, android.view.View.GONE); return; }
             v.setImageViewBitmap(viewId, b);
-            if (collapsed) v.setViewPadding(viewId, 0, 0, (int) (18 * c.getResources().getDisplayMetrics().density), 0);
             v.setViewVisibility(viewId, android.view.View.VISIBLE);
         } catch (Throwable ignored) { }
     }
