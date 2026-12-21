@@ -249,13 +249,6 @@
         <receiver android:name=".MessageCheck" android:exported="false" />
         <receiver android:name=".WishReceiver" android:exported="false" />
         <receiver android:name=".IconDayReceiver" android:exported="false" />
-        <!-- Home screen widget: the next reminder -->
-        <receiver android:name=".NextWidget" android:exported="false" android:label="@string/widget_next_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info" />
-        </receiver>
         <receiver android:name=".UpdateCheck" android:exported="false" />
         <receiver android:name=".TrialNotice" android:exported="false" />
         <receiver android:name=".SubNotice" android:exported="false" />
