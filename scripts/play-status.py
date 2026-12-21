@@ -48,8 +48,15 @@ new = {"production": pick("production"), "internal": pick("internal")}
 old = {}
 try: old = json.load(open(out))
 except Exception: pass
+now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+# "since" = when that code first showed in the track (kept while the code stays the same; a file from before this field uses its own check time)
+for k in new:
+    o = old.get(k)
+    if new[k] is None: continue
+    same = bool(o) and o.get("code") == new[k]["code"]
+    new[k]["since"] = (o.get("since") or old.get("checked") or now) if same else now
 if {k: old.get(k) for k in new} == new:
     print("Google Play versions unchanged:", json.dumps(new)); sys.exit(0)   # keep the file as it is: no commit
-new["checked"] = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+new["checked"] = now
 json.dump(new, open(out, "w"), indent=1); open(out, "a").write("\n")
 print("Wrote", out, json.dumps(new))

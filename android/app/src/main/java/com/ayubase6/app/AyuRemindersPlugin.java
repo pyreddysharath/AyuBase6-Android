@@ -368,6 +368,7 @@ public class AyuRemindersPlugin extends Plugin {
         try {
             android.content.pm.PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
             r.put("versionCode", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode);
+            r.put("installedAt", (double) pi.lastUpdateTime);
             r.put("versionName", pi.versionName);
         } catch (Exception ignored) {}
         try {   // the phone's model and Android version, shown on Info > App Update
