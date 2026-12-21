@@ -720,6 +720,7 @@
         + 'html.ayu-has-upd-bar #ayu-toast{bottom:calc(46px + ' + SC + ')}'
         + 'html.ayu-tp-bottom #ayu-upd-bar{bottom:var(--ayu-bn,0px)}html.ayu-tp-bottom #ayu-upd-bar .ub-sc{display:none}'
         + 'html.ayu-tp-bottom.ayu-has-upd-bar body{padding-bottom:calc(var(--ayu-bn,0px) + 38px)!important}html.ayu-tp-bottom.ayu-has-upd-bar #ayu-toast{bottom:calc(var(--ayu-bn,0px) + 50px)}'
+        + 'html.ayu-has-upd-bar body #ayu-pfc:not(#ub1):not(#ub2):not(#ub3):not(#ub4):not(#ub5):not(#ub6):not(#ub7):not(#ub8):not(#ub9):not(#ub10):not(#ub11):not(#ub12):not(#ub13):not(#ub14):not(#ub15):not(#ub16):not(#ub17):not(#ub18):not(#ub19):not(#ub20):not(#ub21):not(#ub22):not(#ub23):not(#ub24):not(#ub25):not(#ub26):not(#ub27):not(#ub28):not(#ub29):not(#ub30){bottom:calc(var(--ayu-ub,0px) + 8px)!important}'   // the Info / Settings panel ends above the strip, so its last lines can be reached
         + 'html.ayu-kbd #ayu-upd-bar{display:none!important}';
       document.head.appendChild(cs);
     }
@@ -755,6 +756,7 @@
     if(!mode && !bar) return;
     var b = barBuild(), on = !!mode;
     b.classList.toggle('on', on); document.documentElement.classList.toggle('ayu-has-upd-bar', on);
+    try{ document.documentElement.style.setProperty('--ayu-ub', on ? b.offsetHeight + 'px' : '0px'); }catch(e){}
     if(!on) return;
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go');
     t.textContent = mode === 'new' ? (req ? req.text : 'New version available') : (mode === 'dl' ? ((upd.pct || 0) >= 100 ? 'Installing…' : 'Downloading… ' + (upd.pct || 0) + '%') : (mode === 'note' ? 'App updated ✓' : 'Update ready'));
