@@ -21,6 +21,10 @@ final class LauncherIcon {
     private static final String[] FOLDERS = {"bakrid", "christmas", "dasara", "diwali", "easter", "holi", "krishnashtami", "newyear", "onam", "rakhi", "ramzan", "sankranti", "ugadi", "vinayaka"};
     private static final String PKG = "com.ayubase6.app.";
 
+    /** Settings → Setup → App look → "Festival app icon" (on unless the person turned it off). */
+    static boolean userOn(Context c) { try { return c.getSharedPreferences("ayu_festicon", Context.MODE_PRIVATE).getBoolean("on", true); } catch (Throwable t) { return true; } }
+    static void setUserOn(Context c, boolean on) { try { c.getSharedPreferences("ayu_festicon", Context.MODE_PRIVATE).edit().putBoolean("on", on).apply(); } catch (Throwable ignored) { } }
+
     private static String alias(String folder) {
         if (folder == null) return PKG + "IconDefault";
         String f = folder.toLowerCase(java.util.Locale.ROOT);
@@ -39,7 +43,7 @@ final class LauncherIcon {
     static synchronized void apply(Context c) {
         try {
             PackageManager pm = c.getPackageManager();
-            String want = alias(OccasionArt.iconFolder(c));   // today's festival icon, or the normal icon when no festival is on
+            String want = userOn(c) ? alias(OccasionArt.iconFolder(c)) : PKG + "IconDefault";   // today's festival icon, or the normal icon when no festival is on
             String def = PKG + "IconDefault";
             // enable the wanted one first, so there is never a moment with no icon
             if (!enabled(pm, want, want.equals(def)))

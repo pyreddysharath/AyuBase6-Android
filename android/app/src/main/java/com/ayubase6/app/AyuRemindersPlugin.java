@@ -263,6 +263,10 @@ public class AyuRemindersPlugin extends Plugin {
     public void cloudPrefSave(PluginCall call) { AyuAuth.cloudPrefSave(getContext(), Boolean.TRUE.equals(call.getBoolean("on", false)), (st, err) -> authReply(call, st, err)); }
     /** Mute all: "until" = the time (ms) the mute ends, 0 = not muted. Reminders and alarms due before then are skipped. */
     @PluginMethod
+    public void festIconGet(PluginCall call) { JSObject o = new JSObject(); o.put("on", LauncherIcon.userOn(getContext())); call.resolve(o); }
+    @PluginMethod
+    public void festIconSet(PluginCall call) { LauncherIcon.setUserOn(getContext(), call.getBoolean("on", true)); call.resolve(); }
+    @PluginMethod
     public void muteSet(PluginCall call) {
         try { ReminderScheduler.setMute(getContext(), (long) call.getDouble("until", 0d).doubleValue()); } catch (Throwable ignored) { }
         call.resolve();
