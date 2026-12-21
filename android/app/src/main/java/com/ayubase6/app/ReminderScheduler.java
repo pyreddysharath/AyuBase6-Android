@@ -699,7 +699,7 @@ final class ReminderScheduler {
             pillButton(c, v, R.id.nr_notyet, th, false, sp);
             if (notYet != null) v.setTextViewText(R.id.nr_notyet, boldLabel("Not yet"));
         }
-        if (row && ((start != null && !counting ? 1 : 0) + (done != null ? 1 : 0) + (notYet != null ? 1 : 0)) >= 2) artTop(c, v);   // two or more buttons: the picture at the top right
+        if (row) { int nb = (start != null && !counting ? 1 : 0) + (done != null ? 1 : 0) + (notYet != null ? 1 : 0); if (nb >= 2) artPlace(c, v, true); else if (nb == 1) artPlace(c, v, false); }   // the festival picture: bottom right beside a lone button; with two or more, at the right of the last line above them
         return v;
     }
     /** A notification button drawn like the alarm's Snooze / Stop: {@code main} = solid section colour, white text; otherwise a light tint of it with dark text. Android 12+ tints the pill; older phones get the soft pill. */
@@ -745,6 +745,21 @@ final class ReminderScheduler {
             v.setImageViewBitmap(R.id.nr_art_top, fest);
             v.setViewVisibility(R.id.nr_art_top, android.view.View.VISIBLE);
             v.setViewPadding(R.id.nr_top, 0, 0, (int) (56 * dn), 0);   // the title and text stop before the picture; the button row below is not padded
+        } catch (Throwable ignored) { }
+    }
+    /** The festival picture beside the buttons. One button: bottom right, level with it. Two or more: at the right of the last line of text, just above them. (Posture keeps its own old placement.) */
+    private static void artPlace(Context c, RemoteViews v, boolean above) {
+        try {
+            if ("posture".equals(ART_KEY.get())) { if (above) artTop(c, v); return; }
+            Bitmap fest = OccasionArt.pick(c);
+            if (fest == null) return;
+            if (!Boolean.TRUE.equals(ART_BOTH.get())) v.setViewVisibility(R.id.nr_art, android.view.View.GONE);   // without a Health Break icon, nr_art held the picture itself
+            v.setViewPadding(R.id.nr_content, 0, 0, 0, 0);
+            v.setViewPadding(R.id.nr_top, 0, 0, 0, 0);
+            v.setViewVisibility(R.id.nr_art_top, android.view.View.GONE);
+            v.setViewVisibility(above ? R.id.nr_art_row : R.id.nr_art_mid, android.view.View.GONE);
+            v.setImageViewBitmap(above ? R.id.nr_art_mid : R.id.nr_art_row, fest);
+            v.setViewVisibility(above ? R.id.nr_art_mid : R.id.nr_art_row, android.view.View.VISIBLE);
         } catch (Throwable ignored) { }
     }
     private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color) { breakArt(c, v, viewId, contentId, theme, color, false); }
@@ -940,7 +955,7 @@ final class ReminderScheduler {
                 v.setBoolean(R.id.nr_start, "setSingleLine", true); v.setBoolean(R.id.nr_notyet, "setSingleLine", true);
                 // Like the alarm's Snooze / Stop: the last button (Stop / Start my day, or a lone Dismiss) is solid in the section colour, the first of two a light tint
                 boolean two = label2 != null;
-                if (two) artTop(c, v);   // Dismiss + Start my day: the festival picture goes to the top right
+                artPlace(c, v, two);   // Dismiss + Start my day: the festival picture just above the buttons; a lone Dismiss: bottom right beside it
                 boolean small = two && label2.length() > 9;   // "Start my day": a little smaller so the last letter is not cut off on a narrow lock screen
                 if (small) { v.setTextViewTextSize(R.id.nr_start, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); v.setTextViewTextSize(R.id.nr_notyet, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
                 pillButton(c, v, R.id.nr_start, theme, !two, small ? 12 : 16);
