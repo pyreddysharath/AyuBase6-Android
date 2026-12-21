@@ -754,6 +754,18 @@ final class ReminderScheduler {
             Bitmap fest = noFest ? null : OccasionArt.pick(c);
             if (fest != null) {
                 float dn = c.getResources().getDisplayMetrics().density;
+                // Health Breaks (every section): the section's own icon stays faint behind the text, as without a festival; the festival picture sits small at the top right
+                String bk = theme == NotificationArt.BREAKS ? ART_KEY.get() : null;
+                Bitmap bi = bk == null ? null : BreakArt.icon(bk, color);
+                if (bi != null) {
+                    v.setImageViewBitmap(viewId, bi);
+                    v.setViewVisibility(viewId, android.view.View.VISIBLE);
+                    v.setImageViewBitmap(R.id.nr_art_top, fest);
+                    v.setViewVisibility(R.id.nr_art_top, android.view.View.VISIBLE);
+                    v.setViewPadding(contentId, 0, 0, 0, 0);
+                    v.setViewPadding(R.id.nr_top, 0, 0, (int) (56 * dn), 0);   // the title and text stop before the picture; the button row below is not padded
+                    return;
+                }
                 v.setImageViewBitmap(viewId, fest);
                 v.setViewPadding(viewId, (int) (68 * dn), (int) (2 * dn), 0, (int) (2 * dn));   // a 52 dp picture at the far right (the view is 120 dp wide and ends at the edge)
                 v.setViewPadding(contentId, 0, 0, (int) (56 * dn), 0);   // the text stops before the picture
