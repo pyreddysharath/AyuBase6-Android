@@ -202,7 +202,7 @@ final class OccasionArt {
             for (int i = 0; i < list.length(); i++) {
                 JSONObject o = list.optJSONObject(i);
                 if (o == null || !o.optBoolean("enabled", false)) continue;
-                if (!flag(rootJ, o, "launcherIcon", false)) continue;
+                if (!flag(rootJ, o, "launcherIcon", true)) continue;
                 String f = o.optString("folder", "");
                 if (!OccasionRules.folderOk(f) || !OccasionRules.active(o.optString("start", ""), o.optString("end", ""), today)) continue;
                 LocalDate st = OccasionRules.parse(o.optString("start", ""));

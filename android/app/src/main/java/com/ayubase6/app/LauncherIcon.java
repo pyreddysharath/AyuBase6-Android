@@ -39,7 +39,7 @@ final class LauncherIcon {
     static synchronized void apply(Context c) {
         try {
             PackageManager pm = c.getPackageManager();
-            String want = alias(null);   // festival icons are off for now: the normal icon always (this also puts the normal icon back on a phone that had a festival icon)
+            String want = alias(OccasionArt.iconFolder(c));   // today's festival icon, or the normal icon when no festival is on
             String def = PKG + "IconDefault";
             // enable the wanted one first, so there is never a moment with no icon
             if (!enabled(pm, want, want.equals(def)))
