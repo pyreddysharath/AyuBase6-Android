@@ -21,6 +21,7 @@ final class BreakArt {
         PATHS.put("break", new String[]{eye});
         PATHS.put("break-ex", new String[]{eye});
         PATHS.put("walk", new String[]{"M13.5 5.5a2 2 0 100-4 2 2 0 000 4zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z"});
+        PATHS.put("stand", new String[]{"M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"});
         PATHS.put("drink", new String[]{"M12 2C8 8 4 12.5 4 16a8 8 0 0016 0c0-3.5-4-8-8-14z"});
         PATHS.put("posture", new String[]{"M9 2.2a2.3 2.3 0 110 4.6 2.3 2.3 0 010-4.6z", "M7.5 8h3l.5 5h4.5l1.5 6h-2.2l-1.1-4H9.5L8 8.5z", "M5 21h6v-2H5z"});
         PATHS.put("stretch", new String[]{"M20.5 6c-2.61.7-5.67 1-8.5 1s-5.89-.3-8.5-1L3 8c1.86.5 4 .83 6 1v13h2v-6h2v6h2V9c2-.17 4.14-.5 6-1l-.5-2zM12 6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"});
@@ -33,7 +34,7 @@ final class BreakArt {
         String k = key.replaceFirst("^(preview[-:]|nudge-)+", "");
         if (PATHS.containsKey(k)) return k;
         if (k.equals("eyeex")) return "break-ex";
-        for (String t : new String[]{"break-ex", "posture", "stretch", "breathe", "drink", "walk", "break"}) if (k.endsWith(t)) return t;
+        for (String t : new String[]{"break-ex", "posture", "stretch", "breathe", "stand", "drink", "walk", "break"}) if (k.endsWith(t)) return t;
         return null;
     }
 

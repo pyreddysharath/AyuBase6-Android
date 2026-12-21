@@ -732,9 +732,12 @@ final class ReminderScheduler {
     private static long nextTimeoutMs = 0;   // set just before show(): that one notification removes itself after this many ms
     /** Which Health Break icon the notification being built carries (null for every other notification). */
     private static final ThreadLocal<String> ART_KEY = new ThreadLocal<>();
+    /** True while the notification being built shows both the Health Break icon (behind) and the festival picture (top right). */
+    private static final ThreadLocal<Boolean> ART_BOTH = new ThreadLocal<>();
     /** Two or more buttons: the festival picture moves from the bottom right (beside the buttons) to the top right, so the buttons keep the full width. */
     private static void artTop(Context c, RemoteViews v) {
         try {
+            if (Boolean.TRUE.equals(ART_BOTH.get())) return;   // a Health Break: the icon stays behind and the picture is already at the top right
             Bitmap fest = OccasionArt.pick(c);
             if (fest == null) return;
             float dn = c.getResources().getDisplayMetrics().density;
@@ -764,6 +767,7 @@ final class ReminderScheduler {
                     v.setViewVisibility(R.id.nr_art_top, android.view.View.VISIBLE);
                     v.setViewPadding(contentId, 0, 0, 0, 0);
                     v.setViewPadding(R.id.nr_top, 0, 0, (int) (56 * dn), 0);   // the title and text stop before the picture; the button row below is not padded
+                    ART_BOTH.set(true);
                     return;
                 }
                 v.setImageViewBitmap(viewId, fest);
@@ -782,7 +786,7 @@ final class ReminderScheduler {
 
     static void show(Context c, String tag, String title, String body, boolean silent, NotificationArt.Theme theme, String section, String tapKey, String[] actions, boolean vibrate, String sound, long countMs) {
         OccasionArt.next();   // each notification gets its own random festival picture
-        ART_KEY.set(theme == NotificationArt.BREAKS ? BreakArt.norm(tapKey) : null);
+        ART_BOTH.set(false); { String bk0 = theme == NotificationArt.BREAKS ? BreakArt.norm(tapKey) : null; if (bk0 == null && theme == NotificationArt.BREAKS) bk0 = "stretch"; ART_KEY.set(bk0); }   // every Health Break gets its faint icon; one with no icon of its own gets the stretch figure
         ensureChannels(c);
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
         if (!nm.areNotificationsEnabled()) return;
