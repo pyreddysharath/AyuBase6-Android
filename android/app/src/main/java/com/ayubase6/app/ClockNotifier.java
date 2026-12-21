@@ -84,6 +84,30 @@ final class ClockNotifier {
         if (n == 1) return "Once";
         return n == 0 ? "Alert " + r + " · repeats until stopped" : "Alert " + r + " of " + n;
     }
+    /** The timer's length in words: "2 min", "45 sec", "1 hr 30 min". */
+    static String lenWords(long ms) {
+        long s = Math.max(0, Math.round(ms / 1000.0)), h = s / 3600, m = s % 3600 / 60, x = s % 60;
+        StringBuilder b = new StringBuilder();
+        if (h > 0) b.append(h).append(" hr");
+        if (m > 0) b.append(b.length() > 0 ? " " : "").append(m).append(" min");
+        if (x > 0 || b.length() == 0) b.append(b.length() > 0 ? " " : "").append(x).append(" sec");
+        return b.toString();
+    }
+    /** The line under the digits: a one-time timer says when it ends (with seconds when the timer is counted in seconds); a repeating one says how many alerts are left. */
+    static String subText(Context c, JSONObject t, boolean running) {
+        int n = ClockKit.times(t), r = Math.max(1, t.optInt("round", 1));
+        long len = ClockKit.len(t);
+        String base = lenWords(len) + " timer";
+        if (n == 1) {
+            if (!running) return base;
+            long end = t.optLong("endAt");
+            if (end <= 0) return base;
+            java.text.DateFormat f = java.text.DateFormat.getTimeInstance(len % 60000 != 0 ? java.text.DateFormat.MEDIUM : java.text.DateFormat.SHORT);
+            return base + " · ends " + f.format(new java.util.Date(end));
+        }
+        if (n == 0) return base + " · repeats until stopped";
+        return base + " · " + Math.max(1, n - r + 1) + " of " + n + " left";
+    }
 
     /** The Timer / Stopwatch notification body: the title, the time in large digits (live while running, fixed while paused) and one small line. */
     private static RemoteViews timeViews(Context c, String title, long ms, boolean live, boolean countDown, String sub) {
@@ -113,12 +137,12 @@ final class ClockNotifier {
         if ("idle".equals(run)) { nm.cancel(ID_TIMER); return; }
         NotificationCompat.Builder b = base(c).setCategory(NotificationCompat.CATEGORY_ALARM).setContentTitle(timerTitle(t));
         if ("running".equals(run)) {
-            b.setContentText(roundText(t) + " · every " + ClockKit.hms(ClockKit.len(t)));
-            timeStyle(b, timeViews(c, timerTitle(t), Math.max(0, t.optLong("endAt") - now), true, true, roundText(t) + " · every " + ClockKit.hms(ClockKit.len(t))))
+            b.setContentText(subText(c, t, true));
+            timeStyle(b, timeViews(c, timerTitle(t), Math.max(0, t.optLong("endAt") - now), true, true, subText(c, t, true)))
              .addAction(0, "Pause", act(c, "t_pause", 7431)).addAction(0, "+1 min", act(c, "t_add", 7432)).addAction(0, "Reset", act(c, "t_reset", 7433));
         } else {
-            b.setContentText("Paused · " + ClockKit.hms(t.optLong("left")) + " left · " + roundText(t));
-            timeStyle(b, timeViews(c, timerTitle(t), t.optLong("left"), false, true, "Paused · " + roundText(t)))
+            b.setContentText("Paused · " + subText(c, t, false));
+            timeStyle(b, timeViews(c, timerTitle(t), t.optLong("left"), false, true, "Paused · " + subText(c, t, false)))
              .addAction(0, "Resume", act(c, "t_resume", 7434)).addAction(0, "+1 min", act(c, "t_add", 7432)).addAction(0, "Reset", act(c, "t_reset", 7433));
         }
         try { nm.notify(ID_TIMER, b.build()); } catch (SecurityException ignored) {}
