@@ -427,6 +427,7 @@ final class ReminderScheduler {
         try { upcoming(c, am, rules, now); } catch (Exception ignored) {}
         long nextMs = next * 60000L;
         prefs(c).edit().putLong(PREF_NEXT, nextMs).apply();
+        try { NextWidget.refresh(c); } catch (Throwable ignored) {}   // the home screen widget shows the next two reminders
         Log.i(TAG, "next reminder at " + (next > 0 ? Instant.ofEpochMilli(nextMs).toString() : "none") + (canExact(c) ? " (exact)" : " (inexact)"));
         return nextMs;
     }

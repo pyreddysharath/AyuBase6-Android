@@ -4,4 +4,6 @@
     <string name="title_activity_main">Ayu Base6</string>
     <string name="package_name">com.ayubase6.app</string>
     <string name="custom_url_scheme">com.ayubase6.app</string>
+    <string name="widget_next_name">Next reminder</string>
+    <string name="widget_next_desc">Shows your next reminder and the one after it. Tap to open the app.</string>
 </resources>
