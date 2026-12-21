@@ -90,6 +90,7 @@ final class ClockNotifier {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_clock_time);
         v.setTextViewText(R.id.clk_title, title);
         v.setTextViewText(R.id.clk_sub, sub);
+        try { int col = NotificationArt.titleColor(c, NotificationArt.REMINDERS); v.setTextColor(R.id.clk_live, col); v.setTextColor(R.id.clk_still, col); } catch (Throwable ignored) { }   // the time digits in the Clock section colour (Timer and Stopwatch)
         v.setViewVisibility(R.id.clk_sub, sub == null || sub.isEmpty() ? View.GONE : View.VISIBLE);
         if (live) {
             v.setViewVisibility(R.id.clk_live, View.VISIBLE); v.setViewVisibility(R.id.clk_still, View.GONE);
