@@ -93,7 +93,7 @@ final class ClockNotifier {
         if (x > 0 || b.length() == 0) b.append(b.length() > 0 ? " " : "").append(x).append(" sec");
         return b.toString();
     }
-    /** The line under the digits: a one-time timer says when it ends (with seconds when the timer is counted in seconds); a repeating one says how many alerts are left. */
+    /** The line under the digits: a one-time timer says when it ends (always with seconds); a repeating one says how many alerts are left. */
     static String subText(Context c, JSONObject t, boolean running) {
         int n = ClockKit.times(t), r = Math.max(1, t.optInt("round", 1));
         long len = ClockKit.len(t);
@@ -102,7 +102,7 @@ final class ClockNotifier {
             if (!running) return base;
             long end = t.optLong("endAt");
             if (end <= 0) return base;
-            java.text.DateFormat f = java.text.DateFormat.getTimeInstance(len % 60000 != 0 ? java.text.DateFormat.MEDIUM : java.text.DateFormat.SHORT);
+            java.text.DateFormat f = java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM);
             return base + " · ends " + f.format(new java.util.Date(end));
         }
         if (n == 0) return base + " · repeats until stopped";
