@@ -688,7 +688,7 @@ final class ReminderScheduler {
         // The buttons look like the alarm's Snooze / Stop: the main one solid in the section colour with white text, the other a light tint with dark text
         if (th != null) {
             // A festival picture takes 56 dp at the right, so the buttons get a little narrower (a label never wraps)
-            boolean fest = false; try { fest = OccasionArt.pick(c) != null; } catch (Throwable ignored) { }
+            boolean fest = false; try { fest = false;   /* no festival picture in reminder notifications */ } catch (Throwable ignored) { }
             int sp = fest ? 8 : 16;
             for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setBoolean(id, "setSingleLine", true);
             if (fest) for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
@@ -737,7 +737,7 @@ final class ReminderScheduler {
     private static void artTop(Context c, RemoteViews v) {
         try {
             if (Boolean.TRUE.equals(ART_BOTH.get())) return;   // a Health Break: the icon stays behind and the picture is already at the top right
-            Bitmap fest = OccasionArt.pick(c);
+            Bitmap fest = null;   // no festival picture in reminder notifications
             if (fest == null) return;
             float dn = c.getResources().getDisplayMetrics().density;
             v.setViewVisibility(R.id.nr_art, android.view.View.GONE);
@@ -751,7 +751,7 @@ final class ReminderScheduler {
     private static void artPlace(Context c, RemoteViews v, boolean above) {
         try {
             if ("posture".equals(ART_KEY.get())) { if (above) artTop(c, v); return; }
-            Bitmap fest = OccasionArt.pick(c);
+            Bitmap fest = null;   // no festival picture in reminder notifications
             if (fest == null) return;
             if (!Boolean.TRUE.equals(ART_BOTH.get())) v.setViewVisibility(R.id.nr_art, android.view.View.GONE);   // without a Health Break icon, nr_art held the picture itself
             v.setViewPadding(R.id.nr_content, 0, 0, 0, 0);
@@ -768,7 +768,7 @@ final class ReminderScheduler {
     private static void breakArt(Context c, RemoteViews v, int viewId, int contentId, NotificationArt.Theme theme, int color, boolean noFest, boolean collapsed) {
         try {
             // A festival on (occasions/ in GitHub): its picture takes the place of the faint Health Break icon, in the empty space at the right
-            Bitmap fest = noFest ? null : OccasionArt.pick(c);
+            Bitmap fest = null;   // no festival picture in reminder notifications
             if (fest != null) {
                 float dn = c.getResources().getDisplayMetrics().density;
                 // Health Breaks (every section): the section's own icon stays faint behind the text, as without a festival; the festival picture sits small at the top right
@@ -994,7 +994,7 @@ final class ReminderScheduler {
     private static final java.util.Map<String, Bitmap> ART = new java.util.HashMap<>();
     /** The picture at the top right of an alarm note (the one before it rings, the snoozed one, the ringing one): a festival picture while a festival is on, else the alarm clock. */
     static Bitmap alarmIcon(Context c, NotificationArt.Theme theme) {
-        try { Bitmap f = OccasionArt.pick(c); if (f != null) return f; } catch (Throwable ignored) { }
+        /* no festival picture in reminder notifications */
         return art("alarm" + theme.key(), () -> NotificationArt.alarm(theme));
     }
     private static synchronized Bitmap art(String k, java.util.function.Supplier<Bitmap> make) {
