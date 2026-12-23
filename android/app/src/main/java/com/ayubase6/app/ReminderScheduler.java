@@ -680,11 +680,9 @@ final class ReminderScheduler {
                 v.setViewVisibility(cid[q], cur ? android.view.View.VISIBLE : android.view.View.GONE);
                 if (cur) { v.setTextColor(cid[q], tint); v.setChronometerCountDown(cid[q], true); v.setChronometer(cid[q], cbase, "%s", true); }
             }
-            if (th != null && stepsNow[4] != null) {   // Rest sits in its own outlined box (outline in the section colour, text as the other rows)
-                if (android.os.Build.VERSION.SDK_INT >= 31) { v.setInt(R.id.nr_rest_row, "setBackgroundResource", R.drawable.notif_outline); v.setColorStateList(R.id.nr_rest_row, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(tint)); }
-                else v.setInt(R.id.nr_rest_row, "setBackgroundResource", NotificationArt.night(c) ? R.drawable.notif_outline_night : R.drawable.notif_outline_day);
-                float dn = c.getResources().getDisplayMetrics().density;
-                v.setViewPadding(R.id.nr_rest_row, (int) (10 * dn), (int) (5 * dn), (int) (14 * dn), (int) (5 * dn));
+            {   // heading and Rest in a light tone of the section colour (no box); Rest lines up with the rows above, with a gap before it
+                int light = NotificationArt.night(c) ? android.graphics.Color.rgb((android.graphics.Color.red(tint) + 255) / 2, (android.graphics.Color.green(tint) + 255) / 2, (android.graphics.Color.blue(tint) + 255) / 2) : tint;
+                v.setTextColor(R.id.nr_hd, light); v.setTextColor(R.id.nr_s5, light);
             }
             countMs = 0;   // no separate countdown row underneath
         }
