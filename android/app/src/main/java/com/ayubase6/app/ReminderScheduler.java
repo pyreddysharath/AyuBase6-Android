@@ -661,18 +661,26 @@ final class ReminderScheduler {
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
         if (open) { v.setInt(R.id.nr_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.nr_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
         else fitSmall(c, v, R.id.nr_title, R.id.nr_text, title, body, start != null || countMs > 0 ? 84f : 0f);   // closed: the text size is chosen so the whole title and message show
-        final boolean steps = open && stepsNow != null && stepsNow.length == 4 && countMs > 0;   // Breathing after Start (opened): the steps are rows, the countdown is on the current row
+        final boolean steps = open && stepsNow != null && stepsNow.length == 5 && countMs > 0;   // Breathing after Start (opened): heading, step rows, Rest box; the countdown is on the current row
         if (steps) {
-            final int[] sid = {R.id.nr_s1, R.id.nr_s2, R.id.nr_s3, R.id.nr_s4}, cid = {R.id.nr_c1, R.id.nr_c2, R.id.nr_c3, R.id.nr_c4};
-            v.setTextViewText(R.id.nr_text, stepsHead == null ? "" : stepsHead);
+            final int[] sid = {R.id.nr_s1, R.id.nr_s2, R.id.nr_s3, R.id.nr_s4, R.id.nr_s5}, cid = {R.id.nr_c1, R.id.nr_c2, R.id.nr_c3, R.id.nr_c4, R.id.nr_c5};
+            v.setViewVisibility(R.id.nr_text, android.view.View.GONE);
             v.setViewVisibility(R.id.nr_steps, android.view.View.VISIBLE);
+            v.setTextViewText(R.id.nr_hd, stepsHead == null ? "" : stepsHead); v.setTextColor(R.id.nr_hd, NotificationArt.titleColor(c, th == null ? NotificationArt.BREAKS : th));
+            android.text.SpannableStringBuilder dots = new android.text.SpannableStringBuilder();
+            for (int r = 1; r <= BREATHE_ROUNDS; r++) { int st = dots.length(); dots.append("\u25CF"); dots.setSpan(new android.text.style.ForegroundColorSpan(r <= stepsRound ? tint : 0x66888888), st, dots.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); if (r < BREATHE_ROUNDS) dots.append(" "); }
+            v.setTextViewText(R.id.nr_dots, dots);
             long cbase = android.os.SystemClock.elapsedRealtime() + stepsMs;
-            for (int k = 0; k < 4; k++) {
-                v.setTextViewText(sid[k], stepsNow[k]);
-                boolean cur = k == stepsCur;
-                v.setViewVisibility(cid[k], cur ? android.view.View.VISIBLE : android.view.View.GONE);
-                if (cur) { v.setTextColor(cid[k], tint); v.setChronometerCountDown(cid[k], true); v.setChronometer(cid[k], cbase, "%s", true); }
+            for (int q = 0; q < 5; q++) {
+                boolean has = stepsNow[q] != null;
+                if (q == 4) v.setViewVisibility(R.id.nr_rest_row, has ? android.view.View.VISIBLE : android.view.View.GONE);
+                if (!has) continue;
+                v.setTextViewText(sid[q], stepsNow[q]);
+                boolean cur = q == stepsCur;
+                v.setViewVisibility(cid[q], cur ? android.view.View.VISIBLE : android.view.View.GONE);
+                if (cur) { v.setTextColor(cid[q], tint); v.setChronometerCountDown(cid[q], true); v.setChronometer(cid[q], cbase, "%s", true); }
             }
+            if (th != null) pillButton(c, v, R.id.nr_s5, th, false, 8);   // Rest sits in its own soft box
             countMs = 0;   // no separate countdown row underneath
         }
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
@@ -743,7 +751,7 @@ final class ReminderScheduler {
     }
 
     // Breathing, after Start: the steps drawn as rows with the countdown on the current one (set just before show(), cleared right after)
-    static String[] stepsNow = null; static int stepsCur = 0; static String stepsHead = ""; static long stepsMs = 0;
+    static String[] stepsNow = null; static int stepsCur = 0, stepsRound = 1; static String stepsHead = ""; static long stepsMs = 0;
     private static long nextTimeoutMs = 0;   // set just before show(): that one notification removes itself after this many ms
     /** Which Health Break icon the notification being built carries (null for every other notification). */
     private static final ThreadLocal<String> ART_KEY = new ThreadLocal<>();
@@ -1349,7 +1357,13 @@ final class ReminderScheduler {
     // ── Breathing: Start begins 4 rounds of breathe in 4, hold 4, breathe out 4, hold 4; the same notification shows the stage and counts it down ──
     static final String A_BREATHE_START = "breathe-start", A_BREATHE_STEP = "com.ayubase6.app.BREATHE_STEP";
     private static final String[] BREATHE_STAGES = {"Breathe in", "Hold", "Breathe out", "Hold"};
-    private static final int BREATHE_SECS = 4, BREATHE_ROUNDS = 4, BREATHE_STEPS = BREATHE_STAGES.length * BREATHE_ROUNDS;
+    private static final int BREATHE_SECS = 4, BREATHE_REST_SECS = 3, BREATHE_ROUNDS = 4;
+    /** The exercise is a list of phases: in each round the four steps (4 s each), and after every round but the last a rest (3 s). BREATHE_STEPS is the index of "all done". */
+    private static final int BREATHE_STEPS = BREATHE_STAGES.length * BREATHE_ROUNDS + (BREATHE_ROUNDS - 1);
+    private static boolean bIsRest(int p) { return p % (BREATHE_STAGES.length + 1) == BREATHE_STAGES.length; }
+    private static long bDur(int p) { return (bIsRest(p) ? BREATHE_REST_SECS : BREATHE_SECS) * 1000L; }
+    /** When phase p starts, in ms after the start. */
+    private static long bOff(int p) { long t = 0; for (int i = 0; i < p; i++) t += bDur(i); return t; }
     /** Start was tapped: stage 1 of 16 begins now; each following stage is drawn by an alarm at the right second. */
     static void breatheStart(Context c, String tag, String title) {
         long started = System.currentTimeMillis();
@@ -1364,7 +1378,7 @@ final class ReminderScheduler {
             android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
             for (int k = 1; k <= BREATHE_STEPS; k++) {
                 final int fk = k;
-                h.postDelayed(new Runnable() { public void run() { breatheStep(ac, ft, ftt, fk, fs); } }, Math.max(0L, started + k * BREATHE_SECS * 1000L - 300L - System.currentTimeMillis()));
+                h.postDelayed(new Runnable() { public void run() { breatheStep(ac, ft, ftt, fk, fs); } }, Math.max(0L, started + bOff(k) - 300L - System.currentTimeMillis()));
             }
         }
         breatheStep(c, tag, title, 0, started);
@@ -1394,7 +1408,7 @@ final class ReminderScheduler {
                 Intent i = new Intent(c, ActionReceiver.class).setAction(A_BREATHE_STEP)
                     .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, t).putExtra("ayu_step", k).putExtra("ayu_started", startedAt);
                 PendingIntent pi = PendingIntent.getBroadcast(c, BREATHE_REQ + k, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                am.setExact(AlarmManager.RTC_WAKEUP, startedAt + k * BREATHE_SECS * 1000L - 300L, pi);   // a plain exact alarm: the "while idle" kind is rationed per hour and arrives late after a few tests
+                am.setExact(AlarmManager.RTC_WAKEUP, startedAt + bOff(k) - 300L, pi);   // a plain exact alarm: the "while idle" kind is rationed per hour and arrives late after a few tests
             }
         } catch (Exception ignored) {}
     }
@@ -1422,24 +1436,26 @@ final class ReminderScheduler {
             boolean exact = canExact(c);
             if (!exact && step > 0) return;   // without exact alarms the stages cannot change on time: handled below as one countdown
             if (exact && step > 0) {   // an alarm that came late: draw the stage that is running now, never an old one
-                int real = (int) Math.min(BREATHE_STEPS, (System.currentTimeMillis() + 400L - startedAt) / (BREATHE_SECS * 1000L));
+                int real = 0; while (real < BREATHE_STEPS && startedAt + bOff(real + 1) <= System.currentTimeMillis() + 400L) real++;
                 if (real > step) step = real;
                 if (step >= BREATHE_STEPS) { breatheStep(c, tag, title, BREATHE_STEPS, startedAt); return; }
                 if (brLastStarted == startedAt && step <= brLastStep) return;   // this stage is already on screen (the other of the two triggers came first)
                 brLastStarted = startedAt; brLastStep = step;
             }
             // All four stages are listed; the finished ones have a tick, the current one an arrow (its countdown sits where Start was), the next ones a circle.
-            int cur = step % BREATHE_STAGES.length, round = step / BREATHE_STAGES.length + 1;
-            // closed: one short line; opened: "Round r of 4", then the four steps as rows, each with its time in brackets and the countdown on the current one
-            String text = exact ? BREATHE_STAGES[cur] + " (" + BREATHE_SECS + " s) \u00B7 round " + round + " of " + BREATHE_ROUNDS : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
-            String[] rowsNow = new String[BREATHE_STAGES.length];
-            for (int k = 0; k < BREATHE_STAGES.length; k++) rowsNow[k] = (k < cur ? "\u2713 " : k == cur ? "\u25B6 " : "\u25CF ") + BREATHE_STAGES[k] + " (" + BREATHE_SECS + " s)";
+            final int per = BREATHE_STAGES.length + 1;   // phases in a round with its rest
+            int round = step / per + 1, k = step % per; boolean resting = k == BREATHE_STAGES.length; int cur = resting ? BREATHE_STAGES.length : k;
+            // closed: one short line; opened: the bold round heading with a dot per round, the four steps as rows (time in brackets, countdown on the current one), and Rest in its own box
+            String text = exact ? (resting ? "Rest" : BREATHE_STAGES[cur]) + " (" + (resting ? BREATHE_REST_SECS : BREATHE_SECS) + " s) \u00B7 round " + round + " of " + BREATHE_ROUNDS : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
+            String[] rowsNow = new String[BREATHE_STAGES.length + 1];
+            for (int q = 0; q < BREATHE_STAGES.length; q++) rowsNow[q] = (resting || q < cur ? "\u2713 " : q == cur ? "\u25B6 " : "\u25CF ") + BREATHE_STAGES[q] + " (" + BREATHE_SECS + " s)";
+            rowsNow[BREATHE_STAGES.length] = round >= BREATHE_ROUNDS ? null : resting ? "\u25B6 Rest (" + BREATHE_REST_SECS + " s)" : "Rest \u00B7 " + BREATHE_REST_SECS + " s after each round";
             // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
-            long stageEnd = startedAt + (step + 1) * BREATHE_SECS * 1000L;
-            long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : BREATHE_STEPS * BREATHE_SECS * 1000L;
+            long stageEnd = startedAt + bOff(step + 1);
+            long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : bOff(BREATHE_STEPS);
             // the notification goes by itself only after the whole exercise (and a few seconds), so one late redraw never ends it halfway
-            nextTimeoutMs = exact ? Math.max(2000L, startedAt + BREATHE_STEPS * BREATHE_SECS * 1000L - System.currentTimeMillis()) + 4000L : ms + 1500L;
-            if (exact && rowsNow.length == 4) { stepsNow = rowsNow; stepsCur = cur; stepsHead = "Round " + round + " of " + BREATHE_ROUNDS; stepsMs = ms; }
+            nextTimeoutMs = exact ? Math.max(2000L, startedAt + bOff(BREATHE_STEPS) - System.currentTimeMillis()) + 4000L : ms + 1500L;
+            if (exact) { stepsNow = rowsNow; stepsCur = cur; stepsHead = "Round " + round + " of " + BREATHE_ROUNDS; stepsRound = round; stepsMs = ms; }
             try { show(c, tag, t, text, true, NotificationArt.BREAKS, "alerts", "breathe", new String[0], false, "", ms); } finally { stepsNow = null; }
             if (exact) return;   // the next stage is already set up (breatheScheduleAll)
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
@@ -1447,7 +1463,7 @@ final class ReminderScheduler {
             Intent i = new Intent(c, ActionReceiver.class).setAction(A_BREATHE_STEP)
                 .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, t).putExtra("ayu_step", exact ? step + 1 : BREATHE_STEPS).putExtra("ayu_started", startedAt);
             PendingIntent pi = PendingIntent.getBroadcast(c, 7060, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            long at = exact ? startedAt + (step + 1) * BREATHE_SECS * 1000L - 300L : startedAt + BREATHE_STEPS * BREATHE_SECS * 1000L - 1300L;   // a moment early, so the countdown never shows a minus
+            long at = exact ? startedAt + bOff(step + 1) - 300L : startedAt + bOff(BREATHE_STEPS) - 1300L;   // a moment early, so the countdown never shows a minus
             if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Exception ignored) {}
     }
