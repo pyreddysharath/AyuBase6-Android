@@ -22,6 +22,25 @@
         <!-- Two or more buttons: the festival picture sits at the right of the last line of text, just above the buttons -->
         <ImageView android:id="@+id/nr_art_mid" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:layout_gravity="bottom|end" android:scaleType="fitEnd" android:visibility="gone" android:importantForAccessibility="no" />
     </LinearLayout>
+    <!-- Breathing, after Start: the four steps as rows, the countdown on the current row -->
+    <LinearLayout android:id="@+id/nr_steps" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="4dp" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/nr_s1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:singleLine="true" android:textAppearance="@style/TextAppearance.Compat.Notification" />
+            <Chronometer android:id="@+id/nr_c1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" android:visibility="gone" android:paddingStart="10dp" android:paddingEnd="4dp" android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/nr_s2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:singleLine="true" android:textAppearance="@style/TextAppearance.Compat.Notification" />
+            <Chronometer android:id="@+id/nr_c2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" android:visibility="gone" android:paddingStart="10dp" android:paddingEnd="4dp" android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/nr_s3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:singleLine="true" android:textAppearance="@style/TextAppearance.Compat.Notification" />
+            <Chronometer android:id="@+id/nr_c3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" android:visibility="gone" android:paddingStart="10dp" android:paddingEnd="4dp" android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/nr_s4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:singleLine="true" android:textAppearance="@style/TextAppearance.Compat.Notification" />
+            <Chronometer android:id="@+id/nr_c4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" android:visibility="gone" android:paddingStart="10dp" android:paddingEnd="4dp" android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
+        </LinearLayout>
+    </LinearLayout>
     <LinearLayout android:id="@+id/nr_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="12dp" android:visibility="gone">
         <TextView android:id="@+id/nr_start" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="34dp" android:paddingTop="3dp" android:paddingBottom="5dp" android:includeFontPadding="true" android:gravity="center_vertical" android:paddingEnd="16dp" android:text="▶ Start" android:textStyle="bold" android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
         <Chronometer android:id="@+id/nr_count" android:layout_width="wrap_content" android:layout_height="34dp" android:gravity="center_vertical" android:paddingEnd="16dp" android:textStyle="bold" android:visibility="gone" android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
