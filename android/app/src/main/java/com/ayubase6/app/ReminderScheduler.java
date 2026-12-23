@@ -1449,7 +1449,7 @@ final class ReminderScheduler {
             String text = exact ? (resting ? "Rest" : BREATHE_STAGES[cur]) + " (" + (resting ? BREATHE_REST_SECS : BREATHE_SECS) + " s) \u00B7 round " + round + " of " + BREATHE_ROUNDS : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
             String[] rowsNow = new String[BREATHE_STAGES.length + 1];
             for (int q = 0; q < BREATHE_STAGES.length; q++) rowsNow[q] = (resting || q < cur ? "\u2713 " : q == cur ? "\u25B6 " : "\u25CF ") + BREATHE_STAGES[q] + " (" + BREATHE_SECS + " s)";
-            rowsNow[BREATHE_STAGES.length] = round >= BREATHE_ROUNDS ? null : resting ? "\u25B6 Rest (" + BREATHE_REST_SECS + " s)" : "Rest \u00B7 " + BREATHE_REST_SECS + " s after each round";
+            rowsNow[BREATHE_STAGES.length] = round >= BREATHE_ROUNDS ? null : resting ? "\u25B6 Rest (" + BREATHE_REST_SECS + " s)" : "Rest \u00B7 " + BREATHE_REST_SECS + " s";
             // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
             long stageEnd = startedAt + bOff(step + 1);
             long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : bOff(BREATHE_STEPS);
