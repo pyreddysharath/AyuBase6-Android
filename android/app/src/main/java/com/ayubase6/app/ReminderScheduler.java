@@ -1247,6 +1247,7 @@ final class ReminderScheduler {
         NotificationArt.Theme theme = NotificationArt.BREAKS;   // Eyes belongs to Breaks
         // The same notification as before (title, text, the bell) with the countdown where Start was
         final String t = title == null || title.isEmpty() ? "Eyes (20-20-20)" : title;
+        nextTimeoutMs = 24000L;   // if the "done" alarm is ever late, the notification still goes by itself instead of counting below zero
         show(c, tag, t, "Look 20 feet away until the time runs out.", true, theme, "alerts", "break",
             new String[0], false, "", 20000L);
         eyesDone(c, tag, t, theme, "alerts", startedAt);
@@ -1259,7 +1260,7 @@ final class ReminderScheduler {
                 .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, title).putExtra(EXTRA_SECTION, section == null ? "" : section);
             PendingIntent pi = PendingIntent.getBroadcast(c, 7050, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             long at = startedAt + 18700L;   // about a second before the countdown reaches 0 (the phone takes a moment to redraw), so it never shows -1
-            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.set(AlarmManager.RTC_WAKEUP, at, pi);
+            if (canExact(c)) am.setExact(AlarmManager.RTC_WAKEUP, at, pi); else am.set(AlarmManager.RTC_WAKEUP, at, pi);   // a plain exact alarm: the "while idle" kind is rationed per hour and arrives late after a few tests
         } catch (Exception ignored) {}
     }
     /** The 20 seconds are over (only if the notification is still there). */
@@ -1286,7 +1287,7 @@ final class ReminderScheduler {
                 .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, title).putExtra(EXTRA_SECTION, section == null ? "" : section);
             PendingIntent pi = PendingIntent.getBroadcast(c, 7051, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             long at = System.currentTimeMillis() + 2000L;
-            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            if (canExact(c)) am.setExact(AlarmManager.RTC_WAKEUP, at, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Exception ignored) {}
     }
     // ── Rub palms (Care checklist): Start begins a 10 second rub, a sound, 30 seconds with the warm palms over closed eyes, a sound, then the notification goes ──
@@ -1332,7 +1333,36 @@ final class ReminderScheduler {
     private static final String[] BREATHE_STAGES = {"Breathe in", "Hold", "Breathe out", "Hold"};
     private static final int BREATHE_SECS = 4, BREATHE_ROUNDS = 4, BREATHE_STEPS = BREATHE_STAGES.length * BREATHE_ROUNDS;
     /** Start was tapped: stage 1 of 16 begins now; each following stage is drawn by an alarm at the right second. */
-    static void breatheStart(Context c, String tag, String title) { breatheStep(c, tag, title, 0, System.currentTimeMillis()); }
+    static void breatheStart(Context c, String tag, String title) {
+        long started = System.currentTimeMillis();
+        breatheCancelAlarms(c);
+        if (canExact(c)) breatheScheduleAll(c, tag, title, started);   // every stage change is set up front, so one late alarm cannot stop the exercise
+        breatheStep(c, tag, title, 0, started);
+    }
+    private static final int BREATHE_REQ = 7100;
+    private static void breatheCancelAlarms(Context c) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            for (int k = 1; k <= BREATHE_STEPS; k++) {
+                PendingIntent old = PendingIntent.getBroadcast(c, BREATHE_REQ + k, new Intent(c, ActionReceiver.class).setAction(A_BREATHE_STEP), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (old != null) { am.cancel(old); old.cancel(); }
+            }
+        } catch (Exception ignored) {}
+    }
+    private static void breatheScheduleAll(Context c, String tag, String title, long startedAt) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            final String t = title == null || title.isEmpty() ? "Breathing" : title;
+            for (int k = 1; k <= BREATHE_STEPS; k++) {
+                Intent i = new Intent(c, ActionReceiver.class).setAction(A_BREATHE_STEP)
+                    .putExtra(ActionReceiver.EXTRA_TAG, tag).putExtra(ActionReceiver.EXTRA_TITLE, t).putExtra("ayu_step", k).putExtra("ayu_started", startedAt);
+                PendingIntent pi = PendingIntent.getBroadcast(c, BREATHE_REQ + k, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                am.setExact(AlarmManager.RTC_WAKEUP, startedAt + k * BREATHE_SECS * 1000L - 300L, pi);   // a plain exact alarm: the "while idle" kind is rationed per hour and arrives late after a few tests
+            }
+        } catch (Exception ignored) {}
+    }
     static void breatheStep(Context c, String tag, String title, int step, long startedAt) {
         try {
             ensureChannels(c);
@@ -1353,6 +1383,11 @@ final class ReminderScheduler {
             }
             boolean exact = canExact(c);
             if (!exact && step > 0) return;   // without exact alarms the stages cannot change on time: handled below as one countdown
+            if (exact && step > 0) {   // an alarm that came late: draw the stage that is running now, never an old one
+                int real = (int) Math.min(BREATHE_STEPS, (System.currentTimeMillis() + 400L - startedAt) / (BREATHE_SECS * 1000L));
+                if (real > step) step = real;
+                if (step >= BREATHE_STEPS) { breatheStep(c, tag, title, BREATHE_STEPS, startedAt); return; }
+            }
             // All four stages are listed; the finished ones have a tick, the current one an arrow (its countdown sits where Start was), the next ones a circle.
             int cur = step % BREATHE_STAGES.length, round = step / BREATHE_STAGES.length + 1;
             StringBuilder sb = new StringBuilder(BREATHE_STAGES[cur]).append(" \u00B7 round ").append(round).append(" of ").append(BREATHE_ROUNDS);
@@ -1361,8 +1396,10 @@ final class ReminderScheduler {
             // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
             long stageEnd = startedAt + (step + 1) * BREATHE_SECS * 1000L;
             long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : BREATHE_STEPS * BREATHE_SECS * 1000L;
-            nextTimeoutMs = ms + 1500L;   // if a late redraw never comes (phone asleep), the notification goes by itself instead of counting below zero
+            // the notification goes by itself only after the whole exercise (and a few seconds), so one late redraw never ends it halfway
+            nextTimeoutMs = exact ? Math.max(2000L, startedAt + BREATHE_STEPS * BREATHE_SECS * 1000L - System.currentTimeMillis()) + 4000L : ms + 1500L;
             show(c, tag, t, text, true, NotificationArt.BREAKS, "alerts", "breathe", new String[0], false, "", ms);
+            if (exact) return;   // the next stage is already set up (breatheScheduleAll)
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             Intent i = new Intent(c, ActionReceiver.class).setAction(A_BREATHE_STEP)
