@@ -862,6 +862,7 @@ final class ReminderScheduler {
                 }
             } catch (Exception | OutOfMemoryError e) { pic = false; }
         }
+        if (acts.containsKey(A_BREATHE_START)) breatheReset(c);   // a fresh Breathing card with Start: any earlier run stops here
         boolean own = false;
         if (!pic && (acts.containsKey(A_TAKEN) || acts.containsKey(A_EYES_START) || acts.containsKey(A_BREATHE_START) || acts.containsKey(A_DONE) || countMs > 0 || (tapKey != null && (tapKey.endsWith("break") || tapKey.endsWith("breathe"))))) {   // the app's own drawing: Start, the countdown, Done / Not yet
             try {
@@ -1337,9 +1338,26 @@ final class ReminderScheduler {
     static void breatheStart(Context c, String tag, String title) {
         long started = System.currentTimeMillis();
         breatheCancelAlarms(c);
-        if (canExact(c)) breatheScheduleAll(c, tag, title, started);   // every stage change is set up front, so one late alarm cannot stop the exercise
+        breatheSetCur(c, started);   // this run is the current one; alarms of any earlier run are ignored
+        brLastStarted = started; brLastStep = 0;
+        if (canExact(c)) {
+            breatheScheduleAll(c, tag, title, started);   // every stage change is set up front, so one late alarm cannot stop the exercise
+            // the app itself also changes the stage on time (the phone delivered the first alarm about a second late); whichever comes first draws it, the other is ignored
+            final Context ac = c.getApplicationContext();
+            final String ft = tag, ftt = title; final long fs = started;
+            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            for (int k = 1; k <= BREATHE_STEPS; k++) {
+                final int fk = k;
+                h.postDelayed(new Runnable() { public void run() { breatheStep(ac, ft, ftt, fk, fs); } }, Math.max(0L, started + k * BREATHE_SECS * 1000L - 300L - System.currentTimeMillis()));
+            }
+        }
         breatheStep(c, tag, title, 0, started);
     }
+    private static long brLastStarted = 0; private static int brLastStep = -1;
+    private static long breatheCur(Context c) { try { return c.getSharedPreferences("ayu_breathe", Context.MODE_PRIVATE).getLong("cur", 0L); } catch (Exception e) { return 0L; } }
+    private static void breatheSetCur(Context c, long v) { try { c.getSharedPreferences("ayu_breathe", Context.MODE_PRIVATE).edit().putLong("cur", v).apply(); } catch (Exception ignored) { } }
+    /** A new Breathing card (Preview or a reminder) is on screen: nothing of an earlier run may carry on and change it. */
+    static void breatheReset(Context c) { breatheCancelAlarms(c); breatheSetCur(c, 0L); brLastStarted = 0; brLastStep = -1; }
     private static final int BREATHE_REQ = 7100;
     private static void breatheCancelAlarms(Context c) {
         try {
@@ -1369,6 +1387,7 @@ final class ReminderScheduler {
             ensureChannels(c);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null || !NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+            if (step > 0 && breatheCur(c) != startedAt) return;   // an older run (swiped away, started again, or a new Preview): it never draws over the new one
             if (step > 0) {   // swiped away in between: the exercise stops
                 boolean there = false;
                 for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == idFor(tag)) there = true;
@@ -1376,6 +1395,8 @@ final class ReminderScheduler {
             }
             final String t = title == null || title.isEmpty() ? "Breathing" : title;
             if (step >= BREATHE_STEPS) {   // done: the message stays 2 seconds, then goes
+                if (brLastStarted == startedAt && brLastStep >= BREATHE_STEPS) return;
+                brLastStarted = startedAt; brLastStep = BREATHE_STEPS; breatheSetCur(c, 0L);
                 nextTimeoutMs = 6000L;   // the clear alarm below removes the message and its Breaks header together; this is only the backup
                 show(c, tag, t, "✓ " + BREATHE_ROUNDS + " rounds complete. Back to your day.", true, NotificationArt.BREAKS, "alerts", "breathe", new String[0]);
                 chime(c);
@@ -1388,11 +1409,13 @@ final class ReminderScheduler {
                 int real = (int) Math.min(BREATHE_STEPS, (System.currentTimeMillis() + 400L - startedAt) / (BREATHE_SECS * 1000L));
                 if (real > step) step = real;
                 if (step >= BREATHE_STEPS) { breatheStep(c, tag, title, BREATHE_STEPS, startedAt); return; }
+                if (brLastStarted == startedAt && step <= brLastStep) return;   // this stage is already on screen (the other of the two triggers came first)
+                brLastStarted = startedAt; brLastStep = step;
             }
             // All four stages are listed; the finished ones have a tick, the current one an arrow (its countdown sits where Start was), the next ones a circle.
             int cur = step % BREATHE_STAGES.length, round = step / BREATHE_STAGES.length + 1;
             StringBuilder sb = new StringBuilder(BREATHE_STAGES[cur]).append(" \u00B7 round ").append(round).append(" of ").append(BREATHE_ROUNDS);
-            for (int k = 0; k < BREATHE_STAGES.length; k++) sb.append('\n').append(k < cur ? "\u2713 " : k == cur ? "\u25B6 " : "\u25CB ").append(BREATHE_STAGES[k]);
+            for (int k = 0; k < BREATHE_STAGES.length; k++) sb.append('\n').append(k < cur ? "\u2713 " : k == cur ? "\u25B6 " : "\u25CF ").append(BREATHE_STAGES[k]);
             if (exact) sb.append("\n[test] stage ").append(step).append(" late ").append(Math.max(0L, System.currentTimeMillis() - (startedAt + step * BREATHE_SECS * 1000L))).append(" ms, last draw ").append(testDrawMs).append(" ms");   // TEST LINE: remove after the timing check
             String text = exact ? sb.toString() : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
             // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
