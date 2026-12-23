@@ -1334,7 +1334,6 @@ final class ReminderScheduler {
     private static final String[] BREATHE_STAGES = {"Breathe in", "Hold", "Breathe out", "Hold"};
     private static final int BREATHE_SECS = 4, BREATHE_ROUNDS = 4, BREATHE_STEPS = BREATHE_STAGES.length * BREATHE_ROUNDS;
     /** Start was tapped: stage 1 of 16 begins now; each following stage is drawn by an alarm at the right second. */
-    private static long testDrawMs = 0;   // TEST: remove after the timing check
     static void breatheStart(Context c, String tag, String title) {
         long started = System.currentTimeMillis();
         breatheCancelAlarms(c);
@@ -1416,16 +1415,13 @@ final class ReminderScheduler {
             int cur = step % BREATHE_STAGES.length, round = step / BREATHE_STAGES.length + 1;
             StringBuilder sb = new StringBuilder(BREATHE_STAGES[cur]).append(" \u00B7 round ").append(round).append(" of ").append(BREATHE_ROUNDS);
             for (int k = 0; k < BREATHE_STAGES.length; k++) sb.append('\n').append(k < cur ? "\u2713 " : k == cur ? "\u25B6 " : "\u25CF ").append(BREATHE_STAGES[k]);
-            if (exact) sb.append("\n[test] stage ").append(step).append(" late ").append(Math.max(0L, System.currentTimeMillis() - (startedAt + step * BREATHE_SECS * 1000L))).append(" ms, last draw ").append(testDrawMs).append(" ms");   // TEST LINE: remove after the timing check
             String text = exact ? sb.toString() : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
             // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
             long stageEnd = startedAt + (step + 1) * BREATHE_SECS * 1000L;
             long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : BREATHE_STEPS * BREATHE_SECS * 1000L;
             // the notification goes by itself only after the whole exercise (and a few seconds), so one late redraw never ends it halfway
             nextTimeoutMs = exact ? Math.max(2000L, startedAt + BREATHE_STEPS * BREATHE_SECS * 1000L - System.currentTimeMillis()) + 4000L : ms + 1500L;
-            long testT0 = System.currentTimeMillis();
             show(c, tag, t, text, true, NotificationArt.BREAKS, "alerts", "breathe", new String[0], false, "", ms);
-            testDrawMs = System.currentTimeMillis() - testT0;   // TEST: how long one redraw takes
             if (exact) return;   // the next stage is already set up (breatheScheduleAll)
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
