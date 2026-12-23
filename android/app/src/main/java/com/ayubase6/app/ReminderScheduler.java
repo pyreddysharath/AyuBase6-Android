@@ -1271,7 +1271,7 @@ final class ReminderScheduler {
             boolean there = false;
             for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == idFor(tag)) there = true;
             if (!there) return;
-            nextTimeoutMs = 2000L;   // the system removes the "done" message after 2 seconds (the alarm below is the backup)
+            nextTimeoutMs = 6000L;   // the alarm below takes the "done" message and its Breaks header away together after 2 seconds; the system removing it is only the backup
             show(c, tag, title == null || title.isEmpty() ? "Eyes (20-20-20)" : title, "✓ 20 seconds done. Back to your screen.", true, NotificationArt.BREAKS, section, "break");
             chime(c);
             eyesClearSoon(c, tag, title, section);
@@ -1375,7 +1375,7 @@ final class ReminderScheduler {
             }
             final String t = title == null || title.isEmpty() ? "Breathing" : title;
             if (step >= BREATHE_STEPS) {   // done: the message stays 2 seconds, then goes
-                nextTimeoutMs = 2000L;
+                nextTimeoutMs = 6000L;   // the clear alarm below removes the message and its Breaks header together; this is only the backup
                 show(c, tag, t, "✓ " + BREATHE_ROUNDS + " rounds complete. Back to your day.", true, NotificationArt.BREAKS, "alerts", "breathe", new String[0]);
                 chime(c);
                 eyesClearSoon(c, tag, t, "alerts");
