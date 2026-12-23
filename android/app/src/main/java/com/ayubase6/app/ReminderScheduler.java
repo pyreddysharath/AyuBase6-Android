@@ -666,7 +666,7 @@ final class ReminderScheduler {
             final int[] sid = {R.id.nr_s1, R.id.nr_s2, R.id.nr_s3, R.id.nr_s4, R.id.nr_s5}, cid = {R.id.nr_c1, R.id.nr_c2, R.id.nr_c3, R.id.nr_c4, R.id.nr_c5};
             v.setViewVisibility(R.id.nr_text, android.view.View.GONE);
             v.setViewVisibility(R.id.nr_steps, android.view.View.VISIBLE);
-            v.setTextViewText(R.id.nr_hd, stepsHead == null ? "" : stepsHead); v.setTextColor(R.id.nr_hd, NotificationArt.titleColor(c, th == null ? NotificationArt.BREAKS : th));
+            v.setTextViewText(R.id.nr_hd, stepsHead == null ? "" : stepsHead); 
             android.text.SpannableStringBuilder dots = new android.text.SpannableStringBuilder();
             for (int r = 1; r <= BREATHE_ROUNDS; r++) { int st = dots.length(); dots.append("\u25CF"); dots.setSpan(new android.text.style.ForegroundColorSpan(r <= stepsRound ? tint : 0x66888888), st, dots.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); if (r < BREATHE_ROUNDS) dots.append(" "); }
             v.setTextViewText(R.id.nr_dots, dots);
@@ -680,7 +680,12 @@ final class ReminderScheduler {
                 v.setViewVisibility(cid[q], cur ? android.view.View.VISIBLE : android.view.View.GONE);
                 if (cur) { v.setTextColor(cid[q], tint); v.setChronometerCountDown(cid[q], true); v.setChronometer(cid[q], cbase, "%s", true); }
             }
-            if (th != null) pillButton(c, v, R.id.nr_s5, th, false, 8);   // Rest sits in its own soft box
+            if (th != null && stepsNow[4] != null) {   // Rest sits in its own outlined box (outline in the section colour, text as the other rows)
+                if (android.os.Build.VERSION.SDK_INT >= 31) { v.setInt(R.id.nr_rest_row, "setBackgroundResource", R.drawable.notif_outline); v.setColorStateList(R.id.nr_rest_row, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(tint)); }
+                else v.setInt(R.id.nr_rest_row, "setBackgroundResource", NotificationArt.night(c) ? R.drawable.notif_outline_night : R.drawable.notif_outline_day);
+                float dn = c.getResources().getDisplayMetrics().density;
+                v.setViewPadding(R.id.nr_rest_row, (int) (10 * dn), (int) (5 * dn), (int) (14 * dn), (int) (5 * dn));
+            }
             countMs = 0;   // no separate countdown row underneath
         }
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
@@ -1446,10 +1451,10 @@ final class ReminderScheduler {
             final int per = BREATHE_STAGES.length + 1;   // phases in a round with its rest
             int round = step / per + 1, k = step % per; boolean resting = k == BREATHE_STAGES.length; int cur = resting ? BREATHE_STAGES.length : k;
             // closed: one short line; opened: the bold round heading with a dot per round, the four steps as rows (time in brackets, countdown on the current one), and Rest in its own box
-            String text = exact ? (resting ? "Rest" : BREATHE_STAGES[cur]) + " (" + (resting ? BREATHE_REST_SECS : BREATHE_SECS) + " s) \u00B7 round " + round + " of " + BREATHE_ROUNDS : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
+            String text = exact ? (resting ? "Rest" : BREATHE_STAGES[cur]) + " \u00B7 " + (resting ? BREATHE_REST_SECS : BREATHE_SECS) + " s \u00B7 round " + round + " of " + BREATHE_ROUNDS : "Breathe in 4, hold 4, out 4, hold 4. " + BREATHE_ROUNDS + " rounds.";
             String[] rowsNow = new String[BREATHE_STAGES.length + 1];
-            for (int q = 0; q < BREATHE_STAGES.length; q++) rowsNow[q] = (resting || q < cur ? "\u2713 " : q == cur ? "\u25B6 " : "\u25CF ") + BREATHE_STAGES[q] + " (" + BREATHE_SECS + " s)";
-            rowsNow[BREATHE_STAGES.length] = round >= BREATHE_ROUNDS ? null : resting ? "\u25B6 Rest (" + BREATHE_REST_SECS + " s)" : "Rest \u00B7 " + BREATHE_REST_SECS + " s";
+            for (int q = 0; q < BREATHE_STAGES.length; q++) rowsNow[q] = (resting || q < cur ? "\u2713 " : q == cur ? "\u25B6 " : "\u25CF ") + BREATHE_STAGES[q] + " \u00B7 " + BREATHE_SECS + " s";
+            rowsNow[BREATHE_STAGES.length] = round >= BREATHE_ROUNDS ? null : (resting ? "\u25B6 " : "\u25CF ") + "Rest \u00B7 " + BREATHE_REST_SECS + " s";
             // The countdown ends a little after the stage really ends (600 ms), counted from the stage's own start, so a late redraw never shows a minus
             long stageEnd = startedAt + bOff(step + 1);
             long ms = exact ? Math.max(1000L, stageEnd + 600L - System.currentTimeMillis()) : bOff(BREATHE_STEPS);
