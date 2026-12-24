@@ -25,11 +25,16 @@ final class LauncherIcon {
     static boolean userOn(Context c) { try { return c.getSharedPreferences("ayu_festicon", Context.MODE_PRIVATE).getBoolean("on", true); } catch (Throwable t) { return true; } }
     static void setUserOn(Context c, boolean on) { try { c.getSharedPreferences("ayu_festicon", Context.MODE_PRIVATE).edit().putBoolean("on", on).apply(); } catch (Throwable ignored) { } }
 
-    private static String alias(String folder) {
-        if (folder == null) return PKG + "IconDefault";
+    /** Settings → Setup → App look → "Dark-plate launcher": uses the same icons on a transparent background (for launchers that put every icon on a dark plate). Off by default. */
+    static boolean darkOn(Context c) { try { return c.getSharedPreferences("ayu_festicon", Context.MODE_PRIVATE).getBoolean("dark", false); } catch (Throwable t) { return false; } }
+    static void setDarkOn(Context c, boolean on) { try { c.getSharedPreferences("ayu_festicon", Context.MODE_PRIVATE).edit().putBoolean("dark", on).apply(); } catch (Throwable ignored) { } }
+
+    private static String alias(String folder, boolean dark) {
+        String p = PKG + (dark ? "IconDark" : "Icon");
+        if (folder == null) return p + (dark ? "Default" : "Default");
         String f = folder.toLowerCase(java.util.Locale.ROOT);
-        for (String k : FOLDERS) if (k.equals(f)) return PKG + "Icon" + Character.toUpperCase(f.charAt(0)) + f.substring(1);
-        return PKG + "IconDefault";   // a festival with no bundled icon: the normal icon
+        for (String k : FOLDERS) if (k.equals(f)) return p + Character.toUpperCase(f.charAt(0)) + f.substring(1);
+        return p + "Default";   // a festival with no bundled icon: the normal icon
     }
 
     private static boolean enabled(PackageManager pm, String name, boolean manifestDefault) {
@@ -43,13 +48,15 @@ final class LauncherIcon {
     static synchronized void apply(Context c) {
         try {
             PackageManager pm = c.getPackageManager();
-            String want = userOn(c) ? alias(OccasionArt.iconFolder(c)) : PKG + "IconDefault";   // today's festival icon, or the normal icon when no festival is on
+            boolean dark = darkOn(c);
+            String want = userOn(c) ? alias(OccasionArt.iconFolder(c), dark) : alias(null, dark);   // today's festival icon, or the normal icon when no festival is on
             String def = PKG + "IconDefault";
             // enable the wanted one first, so there is never a moment with no icon
             if (!enabled(pm, want, want.equals(def)))
                 pm.setComponentEnabledSetting(new ComponentName("com.ayubase6.app", want), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
             java.util.List<String> all = new java.util.ArrayList<>(); all.add(def);
-            for (String k : FOLDERS) all.add(PKG + "Icon" + Character.toUpperCase(k.charAt(0)) + k.substring(1));
+            all.add(PKG + "IconDarkDefault");
+            for (String k : FOLDERS) { all.add(PKG + "Icon" + Character.toUpperCase(k.charAt(0)) + k.substring(1)); all.add(PKG + "IconDark" + Character.toUpperCase(k.charAt(0)) + k.substring(1)); }
             for (String n : all) {
                 if (n.equals(want)) continue;
                 if (enabled(pm, n, n.equals(def)))
