@@ -5,7 +5,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.BitmapFactory;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
@@ -53,12 +52,10 @@ public final class Notice {
             .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
         PendingIntent pi = PendingIntent.getActivity(c, ("ann" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = ReminderScheduler.keepSmall(new NotificationCompat.Builder(c, chan))
-            .setSmallIcon(R.drawable.ic_stat_lotus)
-            .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher))
-            .setContentTitle(title.isEmpty() ? "Ayu Base6" : title)
-            .setContentText(msg)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(msg))
+            .setSmallIcon(R.drawable.ic_stat_lotus)      // the app's own mark, top left
+            .setContentTitle(title.isEmpty() ? "Ayu Base6" : title)   // only the title: the message is read in the app
             .setColor(NotificationArt.REMINDERS.deep)
+            .addAction(0, "Read message", pi)
             .setContentIntent(pi).setAutoCancel(true);
         if (quiet) b.setPriority(NotificationCompat.PRIORITY_LOW);
         try { NotificationManagerCompat.from(c).notify(("ann" + id).hashCode(), b.build()); } catch (SecurityException ignored) {}

@@ -157,7 +157,7 @@ public class MessageCheck extends BroadcastReceiver {
             if (from > now) continue;                   // not started yet: a later hourly check picks it up
             if (from > 0 && from < now - 3 * 86400000L) { have.add(id); notified.put(id); continue; }   // old: listed in the Announcements tab by the page, no notification
             boolean popup = r.optBoolean("popup", true);
-            if (popup) Notice.notify(c, "msg-" + id, title.isEmpty() ? body : title, title.isEmpty() ? "" : body);
+            if (popup) Notice.notify(c, "msg-" + id, title.isEmpty() ? body : title, "");   // only the title here: "Read message" opens the Alerts tab with the whole message
             have.add(id); notified.put(id);
             JSONObject p = new JSONObject();
             p.put("id", id); p.put("title", title); p.put("body", body); p.put("from", from); p.put("until", until); p.put("popup", popup);

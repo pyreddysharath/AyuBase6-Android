@@ -74,7 +74,7 @@
 
   // ── Web content: lists and announcements come from the live site, falling back to the bundled copy ──
   var LIVE = window.AYU_LIVE_BASE || 'https://ayubase6.com/';
-  var LIVE_RE = /^(content\/.+\.json|config\/announcements\.json|config\/OurOtherSites\.json|config\/android-app\.json)(\?.*)?$/;
+  var LIVE_RE = /^(content\/.+\.json|config\/OurOtherSites\.json|config\/android-app\.json)(\?.*)?$/;
   var origFetch = window.fetch;
   function relPath(u){
     u = String(u || '');
