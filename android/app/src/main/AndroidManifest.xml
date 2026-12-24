@@ -20,27 +20,14 @@
             android:exported="true">
 
         </activity>
-        <!-- Launcher icon: IconMain (colour logo on white, with a one-colour layer) or IconDark (colour logo on a transparent background); LauncherIcon.java enables one -->
+        <!-- Launcher icon: colour logo on white, with a one-colour layer. A new alias name (IconApp) so no earlier enabled/disabled state of an older alias can leave the app without an icon -->
         <activity-alias
-            android:name=".IconMain"
+            android:name=".IconApp"
             android:targetActivity=".MainActivity"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
-            android:label="@string/app_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".IconDark"
-            android:targetActivity=".MainActivity"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_dark_default"
-            android:roundIcon="@mipmap/ic_dark_default"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

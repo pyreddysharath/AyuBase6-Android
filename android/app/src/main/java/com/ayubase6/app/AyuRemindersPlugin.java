@@ -259,16 +259,6 @@ public class AyuRemindersPlugin extends Plugin {
     public void cloudPrefSave(PluginCall call) { AyuAuth.cloudPrefSave(getContext(), Boolean.TRUE.equals(call.getBoolean("on", false)), (st, err) -> authReply(call, st, err)); }
     /** Mute all: "until" = the time (ms) the mute ends, 0 = not muted. Reminders and alarms due before then are skipped. */
     @PluginMethod
-    public void darkIconGet(PluginCall call) { JSObject o = new JSObject(); o.put("dark", LauncherIcon.darkOn(getContext())); call.resolve(o); }
-    @PluginMethod
-    public void darkIconSet(PluginCall call) {
-        final android.content.Context ctx = getContext();
-        LauncherIcon.setDarkOn(ctx, call.getBoolean("dark", false));
-        call.resolve();
-        // change the home-screen icon right away (the app stays open)
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() { try { LauncherIcon.apply(ctx); } catch (Throwable ignored) { } } }, 600);
-    }
-    @PluginMethod
     public void muteSet(PluginCall call) {
         try { ReminderScheduler.setMute(getContext(), (long) call.getDouble("until", 0d).doubleValue()); } catch (Throwable ignored) { }
         call.resolve();
