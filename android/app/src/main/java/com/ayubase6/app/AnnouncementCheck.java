@@ -25,7 +25,7 @@ import java.util.Locale;
 
 /**
  * A new announcement banner (config/announcements.json on the website, the same file the app reads) as a notification
- * with the app's logo, once per banner, and only while the app is not in use. Checked on the schedule set in Admin > Config (every hour by default), day and night; outside the sound hours the notification is silent.
+ * with the app's logo, once per banner, and only while the app is not in use. Checked on the schedule set in Admin > GitHub (every hour by default), day and night; outside the sound hours the notification is silent.
  * The first check after installing only notes the banners that already exist.
  */
 public class AnnouncementCheck extends BroadcastReceiver {
@@ -33,7 +33,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
     private static final String ACTION = "com.ayubase6.app.ANN_CHECK";
     static volatile boolean appVisible = false;
 
-    /** Same schedule as the messages check (Admin > Config): every N minutes, day and night. */
+    /** Same schedule as the messages check (Admin > GitHub): every N minutes, day and night. */
     static void schedule(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -90,7 +90,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
     }
 
     static void notify(Context c, String id, String title, String msg) {
-        final boolean quiet = !MessageCheck.soundNow(c);   // outside the sound hours (Admin > Config; 9 am to 9 pm unless changed): shown, but with no sound
+        final boolean quiet = !MessageCheck.soundNow(c);   // outside the sound hours (Admin > GitHub; 9 am to 9 pm unless changed): shown, but with no sound
         final String chan = quiet ? CH_QUIET : CH;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

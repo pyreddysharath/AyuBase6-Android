@@ -27,7 +27,7 @@ public class MessageCheck extends BroadcastReceiver {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    // The schedule comes from the "settings" of messages.json (Admin > Config): minutes between checks (15-1440) and the hours with sound.
+    // The schedule comes from the "settings" of messages.json (Admin > GitHub): minutes between checks (15-1440) and the hours with sound.
     static int every(Context c) { int m = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("every", 60); return m >= 15 && m <= 1440 ? m : 60; }
     static int soundFrom(Context c) { int h = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("from", 9); return h >= 0 && h <= 23 ? h : 9; }
     static int soundTo(Context c) { int h = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("to", 21); return h >= 0 && h <= 23 ? h : 21; }
