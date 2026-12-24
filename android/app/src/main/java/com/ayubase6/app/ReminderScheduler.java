@@ -270,6 +270,7 @@ final class ReminderScheduler {
             .setColor(NotificationArt.accentColor(c, theme)).setContentIntent(pi)
             .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setSilent(true)
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(ms).setShowWhen(true)
+            .setTimeoutAfter(Math.max(1000L, ms - System.currentTimeMillis()))   // the note goes away at the ring time itself: the countdown never runs below 0:00
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setDeleteIntent(PendingIntent.getBroadcast(c, idFor(UPCOMING_TAG) + 9, new Intent(c, ActionReceiver.class).setAction(A_REPOST).putExtra(ActionReceiver.EXTRA_ACTION, A_REPOST),
@@ -1160,6 +1161,7 @@ final class ReminderScheduler {
             .setContentIntent(pi)
             .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setSilent(true)
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(atMs).setShowWhen(true)
+            .setTimeoutAfter(Math.max(1000L, atMs - System.currentTimeMillis()))   // gone at the ring time: the countdown never runs below 0:00
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -1337,7 +1339,7 @@ final class ReminderScheduler {
             }
             final String t = title == null || title.isEmpty() ? "Relax Your Eyes" : title;
             if (step >= 2) {
-                nextTimeoutMs = 2000L;
+                nextTimeoutMs = 6000L;   // the clear alarm below takes the message and its Day header away together after 2 seconds; the system removing it is only the backup
                 show(c, tag, t, "\u2713 Done. Open your eyes slowly.", true, NotificationArt.ROUTINES, "routines", "routine-palms", new String[0]);
                 eyesClearSoon(c, tag, t, "routines");
                 return;
