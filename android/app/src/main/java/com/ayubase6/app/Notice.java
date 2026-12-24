@@ -20,6 +20,19 @@ public final class Notice {
     static final String CH = "announcements", CH_QUIET = "announcements_quiet";
     static volatile boolean appVisible = false;
 
+    /** The app is open: the message is in front of the person as a card (and in the Announcements tab), so its notification leaves the tray. */
+    static void clearTray(Context c) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
+                String ch = n.getNotification() == null ? null : n.getNotification().getChannelId();
+                if (CH.equals(ch) || CH_QUIET.equals(ch)) nm.cancel(n.getTag(), n.getId());
+            }
+        } catch (Exception ignored) {}
+    }
+
     static void notify(Context c, String id, String title, String msg) {
         final boolean quiet = !MessageCheck.soundNow(c);   // outside the sound hours (Admin > GitHub; 9 am to 9 pm unless changed): shown, but with no sound
         final String chan = quiet ? CH_QUIET : CH;

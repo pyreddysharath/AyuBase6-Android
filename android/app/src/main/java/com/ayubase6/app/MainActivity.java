@@ -385,7 +385,7 @@ public class MainActivity extends BridgeActivity {
 
     // Announcements: no notification while the app is in use (the banner shows in the app)
     @Override public void onResume() {
-        super.onResume(); Notice.appVisible = true; reapplyInsets(); if (fsView != null) fsBars(true);
+        super.onResume(); Notice.appVisible = true; Notice.clearTray(this); reapplyInsets(); if (fsView != null) fsBars(true);
         try { ReminderScheduler.cancel(this, AyuRemindersPlugin.BACK_TAG); } catch (Exception ignored) {}   // back in the app: the "Tap to return" note goes
         try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
