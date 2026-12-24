@@ -25,7 +25,7 @@ import java.util.Locale;
 
 /**
  * A new announcement banner (config/announcements.json on the website, the same file the app reads) as a notification
- * with the app's logo, once per banner, and only while the app is not in use. Checked every hour, day and night; between 9 pm and 9 am the notification is silent.
+ * with the app's logo, once per banner, and only while the app is not in use. Checked on the schedule set in Admin > Config (every hour by default), day and night; outside the sound hours the notification is silent.
  * The first check after installing only notes the banners that already exist.
  */
 public class AnnouncementCheck extends BroadcastReceiver {
@@ -33,16 +33,13 @@ public class AnnouncementCheck extends BroadcastReceiver {
     private static final String ACTION = "com.ayubase6.app.ANN_CHECK";
     static volatile boolean appVisible = false;
 
-    /** Every hour, day and night (the next full hour). */
+    /** Same schedule as the messages check (Admin > Config): every N minutes, day and night. */
     static void schedule(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = PendingIntent.getBroadcast(c, 7501, new Intent(c, AnnouncementCheck.class).setAction(ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        java.util.Calendar t = java.util.Calendar.getInstance();
-        t.set(java.util.Calendar.MINUTE, 0); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
-        t.add(java.util.Calendar.HOUR_OF_DAY, 1);
-        try { am.cancel(pi); am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi); } catch (Exception ignored) { }
+        try { am.cancel(pi); am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, MessageCheck.nextMs(c), pi); } catch (Exception ignored) { }
     }
 
     @Override
@@ -93,8 +90,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
     }
 
     static void notify(Context c, String id, String title, String msg) {
-        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        final boolean quiet = hr < 9 || hr >= 21;      // 9 pm to 9 am: shown, but with no sound
+        final boolean quiet = !MessageCheck.soundNow(c);   // outside the sound hours (Admin > Config; 9 am to 9 pm unless changed): shown, but with no sound
         final String chan = quiet ? CH_QUIET : CH;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

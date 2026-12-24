@@ -19,7 +19,7 @@ import java.util.Calendar;
  * sound from 9:00 to 21:00 and is silent from 21:00 to 9:00. No Firebase reads: the file is public and the match is done on the phone.
  */
 public class MessageCheck extends BroadcastReceiver {
-    private static final String ACTION = "com.ayubase6.app.MSG_CHECK", PREFS = "ayu_msgchk";
+    private static final String ACTION = "com.ayubase6.app.MSG_CHECK", PREFS = "ayu_msgchk", CFG = "ayu_msgcfg";
     static final String URL_JSON = "https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/messages.json";
 
     private static PendingIntent pi(Context c) {
@@ -27,15 +27,33 @@ public class MessageCheck extends BroadcastReceiver {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Arms the next hourly check: the next full hour, day and night. */
+    // The schedule comes from the "settings" of messages.json (Admin > Config): minutes between checks (15-1440) and the hours with sound.
+    static int every(Context c) { int m = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("every", 60); return m >= 15 && m <= 1440 ? m : 60; }
+    static int soundFrom(Context c) { int h = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("from", 9); return h >= 0 && h <= 23 ? h : 9; }
+    static int soundTo(Context c) { int h = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("to", 21); return h >= 0 && h <= 23 ? h : 21; }
+    /** Notifications made now have sound only between the two hours (a window that wraps past midnight works too). */
+    static boolean soundNow(Context c) {
+        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY), a = soundFrom(c), b = soundTo(c);
+        return a == b ? true : (a < b ? (h >= a && h < b) : (h >= a || h < b));
+    }
+
+    /** The next check time: the next multiple of "every" minutes since midnight (so 60 means every full hour). */
+    static long nextMs(Context c) {
+        int ev = every(c);
+        Calendar t = Calendar.getInstance();
+        int m = t.get(Calendar.HOUR_OF_DAY) * 60 + t.get(Calendar.MINUTE);
+        t.set(Calendar.HOUR_OF_DAY, 0); t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
+        t.add(Calendar.MINUTE, (m / ev + 1) * ev);
+        if (t.getTimeInMillis() <= System.currentTimeMillis() + 60000L) t.add(Calendar.MINUTE, ev);
+        return t.getTimeInMillis();
+    }
+
+    /** Arms the next check, day and night. */
     static void schedule(Context c) {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
-            Calendar t = Calendar.getInstance();
-            t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
-            t.add(Calendar.HOUR_OF_DAY, 1);
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi(c));
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs(c), pi(c));
         } catch (Exception ignored) { }
     }
 
@@ -46,7 +64,7 @@ public class MessageCheck extends BroadcastReceiver {
         if (AnnouncementCheck.appVisible) return;      // the app is open: the page checks by itself (a night-time check shows its notification silently)
         final PendingResult pr = goAsync();
         new Thread(() -> {
-            try { handle(c, fetchMine(c)); } catch (Throwable ignored) { } finally { try { pr.finish(); } catch (Exception ignored) { } }
+            try { handle(c, fetchMine(c)); schedule(c); } catch (Throwable ignored) { } finally { try { pr.finish(); } catch (Exception ignored) { } }
         }, "ayu-msg").start();
     }
 
@@ -79,7 +97,11 @@ public class MessageCheck extends BroadcastReceiver {
             com.google.firebase.auth.FirebaseUser u = AyuAuth.available(c) ? com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() : null;
             if (u != null && u.getEmail() != null) me = hash(u.getEmail());
         } catch (Throwable ignored) { }
-        JSONArray all = new JSONObject(body).optJSONArray("messages"), rows = new JSONArray();
+        JSONObject root = new JSONObject(body);
+        JSONObject se = root.optJSONObject("settings");
+        c.getSharedPreferences(CFG, Context.MODE_PRIVATE).edit()
+            .putInt("every", se == null ? 60 : se.optInt("everyMinutes", 60)).putInt("from", se == null ? 9 : se.optInt("soundFrom", 9)).putInt("to", se == null ? 21 : se.optInt("soundTo", 21)).apply();
+        JSONArray all = root.optJSONArray("messages"), rows = new JSONArray();
         for (int i = 0; all != null && i < all.length(); i++) {
             JSONObject m = all.optJSONObject(i);
             if (m == null) continue;
