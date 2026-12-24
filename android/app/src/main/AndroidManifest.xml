@@ -20,7 +20,7 @@
             android:exported="true">
 
         </activity>
-        <!-- Launcher icon: one icon (the colour logo on white; a one-colour version for launchers that theme every icon) -->
+        <!-- Launcher icon: IconMain (colour logo on white, with a one-colour layer) or IconDark (colour logo on a transparent background); LauncherIcon.java enables one -->
         <activity-alias
             android:name=".IconMain"
             android:targetActivity=".MainActivity"
@@ -28,6 +28,19 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconDark"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_dark_default"
+            android:roundIcon="@mipmap/ic_dark_default"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
