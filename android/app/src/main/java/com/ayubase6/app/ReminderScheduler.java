@@ -94,7 +94,7 @@ final class ReminderScheduler {
         } catch (Exception e) { return null; }
     }
     private static void saveWakeActual(Context c, int min, boolean guess) {
-        try { prefs(c).edit().putString("wakeActual", new JSONObject().put("day", local(System.currentTimeMillis() / 60000L).day).put("min", min).put("guess", guess).put("ts", System.currentTimeMillis()).toString()).apply(); } catch (Exception ignored) {}
+        try { prefs(c).edit().putString("wakeActual", new JSONObject().put("day", local(System.currentTimeMillis() / 60000L).day).put("min", min).put("guess", guess).put("w", wakeAlarmAt(c)).put("ts", System.currentTimeMillis()).toString()).apply(); } catch (Exception ignored) {}   // w = the alarm time then: today's checks stay on it if the alarm is changed later
     }
     private static int wakeAlarmAt(Context c) {
         try { JSONObject a = AlarmService.config(c, "alarm-wake"); return a == null ? -1 : a.optInt("at", -1); } catch (Exception e) { return -1; }
@@ -222,8 +222,21 @@ final class ReminderScheduler {
     }
     static final String A_UP_START = "upcoming-start", A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
     /** The wake-up time was picked again on the clock (the same time): today's "Dismiss" / "Start my day" no longer skips that ring, so the alarm is armed again. */
-    static void rearmWake(Context c) {
-        try { prefs(c).edit().remove(PREF_UP_DISMISSED).remove(PREF_UP_DISMISSED_SET).apply(); } catch (Exception ignored) {}
+    static void rearmWake(Context c) { rearmWake(c, true, false); }
+    /** The wake-up alarm was picked again or changed. keepRef: today's "You woke up at" (a real Stop / Start my day) stays; otherwise it, the snooze shift and the snooze guess are forgotten.
+     *  resetDay: the first check of the day (Rub palms) may come up again today. */
+    static void rearmWake(Context c, boolean keepRef, boolean resetDay) {
+        try {
+            SharedPreferences.Editor e = prefs(c).edit().remove(PREF_UP_DISMISSED).remove(PREF_UP_DISMISSED_SET);
+            if (!keepRef) e.remove("wakeActual").remove("wakeShift").remove("wakeTotal");
+            if (resetDay) e.remove("startCheckDay");
+            e.apply();
+        } catch (Exception ignored) {}
+        reschedule(c);
+    }
+    /** The "You woke up at" note was closed in the app: the phone forgets it too, so the next Stop / Start my day counts again. */
+    static void wakeForget(Context c) {
+        try { prefs(c).edit().remove("wakeActual").remove("wakeShift").remove("wakeTotal").apply(); } catch (Exception ignored) {}
         reschedule(c);
     }
     /** "Dismiss" on the note before an alarm: that ring is skipped (a repeating alarm rings next time as scheduled). */
@@ -508,6 +521,11 @@ final class ReminderScheduler {
                 // Checks → Alarm rings (only if it is due now, not hours late); everything else is a notification
                 boolean isAlarm = d.key.startsWith("alarm-") && AlarmService.config(c, d.key) != null;
                 if (isAlarm && isDismissed(c, dueAt.getOrDefault(d.key, 0L) * 60000L)) continue;   // "Dismiss" on the note: skip this ring
+                if ("routine-palms".equals(d.key)) {   // the first check: once a day, either when Stop / Start my day started the day or, if neither was pressed, at its own time
+                    String today = local(now).day;
+                    if (today.equals(prefs(c).getString("startCheckDay", ""))) continue;
+                    prefs(c).edit().putString("startCheckDay", today).apply();
+                }
                 long late = now - dueAt.getOrDefault(d.key, 0L);
                 boolean ring = isAlarm && late <= 2;
                 if (isAlarm && !ring) AlarmLog.add(c, "late:" + d.key + ":" + late);

@@ -371,7 +371,8 @@
     state.backupClear = function(){ return typeof P.backupClear === 'function' ? P.backupClear() : Promise.resolve(); };
   }
   state.snoozed = {};
-  state.rearmWake = function(){ return typeof P.rearmWake === 'function' ? P.rearmWake().catch(noop) : Promise.resolve(); };   // the wake-up time was picked again: the alarm rings again today
+  state.rearmWake = function(o){ o = o || {}; return typeof P.rearmWake === 'function' ? P.rearmWake({ keepRef: o.keepRef !== false, resetDay: !!o.resetDay }).catch(noop) : Promise.resolve(); };   // keepRef: today's "You woke up at" stays; resetDay: the first check may come up again today   // the wake-up time was picked again: the alarm rings again today
+  state.wakeForget = function(){ return typeof P.wakeForget === 'function' ? P.wakeForget().catch(noop) : Promise.resolve(); };   // the "You woke up at" note was closed
   state.snoozeCancel = function(key){ try{ delete state.snoozed[key]; }catch(e){} return typeof P.snoozeCancel === 'function' ? P.snoozeCancel({ key:String(key || '') }).catch(noop) : Promise.resolve(); };
   function setSnoozed(o){
     o = (o && typeof o === 'object') ? o : {};

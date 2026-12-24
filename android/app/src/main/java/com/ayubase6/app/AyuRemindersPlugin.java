@@ -143,7 +143,9 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void wakeShiftClear(PluginCall call) { ReminderScheduler.clearWakeShift(getContext()); call.resolve(); }
     @PluginMethod
-    public void rearmWake(PluginCall call) { ReminderScheduler.rearmWake(getContext()); call.resolve(); }
+    public void rearmWake(PluginCall call) { ReminderScheduler.rearmWake(getContext(), call.getBoolean("keepRef", true), call.getBoolean("resetDay", false)); call.resolve(); }
+    @PluginMethod
+    public void wakeForget(PluginCall call) { ReminderScheduler.wakeForget(getContext()); call.resolve(); }
 
     // ── Google sign-in and the plan record (Firebase). All optional: without Firebase in the build, available is false ──
     private void authReply(PluginCall call, org.json.JSONObject st, String err) {

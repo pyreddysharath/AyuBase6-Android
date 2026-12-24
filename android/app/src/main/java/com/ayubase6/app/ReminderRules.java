@@ -159,7 +159,6 @@ final class ReminderRules {
                     at = (at + ck.optInt("shiftMin")) % 1440; if (end != null) end = (end + ck.optInt("shiftMin")) % 1440;
                 }
                 String key = it.optString("key");
-                if (wakeOn && "palms".equals(key)) continue;   // the first check comes up when the person acts on the Wake-up alarm (Stop / Start my day), not by the clock
                 if (m == at) out.add(new Due("routine-" + key, str(it.opt("title"), 80), str(it.opt("body"), 200), "routines").vib(ck).sayAs(it.optString("say", "")));
                 if ("beforeend".equals(mode) && end != null && end - 15 > at && m == end - 15 && !hasStr(done, key)) {
                     out.add(new Due("routine-end-" + key, str(it.opt("title"), 70) + " · ending soon",
