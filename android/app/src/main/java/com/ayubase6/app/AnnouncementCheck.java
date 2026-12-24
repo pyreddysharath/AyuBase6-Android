@@ -25,7 +25,7 @@ import java.util.Locale;
 
 /**
  * A new announcement banner (config/announcements.json on the website, the same file the app reads) as a notification
- * with the app's logo, once per banner, and only while the app is not in use. Checked every hour from 10:00 to 20:00.
+ * with the app's logo, once per banner, and only while the app is not in use. Checked every hour, day and night; between 9 pm and 9 am the notification is silent.
  * The first check after installing only notes the banners that already exist.
  */
 public class AnnouncementCheck extends BroadcastReceiver {
@@ -33,7 +33,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
     private static final String ACTION = "com.ayubase6.app.ANN_CHECK";
     static volatile boolean appVisible = false;
 
-    /** Every hour from 10:00 to 20:00 (the next full hour; outside that, the next 10:00). */
+    /** Every hour, day and night (the next full hour). */
     static void schedule(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -42,13 +42,6 @@ public class AnnouncementCheck extends BroadcastReceiver {
         java.util.Calendar t = java.util.Calendar.getInstance();
         t.set(java.util.Calendar.MINUTE, 0); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
         t.add(java.util.Calendar.HOUR_OF_DAY, 1);
-        int h = t.get(java.util.Calendar.HOUR_OF_DAY);
-        if (h < 10 || h > 20) {
-            java.util.Calendar n = java.util.Calendar.getInstance();
-            n.set(java.util.Calendar.HOUR_OF_DAY, 10); n.set(java.util.Calendar.MINUTE, 0); n.set(java.util.Calendar.SECOND, 0); n.set(java.util.Calendar.MILLISECOND, 0);
-            if (n.getTimeInMillis() <= System.currentTimeMillis() + 60000L) n.add(java.util.Calendar.DAY_OF_YEAR, 1);
-            t = n;
-        }
         try { am.cancel(pi); am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi); } catch (Exception ignored) { }
     }
 

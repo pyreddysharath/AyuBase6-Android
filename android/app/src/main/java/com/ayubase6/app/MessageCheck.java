@@ -13,14 +13,13 @@ import org.json.JSONObject;
 import java.util.Calendar;
 
 /**
- * Messages an admin sent (config/messages.json on GitHub: to = "all" or scrambled emails, start, title, body). Checked every hour
- * from 10:00 to 20:00. While the app is open the page does the check itself and shows a banner; while the app is closed this shows a
- * notification instead, and hands the messages to the page the next time it opens (no banner for them then). Sound only between 9:00 and
- * 21:00 normal, silent (no sound) from 21:00 to 9:00. No Firebase reads: the file is public and the match is done on the phone.
+ * Messages an admin sent (config/messages.json on GitHub: to = "all" or scrambled emails, start, title, body). Checked every hour,
+ * day and night. While the app is open the page does the check itself and shows a banner; while the app is closed this shows a
+ * notification instead, and hands the messages to the page the next time it opens (no banner for them then). The notification has
+ * sound from 9:00 to 21:00 and is silent from 21:00 to 9:00. No Firebase reads: the file is public and the match is done on the phone.
  */
 public class MessageCheck extends BroadcastReceiver {
     private static final String ACTION = "com.ayubase6.app.MSG_CHECK", PREFS = "ayu_msgchk";
-    private static final int HOUR = 10, LAST = 20;
     static final String URL_JSON = "https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/messages.json";
 
     private static PendingIntent pi(Context c) {
@@ -28,21 +27,14 @@ public class MessageCheck extends BroadcastReceiver {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Arms the next hourly check: the next full hour from 10:00 to 20:00, else tomorrow 10:00. */
+    /** Arms the next hourly check: the next full hour, day and night. */
     static void schedule(Context c) {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             Calendar t = Calendar.getInstance();
             t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
-            t.add(Calendar.HOUR_OF_DAY, 1);                       // the next full hour
-            int h = t.get(Calendar.HOUR_OF_DAY);
-            if (h < HOUR || h > LAST) {                           // outside 10:00-20:00: tomorrow (or today) at 10:00
-                Calendar n = Calendar.getInstance();
-                n.set(Calendar.HOUR_OF_DAY, HOUR); n.set(Calendar.MINUTE, 0); n.set(Calendar.SECOND, 0); n.set(Calendar.MILLISECOND, 0);
-                if (n.getTimeInMillis() <= System.currentTimeMillis() + 60000L) n.add(Calendar.DAY_OF_YEAR, 1);
-                t = n;
-            }
+            t.add(Calendar.HOUR_OF_DAY, 1);
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi(c));
         } catch (Exception ignored) { }
     }
