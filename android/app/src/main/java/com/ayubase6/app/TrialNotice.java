@@ -67,7 +67,7 @@ public class TrialNotice extends BroadcastReceiver {
         try {
             int i = intent.getIntExtra("i", -1);
             long end = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("end", 0L);
-            if (i < 0 || i >= DAYS.length || end <= 0 || AnnouncementCheck.appVisible) return;
+            if (i < 0 || i >= DAYS.length || end <= 0 || Notice.appVisible) return;
             String title, text;
             if (DAYS[i] == 0) { title = "Your free trial has ended"; text = "Your data is safe. Reminders and alarms are paused until you subscribe."; }
             else {

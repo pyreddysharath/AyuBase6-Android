@@ -80,7 +80,7 @@ public class PermWatch extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         final Context c = context.getApplicationContext();
         try {
-            if (AnnouncementCheck.appVisible) return;
+            if (Notice.appVisible) return;
             int m = lost(c);
             if (m == 0) return;
             boolean alarms = hasAlarms(c);

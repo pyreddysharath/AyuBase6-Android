@@ -54,6 +54,10 @@ public class MessageCheck extends BroadcastReceiver {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs(c), pi(c));
+            try {   // the old separate banner check is gone: drop its alarm if an earlier version left one
+                PendingIntent old = PendingIntent.getBroadcast(c, 7501, new Intent().setComponent(new android.content.ComponentName(c, "com.ayubase6.app.AnnouncementCheck")).setAction("com.ayubase6.app.ANN_CHECK"), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (old != null) { am.cancel(old); old.cancel(); }
+            } catch (Exception ignored) { }
         } catch (Exception ignored) { }
     }
 
@@ -61,7 +65,7 @@ public class MessageCheck extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         final Context c = context.getApplicationContext();
         schedule(c);                                   // tomorrow's check first, whatever happens now
-        if (AnnouncementCheck.appVisible) return;      // the app is open: the page checks by itself (a night-time check shows its notification silently)
+        if (Notice.appVisible) return;      // the app is open: the page checks by itself (a night-time check shows its notification silently)
         final PendingResult pr = goAsync();
         new Thread(() -> {
             try { handle(c, fetchMine(c)); schedule(c); } catch (Throwable ignored) { } finally { try { pr.finish(); } catch (Exception ignored) { } }
@@ -111,7 +115,12 @@ public class MessageCheck extends BroadcastReceiver {
             if (!mine) continue;
             JSONObject r = new JSONObject();
             r.put("id", m.optString("id", "")); r.put("title", m.optString("title", "")); r.put("body", m.optString("body", ""));
-            r.put("from", startMs(m.optString("start", ""))); r.put("until", 0);
+            String aud = m.optString("audience", "all");
+            if ("desktop".equals(aud)) continue;                                   // this is a phone
+            r.put("from", startMs(m.optString("start", ""))); r.put("until", startMs(m.optString("expires", "")));
+            r.put("popup", m.optBoolean("popup", true));
+            JSONObject lk = m.optJSONObject("link");
+            if (lk != null && lk.optString("url", "").startsWith("https://")) r.put("link", lk);
             rows.put(r);
         }
         return rows;
@@ -138,10 +147,12 @@ public class MessageCheck extends BroadcastReceiver {
             if (until > 0 && until < now) continue;
             if (from > now) continue;                   // not started yet: a later hourly check picks it up
             if (from > 0 && from < now - 3 * 86400000L) { have.add(id); notified.put(id); continue; }   // old: listed in the Announcements tab by the page, no notification
-            AnnouncementCheck.notify(c, "msg-" + id, title.isEmpty() ? body : title, title.isEmpty() ? "" : body);
+            boolean popup = r.optBoolean("popup", true);
+            if (popup) Notice.notify(c, "msg-" + id, title.isEmpty() ? body : title, title.isEmpty() ? "" : body);
             have.add(id); notified.put(id);
             JSONObject p = new JSONObject();
-            p.put("id", id); p.put("title", title); p.put("body", body); p.put("from", from); p.put("until", until);
+            p.put("id", id); p.put("title", title); p.put("body", body); p.put("from", from); p.put("until", until); p.put("popup", popup);
+            if (r.optJSONObject("link") != null) p.put("link", r.optJSONObject("link"));
             pending.put(p);
         }
         while (notified.length() > 200) notified.remove(0);

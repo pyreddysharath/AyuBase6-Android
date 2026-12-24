@@ -113,7 +113,7 @@ public class SubNotice extends BroadcastReceiver {
             final boolean gift = "gift".equals(sp.getString("src", "play")), renew = sp.getBoolean("renew", false);
             if (i <= 1) {   // 7 days / 1 day before
                 if (renew && !gift) return;   // it renews by itself
-                if (AnnouncementCheck.appVisible || !flag(c, i == 0 ? "cfg_n7" : "cfg_n1")) return;
+                if (Notice.appVisible || !flag(c, i == 0 ? "cfg_n7" : "cfg_n1")) return;
                 int d = i == 0 ? 7 : 1;
                 show(c, (gift ? "Your Premium access ends in " : "Your subscription ends in ") + d + (d == 1 ? " day" : " days"),
                     gift ? "Your data stays safe. Your reminders and alarms pause when it ends."
@@ -122,7 +122,7 @@ public class SubNotice extends BroadcastReceiver {
             }
             if (i == 4) {   // the last day of the grace: the plan has not come back, one day left
                 long left = end + grace(c) - System.currentTimeMillis();
-                if (gift || left <= 0 || left > 2 * DAY || !flag(c, "cfg_nday") || AnnouncementCheck.appVisible) return;
+                if (gift || left <= 0 || left > 2 * DAY || !flag(c, "cfg_nday") || Notice.appVisible) return;
                 show(c, "Reminders pause tomorrow", "Subscribe, or go online today, to keep your reminders and alarms running.");
                 return;
             }
@@ -169,7 +169,7 @@ public class SubNotice extends BroadcastReceiver {
         if (!sp.getBoolean("gconf", false)) {
             sp.edit().putBoolean("gconf", true).apply();
             int d = (int) Math.max(1, (end + grace(c) - now + DAY - 1) / DAY);
-            if (!AnnouncementCheck.appVisible && flag(c, "cfg_nend")) show(c, "Your subscription has ended", "Subscribe within " + d + (d == 1 ? " day" : " days") + " to keep your reminders and alarms running.");
+            if (!Notice.appVisible && flag(c, "cfg_nend")) show(c, "Your subscription has ended", "Subscribe within " + d + (d == 1 ? " day" : " days") + " to keep your reminders and alarms running.");
         }
         sp.edit().putLong("retry", now + DAY).apply();
         rearm(c);
@@ -183,7 +183,7 @@ public class SubNotice extends BroadcastReceiver {
         if (!sp.getBoolean("warned", false)) {
             sp.edit().putBoolean("warned", true).apply();
             int d = (int) Math.max(1, (end + grace(c) - now + DAY - 1) / DAY);
-            if (!AnnouncementCheck.appVisible && flag(c, "cfg_nend")) show(c, "Go online to confirm your subscription", "We could not check it. Your reminders and alarms keep running for " + d + (d == 1 ? " more day." : " more days."));
+            if (!Notice.appVisible && flag(c, "cfg_nend")) show(c, "Go online to confirm your subscription", "We could not check it. Your reminders and alarms keep running for " + d + (d == 1 ? " more day." : " more days."));
         }
         sp.edit().putLong("retry", now + DAY).apply();
         rearm(c);
@@ -193,7 +193,7 @@ public class SubNotice extends BroadcastReceiver {
         SharedPreferences sp = prefs(c);
         sp.edit().putBoolean("done", true).putBoolean("paused", true).putLong("retry", 0L).apply();
         rearm(c);
-        if (AnnouncementCheck.appVisible) return;
+        if (Notice.appVisible) return;
         show(c, gift ? "Your Premium access has ended" : "Your subscription has ended", "Your data is safe. Reminders and alarms are paused until you subscribe.");
     }
 

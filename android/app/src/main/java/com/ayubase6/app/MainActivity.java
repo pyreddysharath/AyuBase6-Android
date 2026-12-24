@@ -303,7 +303,6 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         } catch (Exception ignored) {}
-        try { AnnouncementCheck.schedule(this); } catch (Exception ignored) {}
         try { MessageCheck.schedule(this); } catch (Exception ignored) {}
         try { UpdateCheck.schedule(this); } catch (Exception ignored) {}
         try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}   // festival notification pictures (checked at most every 6 hours)
@@ -386,12 +385,12 @@ public class MainActivity extends BridgeActivity {
 
     // Announcements: no notification while the app is in use (the banner shows in the app)
     @Override public void onResume() {
-        super.onResume(); AnnouncementCheck.appVisible = true; reapplyInsets(); if (fsView != null) fsBars(true);
+        super.onResume(); Notice.appVisible = true; reapplyInsets(); if (fsView != null) fsBars(true);
         try { ReminderScheduler.cancel(this, AyuRemindersPlugin.BACK_TAG); } catch (Exception ignored) {}   // back in the app: the "Tap to return" note goes
         try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
     }
-    @Override public void onPause() { AnnouncementCheck.appVisible = false; super.onPause(); }
+    @Override public void onPause() { Notice.appVisible = false; super.onPause(); }
     // The launcher icon follows the festival: switched here, with the app out of sight, and by a daily check
     @Override public void onStop() { super.onStop(); AyuDrive.appLeft(); }
 
