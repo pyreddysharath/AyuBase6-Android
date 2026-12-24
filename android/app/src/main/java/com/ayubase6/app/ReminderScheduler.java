@@ -941,7 +941,7 @@ final class ReminderScheduler {
             try {
                 PendingIntent start = acts.containsKey(A_EYES_START) ? acts.get(A_EYES_START) : acts.containsKey(A_PALMS_START) ? acts.get(A_PALMS_START) : acts.get(A_BREATHE_START), dn = acts.get(A_DONE), ny = acts.get(A_NOT_YET);
                 int tint = NotificationArt.titleColor(c, theme);
-                String viewBody = (acts.containsKey(A_BREATHE_START) || acts.containsKey(A_EYES_START)) ? "" : body;   // Breathing and Eyes, before Start: only the title and Start (Breathing shows its steps once started)
+                String viewBody = acts.containsKey(A_BREATHE_START) ? "" : body;   // Breathing, before Start: only the title and Start (the steps appear once it is started)
                 android.widget.RemoteViews small = offView(c, title, viewBody, start, false, countMs, dn, ny, tint, theme), big = offView(c, title, viewBody, start, true, countMs, dn, ny, tint, theme);
                 if (acts.containsKey(A_TAKEN)) for (android.widget.RemoteViews rv : new android.widget.RemoteViews[]{small, big}) {   // Medicine: Taken, Snooze, Skip as three tints of the section colour
                     rv.setViewVisibility(R.id.nr_med, android.view.View.VISIBLE);
