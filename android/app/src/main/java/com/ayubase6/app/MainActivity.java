@@ -393,7 +393,7 @@ public class MainActivity extends BridgeActivity {
     }
     @Override public void onPause() { AnnouncementCheck.appVisible = false; super.onPause(); }
     // The launcher icon follows the festival: switched here, with the app out of sight, and by a daily check
-    @Override public void onStop() { super.onStop(); try { LauncherIcon.apply(getApplicationContext()); LauncherIcon.scheduleDaily(getApplicationContext()); } catch (Throwable ignored) {} }
+    @Override public void onStop() { super.onStop(); AyuDrive.appLeft(); try { LauncherIcon.apply(getApplicationContext()); LauncherIcon.scheduleDaily(getApplicationContext()); } catch (Throwable ignored) {} }
 
     // An alarm (or its preview) is ringing while Ayu Base6 is on screen: the volume buttons snooze or stop it
     @Override

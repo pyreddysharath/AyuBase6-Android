@@ -13,15 +13,19 @@
   if(!P) return;
   state.native = true;
   // The person's saved data lives in their own Google Drive (hidden app folder). The page does the saving (src/care/0623 of the web app); the phone only hands over the access token.
-  var driveTok = null, driveAt = 0, driveNo = 0;
+  var driveTok = null, driveAt = 0, driveNo = 0, driveInt = false;
   function driveToken(ui){
-    return P.driveToken ? P.driveToken({ ui:!!ui }).then(function(r){ if(r && r.token){ driveTok = r.token; driveAt = Date.now(); driveNo = 0; return r.token; } if(r && r.error === 'cancelled') driveNo = Date.now(); return null; }, function(){ return null; }) : Promise.resolve(null);
+    return P.driveToken ? P.driveToken({ ui:!!ui }).then(function(r){ if(r && r.token){ driveTok = r.token; driveAt = Date.now(); driveNo = 0; return r.token; } if(r && r.error === 'cancelled') driveNo = Date.now(); if(r && r.error === 'interrupted') driveInt = true; return null; }, function(){ return null; }) : Promise.resolve(null);
   }
   window.ayuDriveAuth = { native:true, granted:function(){ return true; },
     reset:function(){ driveNo = 0; },
-    ask:function(){
+    ask:function(again){
       if(driveNo && Date.now() - driveNo < 6 * 3600e3) return Promise.reject(new Error('later'));   // said no a moment ago: not asked again for a few hours (the cloud switch asks again at once)
-      return driveToken(true).then(function(t){ if(!t) throw new Error('no'); try{ if(window.ayuCloud) window.ayuCloud.resume(); }catch(e){} return { ok:true }; });
+      return driveToken(true).then(function(t){
+        // the person switched apps while Google's permission screen was open: Android closed it, which is not a refusal. Asked once more on return (a second interruption counts as no).
+        if(!t && driveInt && !again){ driveInt = false; return new Promise(function(ok){ setTimeout(ok, 500); }).then(function(){ return window.ayuDriveAuth.ask(true); }); }
+        if(!t){ if(driveInt){ driveInt = false; driveNo = Date.now(); } throw new Error('no'); }
+        try{ if(window.ayuCloud) window.ayuCloud.resume(); }catch(e){} return { ok:true }; });
     } };
   (function w(){
     if(window.ayuDrive && window.ayuDrive.setToken) window.ayuDrive.setToken(function(force){ if(!force && driveTok && Date.now() - driveAt < 45 * 60 * 1000) return Promise.resolve(driveTok); return driveToken(false); });

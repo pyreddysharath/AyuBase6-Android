@@ -24,6 +24,10 @@ final class AyuDrive {
     private static final String SCOPE = "https://www.googleapis.com/auth/drive.appdata";
     interface Done { void done(String token, String error); }
     private static Done pending;
+    // The app left the screen while Google's permission screen was open (the person switched apps): Android closes that screen and it comes back as "cancelled",
+    // which is not a refusal. It is reported as "interrupted" so the page asks again on return.
+    private static volatile boolean leftWhileAsking = false;
+    static void appLeft() { if (pending != null) leftWhileAsking = true; }
 
     private static AuthorizationRequest request() {
         return AuthorizationRequest.builder().setRequestedScopes(Collections.singletonList(new Scope(SCOPE))).build();
@@ -38,7 +42,7 @@ final class AyuDrive {
                         if (r.hasResolution()) {
                             PendingIntent pi = r.getPendingIntent();
                             if (!ui || act == null || pi == null) { cb.done(null, "consent"); return; }
-                            pending = cb;
+                            pending = cb; leftWhileAsking = false;
                             act.startIntentSenderForResult(pi.getIntentSender(), REQ, null, 0, 0, 0);
                         } else {
                             String t = r.getAccessToken();
@@ -54,8 +58,9 @@ final class AyuDrive {
     static boolean onResult(Context ctx, int requestCode, int resultCode, Intent data) {
         if (requestCode != REQ) return false;
         Done cb = pending; pending = null;
+        boolean left = leftWhileAsking; leftWhileAsking = false;
         if (cb == null) return true;
-        if (resultCode != Activity.RESULT_OK || data == null) { cb.done(null, "cancelled"); return true; }
+        if (resultCode != Activity.RESULT_OK || data == null) { cb.done(null, left ? "interrupted" : "cancelled"); return true; }
         try {
             AuthorizationResult r = Identity.getAuthorizationClient(ctx).getAuthorizationResultFromIntent(data);
             String t = r.getAccessToken();
