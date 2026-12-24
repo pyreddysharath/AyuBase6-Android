@@ -223,11 +223,31 @@ final class ReminderScheduler {
     static final String A_UP_START = "upcoming-start", A_UP_DISMISS = "upcoming-dismiss", PREF_UP_DISMISSED = "upDismissed", EXTRA_RING_MS = "ayu_ring_ms";
     /** The wake-up time was picked again on the clock (the same time): today's "Dismiss" / "Start my day" no longer skips that ring, so the alarm is armed again. */
     static void rearmWake(Context c) {
-        try { prefs(c).edit().remove(PREF_UP_DISMISSED).apply(); } catch (Exception ignored) {}
+        try { prefs(c).edit().remove(PREF_UP_DISMISSED).remove(PREF_UP_DISMISSED_SET).apply(); } catch (Exception ignored) {}
         reschedule(c);
     }
     /** "Dismiss" on the note before an alarm: that ring is skipped (a repeating alarm rings next time as scheduled). */
-    static void dismissUpcoming(Context c, long ringMs) { prefs(c).edit().putLong(PREF_UP_DISMISSED, ringMs).apply(); cancel(c, UPCOMING_TAG); reschedule(c); }
+    static void dismissUpcoming(Context c, long ringMs) {
+        rememberDismissed(c, ringMs);
+        cancel(c, UPCOMING_TAG); reschedule(c);
+    }
+    /** Every dismissed ring is remembered (not only the last one), so dismissing or acting on another alarm never brings an earlier dismissed note back. */
+    private static void rememberDismissed(Context c, long ringMs) {
+        try {
+            org.json.JSONArray old = new org.json.JSONArray(prefs(c).getString(PREF_UP_DISMISSED_SET, "[]")), keep = new org.json.JSONArray();
+            long nowMs = System.currentTimeMillis();
+            for (int i = 0; i < old.length(); i++) { long v = old.optLong(i); if (v > nowMs - 3600000L && v != ringMs) keep.put(v); }   // rings long past are forgotten
+            if (ringMs > 0) keep.put(ringMs);
+            prefs(c).edit().putString(PREF_UP_DISMISSED_SET, keep.toString()).putLong(PREF_UP_DISMISSED, ringMs).apply();
+        } catch (Exception e) { prefs(c).edit().putLong(PREF_UP_DISMISSED, ringMs).apply(); }
+    }
+    static boolean isDismissed(Context c, long ringMs) {
+        if (ringMs <= 0) return false;
+        if (prefs(c).getLong(PREF_UP_DISMISSED, 0) == ringMs) return true;
+        try { org.json.JSONArray a = new org.json.JSONArray(prefs(c).getString(PREF_UP_DISMISSED_SET, "[]")); for (int i = 0; i < a.length(); i++) if (a.optLong(i) == ringMs) return true; } catch (Exception ignored) { }
+        return false;
+    }
+    static final String PREF_UP_DISMISSED_SET = "upDismissedSet";
     private static final long UPCOMING_MS = 2 * 60 * 60000L;
     private static void upcoming(Context c, AlarmManager am, JSONObject rules, long now) {
         Intent wi = new Intent(c, AlarmReceiver.class).setAction("com.ayubase6.app.UPCOMING");
@@ -240,7 +260,7 @@ final class ReminderScheduler {
         }
         if (ring == 0 || muted(c)) { cancel(c, UPCOMING_TAG); return; }
         long ms = ring * 60000L, left = ms - System.currentTimeMillis();
-        if (prefs(c).getLong(PREF_UP_DISMISSED, 0) == ms) { cancel(c, UPCOMING_TAG); return; }   // "Dismiss" was tapped for this ring
+        if (isDismissed(c, ms)) { cancel(c, UPCOMING_TAG); return; }   // "Dismiss" was tapped for this ring
         if (left > UPCOMING_MS) {   // not yet: come back two hours before it
             cancel(c, UPCOMING_TAG);
             try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms - UPCOMING_MS, wake); } catch (Exception ignored) {}
@@ -376,7 +396,7 @@ final class ReminderScheduler {
                 if (due.isEmpty()) continue;
                 if (next == 0) next = t;
                 for (ReminderRules.Due d : due)
-                    if (nextRing == 0 && d.key.startsWith("alarm-") && t * 60000L != prefs(c).getLong(PREF_UP_DISMISSED, 0) && AlarmService.config(c, d.key) != null) { nextRing = t; nextRingKey = d.key; }
+                    if (nextRing == 0 && d.key.startsWith("alarm-") && !isDismissed(c, t * 60000L) && AlarmService.config(c, d.key) != null) { nextRing = t; nextRingKey = d.key; }
                 if (nextRing != 0) break;
             }
         }
@@ -487,7 +507,7 @@ final class ReminderScheduler {
                 ReminderRules.Due d = e.getValue();
                 // Checks → Alarm rings (only if it is due now, not hours late); everything else is a notification
                 boolean isAlarm = d.key.startsWith("alarm-") && AlarmService.config(c, d.key) != null;
-                if (isAlarm && dueAt.getOrDefault(d.key, 0L) * 60000L == prefs(c).getLong(PREF_UP_DISMISSED, 0)) continue;   // "Dismiss" on the note: skip this ring
+                if (isAlarm && isDismissed(c, dueAt.getOrDefault(d.key, 0L) * 60000L)) continue;   // "Dismiss" on the note: skip this ring
                 long late = now - dueAt.getOrDefault(d.key, 0L);
                 boolean ring = isAlarm && late <= 2;
                 if (isAlarm && !ring) AlarmLog.add(c, "late:" + d.key + ":" + late);
@@ -724,6 +744,13 @@ final class ReminderScheduler {
             pillButton(c, v, R.id.nr_done, th, true, sp);
             pillButton(c, v, R.id.nr_notyet, th, false, sp);
             if (notYet != null) v.setTextViewText(R.id.nr_notyet, boldLabel("Not yet"));
+            if (row && start != null && !counting && done != null && notYet != null) {   // Rub palms: Start, Done and Not yet all fit on one line, in smaller, shorter buttons
+                for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) {
+                    v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+                    if (android.os.Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(id, 32f, android.util.TypedValue.COMPLEX_UNIT_DIP);
+                    pillButton(c, v, id, th, id != R.id.nr_notyet, 12);
+                }
+            }
         }
         if (row) { int nb = (start != null && !counting ? 1 : 0) + (done != null ? 1 : 0) + (notYet != null ? 1 : 0); if (nb >= 2) artPlace(c, v, true); else if (nb == 1) artPlace(c, v, false); }   // the festival picture: bottom right beside a lone button; with two or more, at the right of the last line above them
         return v;
