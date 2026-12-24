@@ -25,32 +25,37 @@ import java.util.Locale;
 
 /**
  * A new announcement banner (config/announcements.json on the website, the same file the app reads) as a notification
- * with the app's logo, once per banner, and only while the app is not in use. Checked once a day at 10:00.
+ * with the app's logo, once per banner, and only while the app is not in use. Checked every hour from 10:00 to 20:00.
  * The first check after installing only notes the banners that already exist.
  */
 public class AnnouncementCheck extends BroadcastReceiver {
-    static final String URL_JSON = "https://ayubase6.com/config/announcements.json", PREFS = "ayu_ann", CH = "announcements";
+    static final String URL_JSON = "https://ayubase6.com/config/announcements.json", PREFS = "ayu_ann", CH = "announcements", CH_QUIET = "announcements_quiet";
     private static final String ACTION = "com.ayubase6.app.ANN_CHECK";
     static volatile boolean appVisible = false;
 
-    /** Once a day at 10:00 (replaces the older every-3-hours alarm, which shared this PendingIntent). */
+    /** Every hour from 10:00 to 20:00 (the next full hour; outside that, the next 10:00). */
     static void schedule(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = PendingIntent.getBroadcast(c, 7501, new Intent(c, AnnouncementCheck.class).setAction(ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         java.util.Calendar t = java.util.Calendar.getInstance();
-        t.set(java.util.Calendar.HOUR_OF_DAY, 10); t.set(java.util.Calendar.MINUTE, 0); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
-        if (t.getTimeInMillis() <= System.currentTimeMillis() + 60000L) t.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        t.set(java.util.Calendar.MINUTE, 0); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
+        t.add(java.util.Calendar.HOUR_OF_DAY, 1);
+        int h = t.get(java.util.Calendar.HOUR_OF_DAY);
+        if (h < 10 || h > 20) {
+            java.util.Calendar n = java.util.Calendar.getInstance();
+            n.set(java.util.Calendar.HOUR_OF_DAY, 10); n.set(java.util.Calendar.MINUTE, 0); n.set(java.util.Calendar.SECOND, 0); n.set(java.util.Calendar.MILLISECOND, 0);
+            if (n.getTimeInMillis() <= System.currentTimeMillis() + 60000L) n.add(java.util.Calendar.DAY_OF_YEAR, 1);
+            t = n;
+        }
         try { am.cancel(pi); am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi); } catch (Exception ignored) { }
     }
 
     @Override
     public void onReceive(Context context, Intent intent) {
         final Context c = context.getApplicationContext();
-        schedule(c);                                   // tomorrow's 10:00 first
-        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        if (h < 9 || h >= 21) return;                  // a late alarm (phone was off) waits for tomorrow: no night-time notification
+        schedule(c);                                   // the next hourly check first
         final PendingResult pr = goAsync();
         new Thread(() -> { try { check(c); } catch (Exception ignored) {} finally { pr.finish(); } }, "ayu-ann").start();
     }
@@ -95,8 +100,16 @@ public class AnnouncementCheck extends BroadcastReceiver {
     }
 
     static void notify(Context c, String id, String title, String msg) {
+        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        final boolean quiet = hr < 9 || hr >= 21;      // 9 pm to 9 am: shown, but with no sound
+        final String chan = quiet ? CH_QUIET : CH;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && quiet && nm.getNotificationChannel(CH_QUIET) == null) {
+                NotificationChannel q = new NotificationChannel(CH_QUIET, "Announcements (night, silent)", NotificationManager.IMPORTANCE_LOW);
+                q.setDescription("News from Ayu Base6 received between 9 pm and 9 am, without sound");
+                nm.createNotificationChannel(q);
+            }
             if (nm != null && nm.getNotificationChannel(CH) == null) {
                 NotificationChannel ch = new NotificationChannel(CH, "Announcements", NotificationManager.IMPORTANCE_DEFAULT);
                 ch.setDescription("News from Ayu Base6");
@@ -106,7 +119,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
         PendingIntent pi = PendingIntent.getActivity(c, ("ann" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder b = ReminderScheduler.keepSmall(new NotificationCompat.Builder(c, CH))
+        NotificationCompat.Builder b = ReminderScheduler.keepSmall(new NotificationCompat.Builder(c, chan))
             .setSmallIcon(R.drawable.ic_stat_lotus)
             .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher))
             .setContentTitle(title.isEmpty() ? "Ayu Base6" : title)
@@ -114,6 +127,7 @@ public class AnnouncementCheck extends BroadcastReceiver {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(msg))
             .setColor(NotificationArt.REMINDERS.deep)
             .setContentIntent(pi).setAutoCancel(true);
+        if (quiet) b.setPriority(NotificationCompat.PRIORITY_LOW);
         try { NotificationManagerCompat.from(c).notify(("ann" + id).hashCode(), b.build()); } catch (SecurityException ignored) {}
     }
 }

@@ -13,27 +13,36 @@ import org.json.JSONObject;
 import java.util.Calendar;
 
 /**
- * Messages an admin sent to this person (Firestore messages/). Checked once a day at 10:00. While the app is open the page
- * does the check itself and shows a banner; while the app is closed this shows a notification instead, and hands the messages
- * to the page the next time it opens (no banner for them then). Only between 9:00 and 21:00; a check that fires later is skipped.
+ * Messages an admin sent (config/messages.json on GitHub: to = "all" or scrambled emails, start, title, body). Checked every hour
+ * from 10:00 to 20:00. While the app is open the page does the check itself and shows a banner; while the app is closed this shows a
+ * notification instead, and hands the messages to the page the next time it opens (no banner for them then). Sound only between 9:00 and
+ * 21:00 normal, silent (no sound) from 21:00 to 9:00. No Firebase reads: the file is public and the match is done on the phone.
  */
 public class MessageCheck extends BroadcastReceiver {
     private static final String ACTION = "com.ayubase6.app.MSG_CHECK", PREFS = "ayu_msgchk";
-    private static final int HOUR = 10, FROM_H = 9, TO_H = 21;
+    private static final int HOUR = 10, LAST = 20;
+    static final String URL_JSON = "https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/messages.json";
 
     private static PendingIntent pi(Context c) {
         return PendingIntent.getBroadcast(c, 7701, new Intent(c, MessageCheck.class).setAction(ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Arms the next 10:00 (today if it has not come yet, else tomorrow). */
+    /** Arms the next hourly check: the next full hour from 10:00 to 20:00, else tomorrow 10:00. */
     static void schedule(Context c) {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             Calendar t = Calendar.getInstance();
-            t.set(Calendar.HOUR_OF_DAY, HOUR); t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
-            if (t.getTimeInMillis() <= System.currentTimeMillis() + 60000L) t.add(Calendar.DAY_OF_YEAR, 1);
+            t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
+            t.add(Calendar.HOUR_OF_DAY, 1);                       // the next full hour
+            int h = t.get(Calendar.HOUR_OF_DAY);
+            if (h < HOUR || h > LAST) {                           // outside 10:00-20:00: tomorrow (or today) at 10:00
+                Calendar n = Calendar.getInstance();
+                n.set(Calendar.HOUR_OF_DAY, HOUR); n.set(Calendar.MINUTE, 0); n.set(Calendar.SECOND, 0); n.set(Calendar.MILLISECOND, 0);
+                if (n.getTimeInMillis() <= System.currentTimeMillis() + 60000L) n.add(Calendar.DAY_OF_YEAR, 1);
+                t = n;
+            }
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi(c));
         } catch (Exception ignored) { }
     }
@@ -42,19 +51,56 @@ public class MessageCheck extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         final Context c = context.getApplicationContext();
         schedule(c);                                   // tomorrow's check first, whatever happens now
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (h < FROM_H || h >= TO_H || AnnouncementCheck.appVisible) return;   // late (phone was off) or the app is open: the page checks by itself
+        if (AnnouncementCheck.appVisible) return;      // the app is open: the page checks by itself (a night-time check shows its notification silently)
         final PendingResult pr = goAsync();
-        final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
-        final boolean[] done = {false};
-        final Runnable fin = () -> { if (!done[0]) { done[0] = true; try { pr.finish(); } catch (Exception ignored) { } } };
-        hd.postDelayed(fin, 20000L);
+        new Thread(() -> {
+            try { handle(c, fetchMine(c)); } catch (Throwable ignored) { } finally { try { pr.finish(); } catch (Exception ignored) { } }
+        }, "ayu-msg").start();
+    }
+
+    /** First 16 hex characters of SHA-256 of the lower-case email: how the admin lists a person in messages.json. */
+    static String hash(String email) {
         try {
-            AyuAuth.myMessages(c, (st, err) -> {
-                try { if (err == null && st != null) handle(c, st.optJSONArray("rows")); } catch (Exception ignored) { }
-                fin.run();
-            });
-        } catch (Throwable t) { fin.run(); }
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(email.trim().toLowerCase(java.util.Locale.ROOT).getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 8; i++) sb.append(String.format("%02x", d[i] & 0xff));
+            return sb.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    static long startMs(String s) {
+        try { return java.time.OffsetDateTime.parse(s.trim()).toInstant().toEpochMilli(); } catch (Exception e) { return 0; }
+    }
+
+    /** The messages in the public file that are for everyone or for this signed-in person. */
+    static JSONArray fetchMine(Context c) throws Exception {
+        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL_JSON + "?t=" + (System.currentTimeMillis() / 300000L)).openConnection();
+        h.setConnectTimeout(10000); h.setReadTimeout(10000); h.setUseCaches(false);
+        if (h.getResponseCode() != 200) throw new Exception("http");
+        String body;
+        try (java.io.InputStream in = h.getInputStream(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0 && out.size() < 400000) out.write(b, 0, n); body = out.toString("UTF-8");
+        }
+        String me = "";
+        try {
+            com.google.firebase.auth.FirebaseUser u = AyuAuth.available(c) ? com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() : null;
+            if (u != null && u.getEmail() != null) me = hash(u.getEmail());
+        } catch (Throwable ignored) { }
+        JSONArray all = new JSONObject(body).optJSONArray("messages"), rows = new JSONArray();
+        for (int i = 0; all != null && i < all.length(); i++) {
+            JSONObject m = all.optJSONObject(i);
+            if (m == null) continue;
+            Object to = m.opt("to");
+            boolean mine = "all".equals(to);
+            if (!mine && to instanceof JSONArray && !me.isEmpty()) for (int j = 0; j < ((JSONArray) to).length(); j++) if (me.equals(((JSONArray) to).optString(j))) { mine = true; break; }
+            if (!mine) continue;
+            JSONObject r = new JSONObject();
+            r.put("id", m.optString("id", "")); r.put("title", m.optString("title", "")); r.put("body", m.optString("body", ""));
+            r.put("from", startMs(m.optString("start", ""))); r.put("until", 0);
+            rows.put(r);
+        }
+        return rows;
     }
 
     static String today() {
@@ -76,7 +122,8 @@ public class MessageCheck extends BroadcastReceiver {
             long from = r.optLong("from", 0) > 0 ? r.optLong("from") : r.optLong("at", 0), until = r.optLong("until", 0);
             if (id.isEmpty() || (title.isEmpty() && body.isEmpty()) || have.contains(id)) continue;
             if (until > 0 && until < now) continue;
-            if (from > now) continue;                   // not started yet: a later daily check picks it up
+            if (from > now) continue;                   // not started yet: a later hourly check picks it up
+            if (from > 0 && from < now - 3 * 86400000L) { have.add(id); notified.put(id); continue; }   // old: listed in the Announcements tab by the page, no notification
             AnnouncementCheck.notify(c, "msg-" + id, title.isEmpty() ? body : title, title.isEmpty() ? "" : body);
             have.add(id); notified.put(id);
             JSONObject p = new JSONObject();
