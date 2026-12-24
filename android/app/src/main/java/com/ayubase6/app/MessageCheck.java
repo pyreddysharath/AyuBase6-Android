@@ -29,12 +29,21 @@ public class MessageCheck extends BroadcastReceiver {
 
     // The schedule comes from the "settings" of messages.json (Admin > GitHub): minutes between checks (15-1440) and the hours with sound.
     static int every(Context c) { int m = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("every", 60); return m >= 15 && m <= 1440 ? m : 60; }
-    static int soundFrom(Context c) { int h = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("from", 9); return h >= 0 && h <= 23 ? h : 9; }
-    static int soundTo(Context c) { int h = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("to", 21); return h >= 0 && h <= 23 ? h : 21; }
-    /** Notifications made now have sound only between the two hours (a window that wraps past midnight works too). */
+    /** The two times of day, in minutes after midnight (the file may also give whole hours only). */
+    static int soundFrom(Context c) { int m = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("fromM", 540); return m >= 0 && m <= 1439 ? m : 540; }
+    static int soundTo(Context c) { int m = c.getSharedPreferences(CFG, Context.MODE_PRIVATE).getInt("toM", 1260); return m >= 0 && m <= 1439 ? m : 1260; }
+    /** Notifications made now have sound only between the two times (a window that wraps past midnight works too). */
     static boolean soundNow(Context c) {
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY), a = soundFrom(c), b = soundTo(c);
+        Calendar n = Calendar.getInstance();
+        int h = n.get(Calendar.HOUR_OF_DAY) * 60 + n.get(Calendar.MINUTE), a = soundFrom(c), b = soundTo(c);
         return a == b ? true : (a < b ? (h >= a && h < b) : (h >= a || h < b));
+    }
+    static int minutesOf(JSONObject se, String minKey, String hourKey, int def) {
+        if (se == null) return def;
+        int m = se.optInt(minKey, -1);
+        if (m >= 0 && m <= 1439) return m;
+        int h = se.optInt(hourKey, -1);
+        return h >= 0 && h <= 23 ? h * 60 : def;
     }
 
     /** The next check time: the next multiple of "every" minutes since midnight (so 60 means every full hour). */
@@ -104,7 +113,7 @@ public class MessageCheck extends BroadcastReceiver {
         JSONObject root = new JSONObject(body);
         JSONObject se = root.optJSONObject("settings");
         c.getSharedPreferences(CFG, Context.MODE_PRIVATE).edit()
-            .putInt("every", se == null ? 60 : se.optInt("everyMinutes", 60)).putInt("from", se == null ? 9 : se.optInt("soundFrom", 9)).putInt("to", se == null ? 21 : se.optInt("soundTo", 21)).apply();
+            .putInt("every", se == null ? 60 : se.optInt("everyMinutes", 60)).putInt("fromM", minutesOf(se, "soundFromMin", "soundFrom", 540)).putInt("toM", minutesOf(se, "soundToMin", "soundTo", 1260)).apply();
         JSONArray all = root.optJSONArray("messages"), rows = new JSONArray();
         for (int i = 0; all != null && i < all.length(); i++) {
             JSONObject m = all.optJSONObject(i);
