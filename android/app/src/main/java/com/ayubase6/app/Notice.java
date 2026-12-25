@@ -27,7 +27,7 @@ public final class Notice {
             if (nm == null) return;
             for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
                 String ch = n.getNotification() == null ? null : n.getNotification().getChannelId();
-                if (CH.equals(ch) || CH_QUIET.equals(ch)) nm.cancel(n.getTag(), n.getId());
+                if (CH.equals(ch) || CH_QUIET.equals(ch) || OccasionArt.WISH_CH.equals(ch)) nm.cancel(n.getTag(), n.getId());
             }
         } catch (Exception ignored) {}
     }
@@ -55,6 +55,7 @@ public final class Notice {
             .setSmallIcon(R.drawable.ic_stat_lotus)      // the app's own mark, top left
             .setContentTitle(title.isEmpty() ? "Ayu Base6" : title)   // only the title: the message is read in the app
             .setColor(NotificationArt.REMINDERS.deep)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(title.isEmpty() ? "Ayu Base6" : title).setBigContentTitle(""))   // opened out, the whole title shows
             .addAction(0, "Read message", pi)
             .setContentIntent(pi).setAutoCancel(true);
         if (quiet) b.setPriority(NotificationCompat.PRIORITY_LOW);

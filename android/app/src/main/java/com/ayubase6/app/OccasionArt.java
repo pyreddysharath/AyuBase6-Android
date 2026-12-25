@@ -302,7 +302,7 @@ final class OccasionArt {
     }
 
     // ── The festival-day wish: one notification at 9 AM phone time on the festival's `occasionDay` (occasions.json), with a random picture of that festival ──
-    private static final String WISH_CH = "festival_wishes", WISH_ACTION = "com.ayubase6.app.FESTIVAL_WISH";
+    static final String WISH_CH = "festival_wishes", WISH_ACTION = "com.ayubase6.app.FESTIVAL_WISH";
 
     /** Set (or re-set) the wish alarms for every enabled occasion that has an `occasionDay`. Safe to call often: the same alarm is replaced. */
     static void scheduleWishes(Context c) {
@@ -378,15 +378,19 @@ final class OccasionArt {
             }
             int col = 0xFF1E8A4C;
             try { String cs = in.getStringExtra("color"); if (cs != null && cs.matches("#[0-9a-fA-F]{6}")) col = android.graphics.Color.parseColor(cs); } catch (Exception ignored) { }
-            Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            // tapping it always opens the Alerts tab (Info menu), where the wish is kept
+            Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
             PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
                 .setSmallIcon(R.drawable.ic_stat_lotus)
                 .setContentTitle(withEmojis(msg.trim(), in.getStringExtra("emo"))).setColor(col)
+                .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(withEmojis(msg.trim(), in.getStringExtra("emo"))).setBigContentTitle(""))   // opened out, the whole wish shows: nothing cut with ...
                 .setContentIntent(pi).setAutoCancel(true);
             Bitmap pic = randomIcon(c, f);
             b.setLargeIcon(pic != null ? pic : BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher));
             try { androidx.core.app.NotificationManagerCompat.from(c).notify(("wish" + id).hashCode(), b.build()); } catch (SecurityException e) { return; }
+            MessageCheck.addPending(c, "wish-" + id, withEmojis(msg.trim(), in.getStringExtra("emo")));   // kept in the Alerts tab as well
             w.put(id); while (w.length() > 40) w.remove(0);
             sp.edit().putString("wished", w.toString()).apply();
         } catch (Throwable ignored) { }

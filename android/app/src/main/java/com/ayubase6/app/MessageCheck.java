@@ -174,5 +174,19 @@ public class MessageCheck extends BroadcastReceiver {
         try { return new JSONArray(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("pending", "[]")); } catch (Exception e) { return new JSONArray(); }
     }
 
+    /** A festival wish: keep it for the Alerts tab (the page picks it up from here like an admin message) for three days. */
+    static void addPending(Context c, String id, String title) {
+        try {
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            JSONArray pending = new JSONArray(sp.getString("pending", "[]"));
+            for (int i = 0; i < pending.length(); i++) if (id.equals(pending.getJSONObject(i).optString("id"))) return;
+            long now = System.currentTimeMillis();
+            JSONObject p = new JSONObject();
+            p.put("id", id); p.put("title", title); p.put("body", ""); p.put("from", now); p.put("until", now + 3L * 86400000L); p.put("popup", true);
+            pending.put(p);
+            sp.edit().putString("pending", pending.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
     static void clearPending(Context c) { c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("pending", "[]").apply(); }
 }
