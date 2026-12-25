@@ -878,4 +878,16 @@ public class AyuRemindersPlugin extends Plugin {
     public void openBatterySettings(PluginCall call) {
         openAndReturn(call, new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), this::batteryUnrestricted);
     }
+
+    @PluginMethod
+    public void ghTokenExpiry(PluginCall call) {
+        final String t = call.getString("token", "");
+        new Thread(() -> { try {
+            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/rate_limit").openConnection();
+            h.setConnectTimeout(10000); h.setReadTimeout(10000);
+            h.setRequestProperty("Authorization", "Bearer " + t); h.setRequestProperty("Accept", "application/vnd.github+json");
+            int code = h.getResponseCode(); String ex = h.getHeaderField("github-authentication-token-expiration"); h.disconnect();
+            com.getcapacitor.JSObject o = new com.getcapacitor.JSObject(); o.put("ok", code >= 200 && code < 300); o.put("code", code); o.put("expires", ex == null ? "" : ex); call.resolve(o);
+        } catch (Exception e) { call.reject("offline"); } }).start();
+    }
 }

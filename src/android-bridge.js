@@ -55,6 +55,7 @@
     trialExtend: function(o){ return P.trialExtend ? P.trialExtend(o||{}) : Promise.resolve({ error:'unavailable' }); },
     trialsPage: function(after,n){ return P.trialsPage ? P.trialsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     subsPage: function(after,n){ return P.subsPage ? P.subsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
+    ghTokenExpiry: function(t){ return P.ghTokenExpiry ? P.ghTokenExpiry({ token:t||'' }) : Promise.resolve({ error:'unavailable' }); },
     msgNative: function(){ return P.msgNative ? P.msgNative() : Promise.resolve({ error:'unavailable' }); },
     msgNativeClear: function(){ return P.msgNativeClear ? P.msgNativeClear() : Promise.resolve({}); },
     trialsByEmails: function(list){ return P.trialsByEmails ? P.trialsByEmails({ emails:list||[] }) : Promise.resolve({ error:'unavailable' }); },
