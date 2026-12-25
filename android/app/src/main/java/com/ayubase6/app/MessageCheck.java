@@ -62,7 +62,8 @@ public class MessageCheck extends BroadcastReceiver {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs(c), pi(c));
+            if (ReminderScheduler.canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs(c), pi(c));   // on the hour, not late
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs(c), pi(c));
             try {   // the old separate banner check is gone: drop its alarm if an earlier version left one
                 PendingIntent old = PendingIntent.getBroadcast(c, 7501, new Intent().setComponent(new android.content.ComponentName(c, "com.ayubase6.app.AnnouncementCheck")).setAction("com.ayubase6.app.ANN_CHECK"), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
                 if (old != null) { am.cancel(old); old.cancel(); }
