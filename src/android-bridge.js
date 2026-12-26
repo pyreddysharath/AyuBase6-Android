@@ -644,14 +644,16 @@
   }
   function playAuto(onOpen){
     if(state.store !== 'play') return;
-    if(onOpen === true){   // every time the app opens: look straight away, unless an update is already remembered and was checked recently (it stays until the app is updated)
-      var l0 = +(localStorage.getItem(AUTO_KEY) || 0);
-      if(upd.latest && !upd.phase && l0 && Date.now() >= l0 && Date.now() - l0 < cfgNum('updates.checkEveryHours', 1, 1, 72) * 3600 * 1000) return;
-      playCheck(false, false); return;
+    // Google Play is asked every time the app opens (a call to the Play app on the phone, nothing on the website, GitHub or Firebase).
+    // A remembered update stays on screen meanwhile; the answer then confirms it, replaces it with a newer one, or clears it.
+    if(onOpen === true){
+      playCheck(false, false);
+      [10000, 60000].forEach(function(ms){ setTimeout(function(){ if(!upd.latest && !upd.phase) playCheck(false, false); }, ms); });   // Play can answer late right after the app starts
+      return;
     }
     if(upd.phase === 'downloading' || upd.phase === 'ready'){ playCheck(false, false); return; }   // back from another app: it may have finished downloading
     var last = +(localStorage.getItem(AUTO_KEY) || 0);
-    if(last && Date.now() - last < cfgNum('updates.checkEveryHours', 1, 1, 72) * 3600 * 1000 && Date.now() >= last) return;
+    if(last && Date.now() - last < 2 * 60 * 1000 && Date.now() >= last) return;   // back from another app: ask again unless asked in the last 2 minutes
     playCheck(false, false);
   }
   // Must-update (config file): builds older than updates.requiredCode get the bar without the X, until updates.requiredUntil (if given)
