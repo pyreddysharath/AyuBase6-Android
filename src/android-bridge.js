@@ -677,7 +677,7 @@
   }
   var pRestartOnShow = false;
   function pRestartSoon(){
-    setTimeout(playRestart, 2200);   // long enough to see the bar fill
+    setTimeout(playRestart, 3200);   // long enough to see the bar fill to 100% and a short hold before "Installing"
     setTimeout(function(){ if(upd.phase === 'downloading' && upd.pct === 100){ upd.phase = 'ready'; updEvent(); } }, 8000);   // still here after 8 s: offer the button
   }
   function playRestart(){ if(!PU || typeof PU.complete !== 'function') return Promise.resolve(); return PU.complete().catch(noop); }
@@ -711,20 +711,24 @@
   });
   // The banner
   // The number shown climbs steadily to what Google reports (a small update can jump from a few % to done in one step), so the bar is seen to fill before "Installing"
-  var dShown = 0, dTimer = 0;
+  var dShown = 0, dTimer = 0, dFullAt = 0;   // dFullAt: when the bar reached 100% (it is shown full for a moment before "Installing")
   function dispPct(){
     var t = Math.max(0, Math.min(100, upd.pct || 0));
-    if(upd.phase !== 'downloading'){ dShown = 0; return t; }
+    if(upd.phase !== 'downloading'){ dShown = 0; dFullAt = 0; return t; }
     if(dShown > t) dShown = t;
     if(dShown < t && !dTimer){
       dTimer = setInterval(function(){
         var tt = Math.max(0, Math.min(100, upd.pct || 0));
         if(upd.phase !== 'downloading' || dShown >= tt){ clearInterval(dTimer); dTimer = 0; barPaint(); return; }
-        dShown = Math.min(tt, dShown + (tt - dShown > 30 ? 3 : 2)); barPaint();
+        dShown = Math.min(tt, dShown + (tt - dShown > 30 ? 3 : 2));
+        if(dShown >= 100 && !dFullAt){ dFullAt = Date.now(); setTimeout(barPaint, 650); }
+        barPaint();
       }, 60);
     }
+    if(dShown >= 100 && !dFullAt){ dFullAt = Date.now(); setTimeout(barPaint, 650); }
     return dShown;
   }
+  function dInstalling(){ return dShown >= 100 && dFullAt && Date.now() - dFullAt >= 600; }
   var bar = null;
   function barBuild(){
     if(bar) return bar;
@@ -792,13 +796,13 @@
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go'), pct = dispPct();
     var two = function(a, c){ var e1 = document.createElement('span'), e2 = document.createElement('span'); e1.textContent = a; if(c) e2.textContent = c; t.textContent = ''; t.appendChild(e1); if(c) t.appendChild(e2); };
     if(mode === 'new') two(req ? req.text : 'Update', req ? '' : 'available');
-    else if(mode === 'dl') two(pct >= 100 ? 'Installing' : 'Downloading', '');
+    else if(mode === 'dl') two(dInstalling() ? 'Installing' : 'Downloading', '');
     else if(mode === 'note') two('App updated \u2713', '');
     else two('Update', 'ready');
     pb.hidden = mode !== 'dl';
     if(mode === 'dl'){
-      var tr0 = pb.querySelector('.ub-tr'), fill = tr0.querySelector('i'), lab = pb.querySelector('.ub-pc'), inst = pct >= 100;
-      tr0.classList.toggle('ind', inst); fill.style.width = inst ? '' : pct + '%';
+      var tr0 = pb.querySelector('.ub-tr'), fill = tr0.querySelector('i'), lab = pb.querySelector('.ub-pc'), inst = dInstalling();
+      tr0.classList.toggle('ind', inst); fill.style.width = inst ? '' : Math.min(100, pct) + '%';
       lab.textContent = inst ? '' : pct + '%';
     }
     go.hidden = mode === 'dl' || mode === 'note'; go.textContent = 'Update & restart';
