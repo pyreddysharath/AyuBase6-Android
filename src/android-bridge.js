@@ -718,20 +718,20 @@
       var SC = 'env(safe-area-inset-bottom,0px)';   // the gap under the strip (gesture area, none with the 3-button bar): filled with scenery
       cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;flex-direction:column;box-sizing:border-box;width:100%;background:linear-gradient(180deg,var(--footer-accent,#1a86b5),color-mix(in srgb,var(--footer-accent,#1a86b5) 72%,#000));color:#fff;font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 -4px 16px color-mix(in srgb,var(--footer-accent,#1a86b5) 60%,transparent)}'
         + '#ayu-upd-bar.on{display:flex}'
-        + '#ayu-upd-bar .ub-row{position:relative;display:flex;align-items:center;gap:7px;min-height:50px;padding:6px 12px 8px;box-sizing:border-box}'
+        + '#ayu-upd-bar .ub-row{position:relative;display:flex;align-items:center;gap:7px;min-height:42px;padding:4px 12px 6px;box-sizing:border-box}'
         + '#ayu-upd-bar .ub-hl{position:absolute;left:0;bottom:0;width:100%;height:18px;pointer-events:none;display:block}'
-        + '#ayu-upd-bar .ub-ic{flex:none;display:flex;position:relative}#ayu-upd-bar .ub-ic svg{width:22px;height:22px}'
-        + '#ayu-upd-bar .ub-tx{flex:0 0 auto;position:relative;font-size:11.5px;font-weight:800;line-height:1.15;text-align:left}#ayu-upd-bar .ub-t{display:block;white-space:nowrap}#ayu-upd-bar .ub-t span{display:block}'
+        + '#ayu-upd-bar .ub-ic{flex:none;display:flex;position:relative}#ayu-upd-bar .ub-ic svg{width:20px;height:20px}'
+        + '#ayu-upd-bar .ub-tx{flex:0 0 auto;min-width:7.2em;position:relative;font-size:11.5px;font-weight:800;line-height:1.15;text-align:left}#ayu-upd-bar .ub-t{display:block;white-space:nowrap}#ayu-upd-bar .ub-t span{display:block}'
         + '#ayu-upd-bar .ub-pb{flex:1;min-width:0;display:flex;align-items:center;gap:9px}#ayu-upd-bar .ub-pb[hidden]{display:none}#ayu-upd-bar .ub-tr{position:relative;flex:1;min-width:0;height:5px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}#ayu-upd-bar .ub-tr i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .3s}'
         + '#ayu-upd-bar .ub-tr.ind i{width:35%!important;animation:ubm 1s infinite alternate linear}@keyframes ubm{from{margin-left:0}to{margin-left:65%}}'
         + '#ayu-upd-bar .ub-pc{flex:none;min-width:2.6em;text-align:right;font-size:12.5px;font-weight:800;line-height:1;color:#fff}'
-        + '#ayu-upd-bar .ub-go{position:absolute;left:50%;top:calc(50% - 1px);transform:translate(-50%,-50%);border:0;border-radius:12px;padding:6px 9px;font:inherit;font-size:11.5px;font-weight:800;white-space:nowrap;background:#fff;color:color-mix(in srgb,var(--footer-accent,#1a86b5) 78%,#000);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}#ayu-upd-bar .ub-go[hidden]{display:none}#ayu-upd-bar.rt .ub-go{position:relative;left:auto;top:auto;transform:none;margin-left:auto}'
-        + '#ayu-upd-bar .ub-x{position:absolute;top:-1px;right:0;border:0;background:none;padding:4px;display:flex;color:#fff;opacity:.9;cursor:pointer}#ayu-upd-bar .ub-x svg{width:16px;height:16px}#ayu-upd-bar .ub-sc svg path:nth-of-type(1){fill:rgba(255,255,255,.16)!important}#ayu-upd-bar .ub-sc svg path:nth-of-type(2){fill:rgba(255,255,255,.26)!important}#ayu-upd-bar .ub-sc svg g{fill:rgba(255,255,255,.55)!important}'
+        + '#ayu-upd-bar .ub-go{position:relative;margin:0 auto;border:0;border-radius:12px;padding:5px 8px;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;background:#fff;color:color-mix(in srgb,var(--footer-accent,#1a86b5) 78%,#000);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}#ayu-upd-bar .ub-go[hidden]{display:none}'
+        + '#ayu-upd-bar .ub-x{position:absolute;top:-1px;right:0;border:0;background:none;padding:4px;display:flex;color:#fff;opacity:.9;cursor:pointer}#ayu-upd-bar .ub-x svg{width:13px;height:13px}#ayu-upd-bar .ub-sc svg path:nth-of-type(1){fill:rgba(255,255,255,.16)!important}#ayu-upd-bar .ub-sc svg path:nth-of-type(2){fill:rgba(255,255,255,.26)!important}#ayu-upd-bar .ub-sc svg g{fill:rgba(255,255,255,.55)!important}'
         + '#ayu-upd-bar .ub-sc{display:block;position:relative;width:calc(100% + 2px);margin:0 -1px -1px;height:calc(' + SC + ' + 1px);overflow:hidden;pointer-events:none}#ayu-upd-bar .ub-sc svg{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block}'
-        + 'html.ayu-has-upd-bar body{padding-bottom:calc(58px + ' + SC + ')!important}'
-        + 'html.ayu-has-upd-bar #ayu-toast{bottom:calc(64px + ' + SC + ')}'
+        + 'html.ayu-has-upd-bar body{padding-bottom:calc(50px + ' + SC + ')!important}'
+        + 'html.ayu-has-upd-bar #ayu-toast{bottom:calc(56px + ' + SC + ')}'
         + 'html.ayu-tp-bottom #ayu-upd-bar{bottom:var(--ayu-bn,0px)}html.ayu-tp-bottom #ayu-upd-bar .ub-sc{display:none}'
-        + 'html.ayu-tp-bottom.ayu-has-upd-bar body{padding-bottom:calc(var(--ayu-bn,0px) + 56px)!important}html.ayu-tp-bottom.ayu-has-upd-bar #ayu-toast{bottom:calc(var(--ayu-bn,0px) + 68px)}'
+        + 'html.ayu-tp-bottom.ayu-has-upd-bar body{padding-bottom:calc(var(--ayu-bn,0px) + 48px)!important}html.ayu-tp-bottom.ayu-has-upd-bar #ayu-toast{bottom:calc(var(--ayu-bn,0px) + 60px)}'
         + 'html.ayu-has-upd-bar body #ayu-pfc:not(#ub1):not(#ub2):not(#ub3):not(#ub4):not(#ub5):not(#ub6):not(#ub7):not(#ub8):not(#ub9):not(#ub10):not(#ub11):not(#ub12):not(#ub13):not(#ub14):not(#ub15):not(#ub16):not(#ub17):not(#ub18):not(#ub19):not(#ub20):not(#ub21):not(#ub22):not(#ub23):not(#ub24):not(#ub25):not(#ub26):not(#ub27):not(#ub28):not(#ub29):not(#ub30){bottom:calc(var(--ayu-ub,0px) + 8px)!important}'   // the Info / Settings panel ends above the strip, so its last lines can be reached
         + 'html.ayu-has-upd-bar.ayu-fp2 body .app-footer:not(#ub1):not(#ub2):not(#ub3):not(#ub4):not(#ub5):not(#ub6):not(#ub7):not(#ub8):not(#ub9):not(#ub10):not(#ub11):not(#ub12):not(#ub13):not(#ub14):not(#ub15){height:calc(var(--fp2-h,500px) - var(--ayu-ub,0px))!important;max-height:calc(var(--fp2-h,500px) - var(--ayu-ub,0px))!important}'   // the scrolling area inside the panel ends above the strip too, so its copyright line at the end is not covered
         + 'html.ayu-kbd #ayu-upd-bar{display:none!important}';
@@ -776,7 +776,7 @@
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go'), pct = Math.max(0, Math.min(100, upd.pct || 0));
     var two = function(a, c){ var e1 = document.createElement('span'), e2 = document.createElement('span'); e1.textContent = a; if(c) e2.textContent = c; t.textContent = ''; t.appendChild(e1); if(c) t.appendChild(e2); };
     if(mode === 'new') two(req ? req.text : 'Update', req ? '' : 'available');
-    else if(mode === 'dl') two(pct >= 100 ? 'Installing' : 'Downloading', pct >= 100 ? 'app restarts' : 'update');
+    else if(mode === 'dl') two(pct >= 100 ? 'Installing' : 'Downloading', '');
     else if(mode === 'note') two('App updated \u2713', '');
     else two('Update', 'ready');
     pb.hidden = mode !== 'dl';
@@ -786,10 +786,6 @@
       lab.textContent = inst ? '' : pct + '%';
     }
     go.hidden = mode === 'dl' || mode === 'note'; go.textContent = 'Update & restart';
-    if(!go.hidden){   // centred across the strip; if the text is too wide for that (narrow phone, large font) it moves to the right edge instead
-      var tr = b.querySelector('.ub-tx').getBoundingClientRect(), gw = go.offsetWidth;
-      if(gw) b.classList.toggle('rt', (b.clientWidth - gw) / 2 < tr.right + 5);
-    }
     b.querySelector('.ub-x').style.display = (mode === 'note' || mode === 'dl' || req) ? 'none' : '';
   }
   window.addEventListener('ayu-update-info', barPaint);
