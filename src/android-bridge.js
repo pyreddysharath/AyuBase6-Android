@@ -644,7 +644,11 @@
   }
   function playAuto(onOpen){
     if(state.store !== 'play') return;
-    if(onOpen === true){ playCheck(false, false); return; }   // every time the app opens: look straight away
+    if(onOpen === true){   // every time the app opens: look straight away, unless an update is already remembered and was checked recently (it stays until the app is updated)
+      var l0 = +(localStorage.getItem(AUTO_KEY) || 0);
+      if(upd.latest && !upd.phase && l0 && Date.now() >= l0 && Date.now() - l0 < cfgNum('updates.checkEveryHours', 1, 1, 72) * 3600 * 1000) return;
+      playCheck(false, false); return;
+    }
     if(upd.phase === 'downloading' || upd.phase === 'ready'){ playCheck(false, false); return; }   // back from another app: it may have finished downloading
     var last = +(localStorage.getItem(AUTO_KEY) || 0);
     if(last && Date.now() - last < cfgNum('updates.checkEveryHours', 1, 1, 72) * 3600 * 1000 && Date.now() >= last) return;
@@ -680,7 +684,7 @@
   state.updateRestart = playRestart;
   storeP.then(function(s){
     if(s !== 'play') return;
-    var k = pGet(PK);   // the last answer is kept, so a restart within 6 hours still shows the banner
+    var k = pGet(PK);   // the last answer is kept until the app is updated, so every start shows the banner, the Info dot and the Update button at once
     if(k && k.code && upd.mine && k.code > upd.mine.code){ upd.latest = { versionCode:k.code }; upd.checkedAt = k.at; }
     else if(k && k.at) upd.checkedAt = k.at;
     updEvent();
