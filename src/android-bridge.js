@@ -645,7 +645,7 @@
   function playAuto(onOpen){
     if(state.store !== 'play') return;
     // Google Play is asked every time the app opens and every time the person comes back to it (a call to the Play app on the phone,
-    // nothing on the website, GitHub or Firebase), and every 10 minutes while the app is on screen (see the timer below).
+    // nothing on the website, GitHub or Firebase), and every 5 minutes while the app is on screen (see the timer below).
     // A remembered update stays on screen meanwhile; the answer then confirms it, replaces it with a newer one, or clears it.
     playCheck(false, false);
   }
@@ -653,7 +653,7 @@
     if(document.hidden || state.store !== 'play') return;
     if(upd.latest && !upd.phase) return;
     playCheck(false, false);
-  }, 10 * 60 * 1000);
+  }, 5 * 60 * 1000);
   // Must-update (config file): builds older than updates.requiredCode get the bar without the X, until updates.requiredUntil (if given)
   function pReq(){
     var code = cfgNum('updates.requiredCode', 0, 0, 999999), mine = upd.mine && upd.mine.code;
