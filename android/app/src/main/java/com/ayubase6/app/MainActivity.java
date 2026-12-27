@@ -399,8 +399,9 @@ public class MainActivity extends BridgeActivity {
     public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         int k = e.getKeyCode();
         if ((k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) && AlarmService.current() != null) {
-            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) AlarmService.current().keyPressed();
-            return true;   // the press is used for the alarm, not for the volume
+            boolean used = true;
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) used = AlarmService.current().keyPressed(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
+            if (used) return true;   // the press is used for the alarm, not for the volume
         }
         return super.dispatchKeyEvent(e);
     }

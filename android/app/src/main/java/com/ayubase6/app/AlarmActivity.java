@@ -10,7 +10,6 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -20,12 +19,13 @@ import java.text.DateFormat;
 import java.util.Date;
 
 /**
- * The ringing alarm, full screen (also over the lock screen): Snooze, Stop and ✓ Done.
- * The phone's volume buttons Snooze or Stop it, as chosen in the alarm settings.
+ * The ringing alarm, full screen (also over the lock screen): Snooze, Stop and I’m up (or ✓ Done).
+ * The phone's buttons do what the alarm's Button controls say.
  */
 public class AlarmActivity extends Activity {
     private TextView titleView, bodyView;
-    private Button snoozeBtn, doneBtn;
+    private LinearLayout snoozeBtn, upBtn, doneBtn;
+    private TextView snoozeTxt;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,16 +59,19 @@ public class AlarmActivity extends Activity {
         bodyView = text("", 17, ink, false);
         root.addView(bodyView, lp(8 * dp));
 
-        snoozeBtn = button("Snooze", btn, Color.WHITE);
+        // Snooze, Stop, I'm up (or ✓ Done): the same order as the notification; each has its icon at the same place on the left
+        snoozeBtn = pill("Snooze", R.drawable.ic_btn_snooze, btn, Color.WHITE);
         snoozeBtn.setOnClickListener(v -> { AlarmService s = AlarmService.current(); if (s != null) s.snooze(); finish(); });
         root.addView(snoozeBtn, lp(36 * dp));
-        Button done = button("✓ Done", Color.WHITE, btn);
-        doneBtn = done;
-        done.setOnClickListener(v -> { AlarmService s = AlarmService.current(); if (s != null) s.done(); finish(); });
-        root.addView(done, lp(12 * dp));
-        Button stop = button("Stop", Color.TRANSPARENT, ink);
+        LinearLayout stop = pill("Stop", R.drawable.ic_btn_stop, Color.parseColor(care ? "#2f4a22" : "#22485a"), Color.WHITE);
         stop.setOnClickListener(v -> { AlarmService s = AlarmService.current(); if (s != null) s.userStop(); finish(); });
         root.addView(stop, lp(12 * dp));
+        upBtn = pill("I\u2019m up", R.drawable.ic_btn_up, Color.parseColor("#f2c14e"), Color.parseColor("#4a3500"));
+        upBtn.setOnClickListener(v -> { AlarmService s = AlarmService.current(); if (s != null) s.userUp(); finish(); });
+        root.addView(upBtn, lp(12 * dp));
+        doneBtn = pill("\u2713 Done", 0, Color.parseColor("#f2c14e"), Color.parseColor("#4a3500"));
+        doneBtn.setOnClickListener(v -> { AlarmService s = AlarmService.current(); if (s != null) s.done(); finish(); });
+        root.addView(doneBtn, lp(12 * dp));
         setContentView(root);
         refresh();
     }
@@ -86,13 +89,24 @@ public class AlarmActivity extends Activity {
         return v;
     }
 
-    private Button button(String s, int bg, int fg) {
-        Button b = new Button(this);
-        b.setText(s); b.setAllCaps(false); b.setTextSize(18); b.setTextColor(fg); b.setTypeface(Typeface.DEFAULT_BOLD);
-        GradientDrawable d = new GradientDrawable(); d.setCornerRadius(14 * getResources().getDisplayMetrics().density); d.setColor(bg);
-        if (bg == Color.WHITE || bg == Color.TRANSPARENT) d.setStroke((int) (2 * getResources().getDisplayMetrics().density), fg);
+    /** A full-width button: the icon sits at the same place on the left of every button, the words are centred. */
+    private LinearLayout pill(String label, int icon, int bg, int fg) {
+        float dp = getResources().getDisplayMetrics().density;
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.HORIZONTAL); b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setMinimumHeight((int) (56 * dp)); b.setClickable(true); b.setFocusable(true);
+        GradientDrawable d = new GradientDrawable(); d.setCornerRadius(14 * dp); d.setColor(bg);
         b.setBackground(d);
-        b.setMinHeight((int) (56 * getResources().getDisplayMetrics().density));
+        ImageView ic = new ImageView(this);
+        if (icon != 0) { ic.setImageResource(icon); ic.setColorFilter(fg); }
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams((int) (28 * dp), (int) (28 * dp));
+        ip.setMarginStart((int) (22 * dp));
+        b.addView(ic, ip);
+        TextView t = text(label, 18, fg, true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tp.setMarginEnd((int) (50 * dp));   // balances the icon, so the words stay in the middle
+        b.addView(t, tp);
+        b.setTag(t);
         return b;
     }
 
@@ -108,8 +122,9 @@ public class AlarmActivity extends Activity {
         if (msg.equalsIgnoreCase("Your alarm.") || msg.equalsIgnoreCase("Your alarm") || "alarm-wake".equals(s.key)) msg = "";   // the Day Plan alarm shows only the time
         bodyView.setText(msg);
         bodyView.setVisibility(msg.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-        if (s.canSnooze()) { snoozeBtn.setText("Snooze " + s.snoozeMin() + " min"); snoozeBtn.setVisibility(android.view.View.VISIBLE); }
+        if (s.canSnooze()) { ((TextView) snoozeBtn.getTag()).setText("Snooze " + s.snoozeMin() + " min"); snoozeBtn.setVisibility(android.view.View.VISIBLE); }
         else snoozeBtn.setVisibility(android.view.View.GONE);
+        upBtn.setVisibility("alarm-wake".equals(s.key) ? android.view.View.VISIBLE : android.view.View.GONE);
         doneBtn.setVisibility(s.key.startsWith("routine-") ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
@@ -120,8 +135,7 @@ public class AlarmActivity extends Activity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             AlarmService s = AlarmService.current();
-            if (s != null) s.keyPressed();
-            finish();
+            if (s != null && s.keyPressed(keyCode == KeyEvent.KEYCODE_VOLUME_UP)) { finish(); return true; }   // a button with no action does nothing (the volume stays)
             return true;
         }
         return super.onKeyDown(keyCode, event);

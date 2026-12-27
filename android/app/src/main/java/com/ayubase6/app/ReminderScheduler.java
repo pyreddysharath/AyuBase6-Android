@@ -311,9 +311,9 @@ final class ReminderScheduler {
         // The Wake-up Alarm (also when a Clock alarm is set for the same time: only the Wake-up Alarm rings): "Start my day" = I am up now
         boolean wakeKey = "alarm-wake".equals(key);
         // The buttons are drawn by the app so that they are in the section colour (the phone draws plain actions white)
-        if (!colouredButtons(c, b, theme, "Alarm at " + when, label, "Dismiss", disPi, wakeKey ? "Start my day" : null, wakeKey ? stPi : null)) {
+        if (!colouredButtons(c, b, theme, "Alarm at " + when, label, "Dismiss", disPi, wakeKey ? "I\u2019m up" : null, wakeKey ? stPi : null)) {
             b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Dismiss"), disPi).setAuthenticationRequired(false).build());
-            if (wakeKey) b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "Start my day"), stPi).setAuthenticationRequired(false).build());
+            if (wakeKey) b.addAction(new NotificationCompat.Action.Builder(0, tinted(c, theme, "I\u2019m up"), stPi).setAuthenticationRequired(false).build());
             sectionTitle(c, b, theme, "Alarm at " + when, label);
         }
         try { nm.notify(idFor(UPCOMING_TAG), b.build()); } catch (SecurityException ignored) {}
@@ -1221,9 +1221,9 @@ final class ReminderScheduler {
                 .putExtra(EXTRA_KEY, key).putExtra(ActionReceiver.EXTRA_ACTION, A_SNOOZE_START).putExtra(ActionReceiver.EXTRA_TAG, tag);
             stPi = PendingIntent.getBroadcast(c, (tag + "|start").hashCode(), st, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         }
-        if (!colouredButtons(c, b, theme, noTime(title), "Snoozed · rings at " + when, "Dismiss", offPi, wake ? "Start my day" : null, stPi)) {
+        if (!colouredButtons(c, b, theme, noTime(title), "Snoozed · rings at " + when, "Dismiss", offPi, wake ? "I\u2019m up" : null, stPi)) {
             b.addAction(0, tinted(c, theme, "Dismiss"), offPi);
-            if (wake) b.addAction(0, tinted(c, theme, "Start my day"), stPi);
+            if (wake) b.addAction(0, tinted(c, theme, "I\u2019m up"), stPi);
             sectionTitle(c, b, theme, noTime(title), "Snoozed · rings at " + when);
         }
         try { nm.notify(idFor(tag), b.build()); } catch (SecurityException ignored) {}

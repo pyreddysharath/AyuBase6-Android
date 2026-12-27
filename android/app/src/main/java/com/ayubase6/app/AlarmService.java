@@ -211,8 +211,19 @@ public class AlarmService extends Service {
 
     boolean canSnooze() { return count < cfg.optInt("snoozeMax", 0); }
     int snoozeMin() { return Math.max(1, cfg.optInt("snoozeMin", 10)); }
-    String keyAction() { return "snooze".equals(cfg.optString("keys", "stop")) ? "snooze" : "stop"; }     // volume buttons (default Stop)
-    String lockAction() { return "stop".equals(cfg.optString("lock", "snooze")) ? "stop" : "snooze"; }    // lock screen button (default Snooze)
+    /** What a phone button does: "snooze", "stop", "up" (I'm up) or null (not set). which: "power", "up" (volume up), "down" (volume down).
+     *  Button controls: bSnooze / bStop / bUp hold the button for each action (defaults Power / Volume down / Volume up); older alarms only have keys / lock. */
+    String actionFor(String which) {
+        boolean wake = "alarm-wake".equals(key);
+        if (cfg.has("bSnooze") || cfg.has("bStop") || cfg.has("bUp")) {
+            if (which.equals(cfg.optString("bSnooze", "power"))) return "snooze";
+            if (which.equals(cfg.optString("bStop", "down"))) return "stop";
+            if (wake && which.equals(cfg.optString("bUp", "up"))) return "up";
+            return null;
+        }
+        if ("power".equals(which)) return "stop".equals(cfg.optString("lock", "snooze")) ? "stop" : "snooze";
+        return "snooze".equals(cfg.optString("keys", "stop")) ? "snooze" : "stop";
+    }
 
     /** Volume buttons and the lock screen (power) button while it rings, also for a preview and without the alarm screen. */
     private void startButtons() {
@@ -221,7 +232,7 @@ public class AlarmService extends Service {
         try {
             session = new MediaSession(this, "AyuBase6Alarm");
             session.setPlaybackToRemote(new VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 10, 5) {
-                @Override public void onAdjustVolume(int direction) { if (direction != 0) main.post(() -> pressed("volume")); }
+                @Override public void onAdjustVolume(int direction) { if (direction != 0) main.post(() -> pressed(direction > 0 ? "up" : "down")); }
             });
             session.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build());
             session.setActive(true);
@@ -243,13 +254,13 @@ public class AlarmService extends Service {
                 int now = am.getStreamVolume(st);
                 if (now == was) return;
                 try { am.setStreamVolume(st, was, 0); } catch (Exception ignored) {}   // keep the person's volume
-                pressed("volume");
+                pressed(now > was ? "up" : "down");
             } };
             IntentFilter vf = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(volChange, vf, Context.RECEIVER_EXPORTED); else registerReceiver(volChange, vf);
         } catch (Exception e) { volChange = null; }
         try {
-            screenOff = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { pressed("lock"); } };
+            screenOff = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { pressed("power"); } };
             IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(screenOff, f);
         } catch (Exception e) { screenOff = null; }
@@ -260,7 +271,7 @@ public class AlarmService extends Service {
             screenWatch = new Runnable() { @Override public void run() {
                 if (screenWatch != this) return;
                 boolean on = pm == null || pm.isInteractive();
-                if (wasOn && !on) pressed("lock");
+                if (wasOn && !on) pressed("power");
                 wasOn = on;
                 main.postDelayed(this, 250);
             } };
@@ -280,9 +291,10 @@ public class AlarmService extends Service {
 
     private void pressed(String which) {
         if (answered || System.currentTimeMillis() < buttonsFrom || running != this) return;
+        String a = actionFor(which);
+        if (a == null) return;   // this button has no action in the alarm's Button controls
         answered = true;
-        String a = "lock".equals(which) ? lockAction() : keyAction();
-        if ("stop".equals(a)) userStop(); else snooze();
+        if ("stop".equals(a)) userStop(); else if ("up".equals(a)) userUp(); else snooze();
     }
 
     private Uri toneUri() {
@@ -405,6 +417,9 @@ public class AlarmService extends Service {
             .setContentIntent(full)
             .setDeleteIntent(action("repost", 7315));   // swiped away (Android 14+ allows it): it comes back, the alarm keeps ringing until Snooze / Stop
         boolean routine = key.startsWith("routine-");
+        boolean wakeKey = !preview && "alarm-wake".equals(key);   // the Wake-up Alarm has "I'm up" as its third button
+        boolean third = routine || wakeKey;
+        String thirdLabel = wakeKey ? "I’m up" : "✓ Done", thirdAct = wakeKey ? "up" : "done";
         boolean custom = false;
         try {   // Snooze / Stop drawn by the app as coloured pills (Android draws its own action buttons grey)
             String ttl = ReminderScheduler.noTime(title);
@@ -418,11 +433,10 @@ public class AlarmService extends Service {
             if (snz) { v.setTextViewText(R.id.na_snooze, "Snooze"); v.setOnClickPendingIntent(R.id.na_snooze, action("snooze", 7311)); }
             else v.setViewVisibility(R.id.na_snooze, android.view.View.GONE);
             v.setOnClickPendingIntent(R.id.na_stop, action("stop", 7312));
-            if (routine) { v.setViewVisibility(R.id.na_done, android.view.View.VISIBLE); v.setOnClickPendingIntent(R.id.na_done, action("done", 7313)); }
-            boolean care = theme() == NotificationArt.ROUTINES;   // the Wake-up alarm (Care): Snooze / Stop in the section's blue, not the Reminders green
+            if (third) { v.setViewVisibility(R.id.na_done, android.view.View.VISIBLE); v.setTextViewText(R.id.na_done, thirdLabel); v.setOnClickPendingIntent(R.id.na_done, action(thirdAct, wakeKey ? 7314 : 7313)); }
+            boolean care = theme() == NotificationArt.ROUTINES;   // the Day alarm: green Snooze, dark green Stop, gold I'm up; every other alarm is Clock blue
             if (care) {
-                v.setInt(R.id.na_snooze, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); v.setTextColor(R.id.na_snooze, 0xFF244f10);
-                v.setInt(R.id.na_done, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); v.setTextColor(R.id.na_done, 0xFF244f10);
+                v.setInt(R.id.na_snooze, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); v.setTextColor(R.id.na_snooze, 0xFFFFFFFF);
                 v.setInt(R.id.na_stop, "setBackgroundResource", R.drawable.alarm_btn_stop_care);
             }
             // collapsed: one row, small Snooze / Stop on the right, no alarm clock
@@ -431,10 +445,9 @@ public class AlarmService extends Service {
             sm.setTextViewText(R.id.nas_text, shownBody()); if (shownBody().isEmpty()) sm.setViewVisibility(R.id.nas_text, android.view.View.GONE);
             if (snz) sm.setOnClickPendingIntent(R.id.nas_snooze, action("snooze", 7311)); else sm.setViewVisibility(R.id.nas_snooze, android.view.View.GONE);
             sm.setOnClickPendingIntent(R.id.nas_stop, action("stop", 7312));
-            if (routine) { sm.setViewVisibility(R.id.nas_done, android.view.View.VISIBLE); sm.setOnClickPendingIntent(R.id.nas_done, action("done", 7313)); }
+            if (third) { sm.setViewVisibility(R.id.nas_done, android.view.View.VISIBLE); sm.setTextViewText(R.id.nas_done, thirdLabel); sm.setOnClickPendingIntent(R.id.nas_done, action(thirdAct, wakeKey ? 7314 : 7313)); }
             if (care) {
-                sm.setInt(R.id.nas_snooze, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); sm.setTextColor(R.id.nas_snooze, 0xFF244f10);
-                sm.setInt(R.id.nas_done, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); sm.setTextColor(R.id.nas_done, 0xFF244f10);
+                sm.setInt(R.id.nas_snooze, "setBackgroundResource", R.drawable.alarm_btn_snooze_care); sm.setTextColor(R.id.nas_snooze, 0xFFFFFFFF);
                 sm.setInt(R.id.nas_stop, "setBackgroundResource", R.drawable.alarm_btn_stop_care);
             }
             b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(sm).setCustomBigContentView(v).setCustomHeadsUpContentView(v);
@@ -445,19 +458,22 @@ public class AlarmService extends Service {
             ReminderScheduler.sectionTitle(this, b, theme(), ReminderScheduler.noTime(title), shownBody());
             if (canSnooze()) b.addAction(0, "Snooze", action("snooze", 7311));
             b.addAction(0, "Stop", action("stop", 7312));
-            if (routine) b.addAction(0, ReminderScheduler.tinted(this, theme(), "✓ Done"), action("done", 7313));
+            if (third) b.addAction(0, ReminderScheduler.tinted(this, theme(), thirdLabel), action(thirdAct, wakeKey ? 7314 : 7313));
         }
         if (!preview) b.setFullScreenIntent(full, true);
         return b.build();
     }
 
     // ── what the buttons (notification, alarm screen, volume keys) do ──
-    /** The person pressed Stop (or Snooze with none left). For the Wake-up Alarm this is when the day starts. */
-    void userStop() {
-        boolean wakeStop = !preview && "alarm-wake".equals(key);
-        if (wakeStop) { try { ReminderScheduler.wakeStopped(getApplicationContext()); } catch (Exception ignored) {} }
+    /** The person pressed Stop (or Snooze with none left): the alarm goes quiet. It does not start the day: "I'm up" does. */
+    void userStop() { stopAll(); }
+
+    /** "I'm up" on the Wake-up Alarm: the alarm goes quiet and the day starts now. */
+    void userUp() {
+        boolean wakeUp = !preview && "alarm-wake".equals(key);
+        if (wakeUp) { try { ReminderScheduler.wakeStopped(getApplicationContext()); } catch (Exception ignored) {} }
         stopAll();
-        if (wakeStop) { try { AyuRemindersPlugin.alarmChanged(); } catch (Exception ignored) {} }   // the open app shows "You woke up at" straight away
+        if (wakeUp) { try { AyuRemindersPlugin.alarmChanged(); } catch (Exception ignored) {} }   // the open app shows "You woke up at" straight away
     }
 
     void snooze() {
@@ -477,7 +493,15 @@ public class AlarmService extends Service {
         }, "ayu-alarm-done").start();
     }
 
-    void keyPressed() { if (answered) return; answered = true; if ("stop".equals(keyAction())) userStop(); else snooze(); }   // snooze in a preview just stops it
+    /** A volume button pressed while the app or the alarm screen is on top. Returns true when the button did something. */
+    boolean keyPressed(boolean volumeUp) {
+        if (answered) return true;
+        String a = actionFor(volumeUp ? "up" : "down");
+        if (a == null) return false;
+        answered = true;
+        if ("stop".equals(a)) userStop(); else if ("up".equals(a)) userUp(); else snooze();   // snooze in a preview just stops it
+        return true;
+    }
 
     /** Rang for the chosen minutes without an answer: stop ringing, leave a normal notification (Done / Not yet). */
     void missed() {

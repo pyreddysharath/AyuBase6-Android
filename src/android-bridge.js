@@ -295,7 +295,7 @@
   function addAlarm(rules){
     var list = alarmList().map(function(a){
       return { id:String(a.id), on:true, at:+a.at, days:a.days, title:a.title, body:a.body, section:a.section === 'alerts' ? 'alerts' : 'routines',
-               tone:a.tone, ring:+a.ring||0, snoozeMin:+a.snoozeMin||10, snoozeMax:+a.snoozeMax||0, keys:a.keys === 'snooze' ? 'snooze' : 'stop', lock:a.lock === 'stop' ? 'stop' : 'snooze',
+               tone:a.tone, ring:+a.ring||0, snoozeMin:+a.snoozeMin||10, snoozeMax:+a.snoozeMax||0, keys:a.keys === 'snooze' ? 'snooze' : 'stop', lock:a.lock === 'stop' ? 'stop' : 'snooze', bSnooze:a.bSnooze, bStop:a.bStop, bUp:a.bUp,
                vibrate:a.vibrate !== false, once:a.once || undefined };   // once: "Only once" rings on that date only
     });
     if(!list.length) return rules;
@@ -772,7 +772,7 @@
       else if(upd.latest) pSet(PHIDE, { code:upd.latest.versionCode || 0, at:Date.now() });   // 7 days, or until a newer version
       barPaint();
     });
-    var kb = function(e){ var t = e.target && e.target.tagName; if(/^(INPUT|TEXTAREA|SELECT)$/.test(t || '')) document.documentElement.classList.toggle('ayu-kbd', e.type === 'focusin'); };
+    var kb = function(e){ var el = e.target, t = el && el.tagName; if(t === 'TEXTAREA' || (t === 'INPUT' && !/^(checkbox|radio|range|button|submit|reset|file|color)$/i.test(el.type || ''))) document.documentElement.classList.toggle('ayu-kbd', e.type === 'focusin'); };   // only a field that opens the keyboard hides the bar: a drop-down or a switch does not
     document.addEventListener('focusin', kb); document.addEventListener('focusout', kb);
     return bar;
   }
