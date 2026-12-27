@@ -392,7 +392,38 @@ public class MainActivity extends BridgeActivity {
     }
     @Override public void onPause() { Notice.appVisible = false; super.onPause(); }
     // The launcher icon follows the festival: switched here, with the app out of sight, and by a daily check
-    @Override public void onStop() { super.onStop(); AyuDrive.appLeft(); }
+    @Override public void onStop() { super.onStop(); leftAt = android.os.SystemClock.uptimeMillis(); AyuDrive.appLeft(); }
+
+    // Coming back from another app: the page can be empty for a moment (Android has dropped it from memory), so the lotus is shown on the page colour until the page has drawn again, then it fades away
+    private long leftAt = 0;
+    private android.view.View resumeCover;
+    @Override public void onStart() {
+        super.onStart();
+        try {
+            if (leftAt == 0 || android.os.SystemClock.uptimeMillis() - leftAt < 1500 || resumeCover != null) return;
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            final android.view.ViewGroup root = (android.view.ViewGroup) findViewById(android.R.id.content);
+            final android.widget.FrameLayout cover = new android.widget.FrameLayout(this);
+            cover.setBackgroundColor(0xFFF6F8FB);
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setImageResource(R.drawable.splash_lotus);
+            int sz = Math.round(288f * getResources().getDisplayMetrics().density);
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(sz, sz, android.view.Gravity.CENTER);
+            cover.addView(iv, lp);
+            root.addView(cover, new android.view.ViewGroup.LayoutParams(-1, -1));
+            resumeCover = cover;
+            final Runnable gone = () -> {
+                if (resumeCover != cover) return;
+                resumeCover = null;
+                cover.animate().alpha(0f).setDuration(200).withEndAction(() -> { try { root.removeView(cover); } catch (Throwable ignored) { } }).start();
+            };
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.postDelayed(gone, 1500);   // never stays longer than this
+            getBridge().getWebView().postVisualStateCallback(System.nanoTime(), new android.webkit.WebView.VisualStateCallback() {
+                @Override public void onComplete(long id) { h.postDelayed(gone, 120); }   // the page has drawn again
+            });
+        } catch (Throwable ignored) { }
+    }
 
     // An alarm (or its preview) is ringing while Ayu Base6 is on screen: the volume buttons snooze or stop it
     @Override
