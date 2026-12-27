@@ -232,6 +232,8 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void subsFind(PluginCall call) { AyuAuth.subsFind(getContext(), call.getString("q", ""), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
+    public void deletedList(PluginCall call) { AyuAuth.deletedList(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
+    @PluginMethod
     public void trialsPage(PluginCall call) { AyuAuth.trialsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
     public void subsPage(PluginCall call) { AyuAuth.subsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }

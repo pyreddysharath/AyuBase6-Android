@@ -381,6 +381,7 @@ final class AyuAuth {
                     if (st != null && !email.isEmpty()) {
                         Map<String, Object> k = new HashMap<>();
                         k.put("start", st);
+                        k.put("deletedAt", FieldValue.serverTimestamp());   // when the account was deleted: shown in Admin > Users > Deleted
                         b.set(db.collection("trialsKept").document(email), k);
                     }
                 } catch (Throwable ignored) { }
@@ -585,9 +586,10 @@ final class AyuAuth {
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> d = db.collection("trials").whereGreaterThan("start", t30).whereLessThanOrEqualTo("start", t23).count().get(AggregateSource.SERVER);
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> e = db.collection("subs").whereGreaterThan("expiry", new Timestamp(new java.util.Date(now))).count().get(AggregateSource.SERVER);   // Subscribed = an end date still ahead (a record whose end date has passed is not counted, even if its phone never reported the end)
             final Task<QuerySnapshot> x = db.collection("trials").orderBy("extendedTo").limit(1000).get(Source.SERVER);   // the few extended trials: their new end date decides
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> dl = db.collection("trialsKept").count().get(AggregateSource.SERVER);   // Deleted = the kept records (one per email that deleted its account)
             final Task<QuerySnapshot> sx = db.collection("subs").whereGreaterThan("expiry", new Timestamp(new java.util.Date(now))).whereLessThanOrEqualTo("expiry", new Timestamp(new java.util.Date(now + 7 * DAY_MS))).limit(1000).get(Source.SERVER);
             final long nowF = now;
-            Tasks.whenAllComplete(a, b, d, e, x, sx).addOnCompleteListener(t -> {
+            Tasks.whenAllComplete(a, b, d, e, x, sx, dl).addOnCompleteListener(t -> {
                 try {
                     if (!a.isSuccessful() || !b.isSuccessful() || !d.isSuccessful()) { cb.done(null, grantErr(a.getException() != null ? a.getException() : b.getException())); return; }
                     long running = b.getResult().getCount(), ending = d.getResult().getCount();
@@ -612,6 +614,7 @@ final class AyuAuth {
                     long sEnding = 0;
                     if (sx.isSuccessful() && sx.getResult() != null) for (DocumentSnapshot g : sx.getResult().getDocuments()) if ("active".equals(g.getString("status"))) sEnding++;
                     o.put("subsEnding", sEnding);
+                    if (dl.isSuccessful()) o.put("deleted", dl.getResult().getCount());
                     o.put("at", System.currentTimeMillis());
                     cb.done(o, null);
                 } catch (Exception ex) { cb.done(null, "offline"); }
@@ -722,6 +725,29 @@ final class AyuAuth {
         r.put("extendedBy", g.getString("extendedBy") == null ? "" : g.getString("extendedBy"));
         r.put("endAt", ms(g, "endAt"));
         return r;
+    }
+
+    /** One page of deleted accounts (the kept records) in email order, for Admin > Users > Deleted: email, trial start and, for newer ones, the date of deletion. */
+    static void deletedList(Context c, String after, int n, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            Query q = FirebaseFirestore.getInstance().collection("trialsKept").orderBy(FieldPath.documentId());
+            if (after != null && !after.isEmpty()) q = q.startAfter(after);
+            q.limit(Math.max(1, Math.min(n, 50))).get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) {
+                        JSONObject r = new JSONObject();
+                        r.put("email", g.getId());
+                        r.put("start", ms(g, "start"));
+                        r.put("deletedAt", ms(g, "deletedAt"));
+                        rows.put(r);
+                    }
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
     }
 
     /** All extended trials (there are few): for the Extended filter. */

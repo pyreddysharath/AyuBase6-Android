@@ -53,6 +53,7 @@
     trialsBackfill: function(after){ return P.trialsBackfill ? P.trialsBackfill({ after:after||'' }) : Promise.resolve({ error:'unavailable' }); },
     extendedList: function(){ return P.extendedList ? P.extendedList() : Promise.resolve({ error:'unavailable' }); },
     trialExtend: function(o){ return P.trialExtend ? P.trialExtend(o||{}) : Promise.resolve({ error:'unavailable' }); },
+    deletedList: function(after,n){ return P.deletedList ? P.deletedList({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     trialsPage: function(after,n){ return P.trialsPage ? P.trialsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     subsPage: function(after,n){ return P.subsPage ? P.subsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     ghTokenExpiry: function(t){ return P.ghTokenExpiry ? P.ghTokenExpiry({ token:t||'' }) : Promise.resolve({ error:'unavailable' }); },
