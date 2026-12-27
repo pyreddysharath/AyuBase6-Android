@@ -394,13 +394,13 @@ public class MainActivity extends BridgeActivity {
     // The launcher icon follows the festival: switched here, with the app out of sight, and by a daily check
     @Override public void onStop() { super.onStop(); leftAt = android.os.SystemClock.uptimeMillis(); AyuDrive.appLeft(); }
 
-    // Coming back from another app: the page can be empty for a moment (Android has dropped it from memory), so the lotus is shown on the page colour until the page has drawn again, then it fades away
+    // Coming back from another app: the page can be empty for a moment (Android has dropped it from memory), so after a long time away (5 minutes or more) the lotus is shown on the page colour for about a second, until the page has drawn again, then it fades away; short switches go straight to the page with no cover
     private long leftAt = 0;
     private android.view.View resumeCover;
     @Override public void onStart() {
         super.onStart();
         try {
-            if (leftAt == 0 || android.os.SystemClock.uptimeMillis() - leftAt < 1500 || resumeCover != null) return;
+            if (leftAt == 0 || android.os.SystemClock.uptimeMillis() - leftAt < 300000L || resumeCover != null) return;
             if (getBridge() == null || getBridge().getWebView() == null) return;
             final android.view.ViewGroup root = (android.view.ViewGroup) findViewById(android.R.id.content);
             final android.widget.FrameLayout cover = new android.widget.FrameLayout(this);
@@ -415,12 +415,14 @@ public class MainActivity extends BridgeActivity {
             final Runnable gone = () -> {
                 if (resumeCover != cover) return;
                 resumeCover = null;
-                cover.animate().alpha(0f).setDuration(200).withEndAction(() -> { try { root.removeView(cover); } catch (Throwable ignored) { } }).start();
+                cover.animate().alpha(0f).setDuration(300).withEndAction(() -> { try { root.removeView(cover); } catch (Throwable ignored) { } }).start();
             };
             final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
-            h.postDelayed(gone, 1500);   // never stays longer than this
+            final boolean[] drawn = { false, false };   // [0] the page has drawn again, [1] the one second is over
+            h.postDelayed(gone, 2500);   // never stays longer than this
+            h.postDelayed(() -> { drawn[1] = true; if (drawn[0]) gone.run(); }, 1000);   // shown for at least a second, so it never just blinks
             getBridge().getWebView().postVisualStateCallback(System.nanoTime(), new android.webkit.WebView.VisualStateCallback() {
-                @Override public void onComplete(long id) { h.postDelayed(gone, 120); }   // the page has drawn again
+                @Override public void onComplete(long id) { drawn[0] = true; if (drawn[1]) h.postDelayed(gone, 120); }   // the page has drawn again
             });
         } catch (Throwable ignored) { }
     }
