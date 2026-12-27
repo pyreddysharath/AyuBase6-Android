@@ -3,13 +3,16 @@
 
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="android:forceDarkAllowed">false</item>
         <!-- Customize your theme here. -->
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
-    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+        <!-- Always the light look, also when the phone is in dark mode: the page is light, so nothing is darkened or inverted while the app starts -->
+        <item name="android:forceDarkAllowed">false</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowBackground">@color/ayu_splash_bg</item>
@@ -26,6 +29,7 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:background">@color/ayu_splash_bg</item>
         <item name="windowSplashScreenBackground">@color/ayu_splash_bg</item>
         <!-- The system start screen shows the lotus (150 dp wide, centred) on the page colour; the page draws the same lotus in the same place, then the circles, name and tip -->
