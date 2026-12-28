@@ -745,7 +745,7 @@
         + '#ayu-upd-bar .ub-pb{flex:1;min-width:0;display:flex;align-items:center;gap:9px}#ayu-upd-bar .ub-pb[hidden]{display:none}#ayu-upd-bar .ub-tr{position:relative;flex:1;min-width:0;height:5px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}#ayu-upd-bar .ub-tr i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .3s}'
         + '#ayu-upd-bar .ub-tr.ind i{width:35%!important;animation:ubm 1s infinite alternate linear}@keyframes ubm{from{margin-left:0}to{margin-left:65%}}'
         + '#ayu-upd-bar .ub-pc{flex:none;min-width:2.6em;text-align:right;font-size:12.5px;font-weight:800;line-height:1;color:#fff}'
-        + '#ayu-upd-bar .ub-go{position:relative;top:-4px;margin:0 34px 0 auto;border:0;border-radius:7px;padding:5px 11px;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;background:#fff;color:color-mix(in srgb,var(--footer-accent,#1a86b5) 78%,#000);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}#ayu-upd-bar .ub-go[hidden]{display:none}'
+        + '#ayu-upd-bar .ub-go{position:relative;top:0;margin:0 26px 0 auto;border:0;border-radius:7px;padding:5px 11px;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;background:#fff;color:color-mix(in srgb,var(--footer-accent,#1a86b5) 78%,#000);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}#ayu-upd-bar .ub-go[hidden]{display:none}'
         + '#ayu-upd-bar .ub-x{position:absolute;top:-1px;right:0;border:0;background:none;padding:4px;display:flex;color:#fff;opacity:.9;cursor:pointer}#ayu-upd-bar .ub-x svg{width:13px;height:13px}#ayu-upd-bar .ub-sc svg path:nth-of-type(1){fill:rgba(255,255,255,.16)!important}#ayu-upd-bar .ub-sc svg path:nth-of-type(2){fill:rgba(255,255,255,.26)!important}#ayu-upd-bar .ub-sc svg g{fill:rgba(255,255,255,.55)!important}'
         + '#ayu-upd-bar .ub-sc{display:block;position:absolute;left:-1px;bottom:3px;width:calc(100% + 2px);margin:0;height:calc(min(' + SC + ',14px) + 1px);overflow:hidden;pointer-events:none}#ayu-upd-bar.hs .ub-hl{display:none}#ayu-upd-bar .ub-sc svg{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block}'
         + 'html.ayu-has-upd-bar body{padding-bottom:calc(46px + ' + SC + ')!important}'
@@ -796,10 +796,10 @@
     if(!on) return;
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go'), pct = dispPct();
     var two = function(a, c){ var e1 = document.createElement('span'), e2 = document.createElement('span'); e1.textContent = a; if(c) e2.textContent = c; t.textContent = ''; t.appendChild(e1); if(c) t.appendChild(e2); };
-    if(mode === 'new') two(req ? req.text : 'Update', req ? '' : 'available');
+    if(mode === 'new') two(req ? req.text : 'Update available', '');
     else if(mode === 'dl') two(dInstalling() ? 'Installing' : 'Downloading', '');
     else if(mode === 'note') two('App updated \u2713', '');
-    else two('Update', 'ready');
+    else two('Update ready', '');
     pb.hidden = mode !== 'dl';
     if(mode === 'dl'){
       var tr0 = pb.querySelector('.ub-tr'), fill = tr0.querySelector('i'), lab = pb.querySelector('.ub-pc'), inst = dInstalling();
