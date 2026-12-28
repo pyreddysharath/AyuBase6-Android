@@ -1024,7 +1024,7 @@ final class ReminderScheduler {
                 v.setViewVisibility(R.id.nr_start, android.view.View.VISIBLE);
                 v.setTextViewText(R.id.nr_start, boldLabel(label1));
                 v.setViewVisibility(R.id.nr_notyet, p2 != null ? android.view.View.VISIBLE : android.view.View.GONE);
-                if (p2 != null) { v.setTextViewText(R.id.nr_notyet, boldLabel(label2 + "\u200A\u200A\u200A"));   // a little slack so the last letter ("I\u2019m up") is never cut off v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
+                if (p2 != null) { v.setTextViewText(R.id.nr_notyet, boldLabel(label2 + "\u200A\u200A\u200A")); /* a little slack so the last letter is never cut off */ v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
                 v.setViewVisibility(R.id.nr_text, body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
                 v.setTextColor(R.id.nr_title, NotificationArt.night(c) ? 0xFFFFFFFF : 0xFF111111);   // title and text white (dark phones) or black; only the buttons carry the section colour
                 v.setBoolean(R.id.nr_start, "setSingleLine", true); v.setBoolean(R.id.nr_notyet, "setSingleLine", true);
