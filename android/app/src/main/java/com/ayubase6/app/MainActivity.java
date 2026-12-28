@@ -30,8 +30,11 @@ public class MainActivity extends BridgeActivity {
     // the picture covers the screen while the page settles under it, then it fades away to the home page.
     // True once the launch screen is over: only then does a colour sent by the page repaint the start background (before that it would wipe the corner circles for a moment)
     static volatile boolean launchDone = false;
+    static android.webkit.WebView scrollWv;
+    static void scrollBarsBack() { try { if (scrollWv != null) scrollWv.setVerticalScrollBarEnabled(true); } catch (Throwable ignored) {} }
     static void finishLaunch(final android.app.Activity a, final com.getcapacitor.PluginCall call) {
         launchDone = true;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> scrollBarsBack(), 1500);
         final com.getcapacitor.JSObject res = new com.getcapacitor.JSObject();
         // the plain page colour comes back behind the page once the launch is over
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> applyBarColor(a), 900);
@@ -282,6 +285,11 @@ public class MainActivity extends BridgeActivity {
             wv.setBackgroundColor(android.graphics.Color.TRANSPARENT);   // the start circles show through until the page paints
             // No stretch or bounce at the top and bottom of the page: the locked header and the bottom banner stay still. To bring the bounce back, remove this line.
             wv.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+            // No scroll bar drawn over the launch picture: it is off while the app starts and comes back once the launch is over.
+            scrollWv = wv;
+            wv.setVerticalScrollBarEnabled(false);
+            wv.setHorizontalScrollBarEnabled(false);
+            wv.postDelayed(() -> scrollBarsBack(), 10000);
             // Ads: the website's AdSense runs in the app through Google's WebView API for Ads.
             wv.getSettings().setJavaScriptEnabled(true);
             wv.getSettings().setDomStorageEnabled(true);
