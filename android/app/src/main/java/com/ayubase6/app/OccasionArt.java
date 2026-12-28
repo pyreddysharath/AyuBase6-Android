@@ -367,7 +367,6 @@ final class OccasionArt {
             SharedPreferences sp = sp(c);
             JSONArray w; try { w = new JSONArray(sp.getString("wished", "[]")); } catch (Exception e) { w = new JSONArray(); }
             for (int i = 0; i < w.length(); i++) if (id.equals(w.optString(i))) return;   // already shown
-            if (ReminderScheduler.muted(c)) return;   // Mute notifications is on: no festival wish
             if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

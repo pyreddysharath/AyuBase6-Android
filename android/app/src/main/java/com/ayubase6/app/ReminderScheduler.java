@@ -182,7 +182,6 @@ final class ReminderScheduler {
                 for (int k = 0; done != null && k < done.length(); k++) if (START_CHECK.equals(done.optString(k))) return;
                 prefs(c).edit().putString("startCheckDay", today).apply();
                 String title = it.optString("title", "Relax Your Eyes"), body = it.optString("body", "");
-                if (muted(c)) return;
                 show(c, "nudge-routine-" + START_CHECK, title, body, false, NotificationArt.forKey("routines", "routine-" + START_CHECK), "routines", "routine-" + START_CHECK, actionsFor("routine-" + START_CHECK));
                 return;
             }
@@ -198,14 +197,6 @@ final class ReminderScheduler {
     }
 
     // ── A quiet note two hours before an alarm rings ("Alarm at 6:30 AM"), also on the lock screen ──
-    // ── Mute all: until this time nothing rings or shows (the switches stay as they are); the page sets it, 0 = not muted ──
-    static final String PREF_MUTE = "muteUntil";
-    static boolean muted(Context c) { return System.currentTimeMillis() < prefs(c).getLong(PREF_MUTE, 0); }
-    static void setMute(Context c, long untilMs) {
-        prefs(c).edit().putLong(PREF_MUTE, Math.max(0, untilMs)).apply();
-        if (untilMs > System.currentTimeMillis()) { cancel(c, UPCOMING_TAG); }
-        try { reschedule(c); } catch (Throwable ignored) { }
-    }
     /** Android 17 shows the app's launcher logo on the card instead of the small lotus; this asks it to keep the small, section-coloured icon (ignored where not allowed). */
     static NotificationCompat.Builder keepSmall(NotificationCompat.Builder b) {
         try { android.os.Bundle x = new android.os.Bundle(); x.putBoolean("android.app.preferSmallIcon", true); b.addExtras(x); } catch (RuntimeException ignored) { }
@@ -271,7 +262,7 @@ final class ReminderScheduler {
             for (ReminderRules.Due d : ReminderRules.due(rules, local(t), t))
                 if (d.key.startsWith("alarm-") && AlarmService.config(c, d.key) != null) { ring = t; key = d.key; title = d.title; break; }
         }
-        if (ring == 0 || muted(c)) { cancel(c, UPCOMING_TAG); return; }
+        if (ring == 0) { cancel(c, UPCOMING_TAG); return; }
         long ms = ring * 60000L, left = ms - System.currentTimeMillis();
         if (isDismissed(c, ms)) { cancel(c, UPCOMING_TAG); return; }   // "Dismiss" was tapped for this ring
         if (left > UPCOMING_MS) {   // not yet: come back two hours before it
@@ -502,12 +493,6 @@ final class ReminderScheduler {
         if (SubNotice.paused(c)) return;   // the plan has ended (confirmed with Google Play): reminders and alarms stay quiet until a live plan is back
         JSONObject rules = loadRules(c);
         long now = System.currentTimeMillis() / 60000L;
-        if (muted(c)) {   // Mute all: what is due now is skipped (not queued); "Not yet" reminders that fell inside the mute are dropped too
-            org.json.JSONArray sn0 = snoozes(c), keep0 = new org.json.JSONArray();
-            for (int i = 0; i < sn0.length(); i++) { JSONObject o = sn0.optJSONObject(i); if (o != null && o.optLong("t") > now) keep0.put(o); }
-            saveSnoozes(c, keep0);
-            return;
-        }
         if (rules != null && target > 0) {
             long from = Math.max(target, now - MAX_LATE_MIN);
             Map<String, ReminderRules.Due> latest = new LinkedHashMap<>();
