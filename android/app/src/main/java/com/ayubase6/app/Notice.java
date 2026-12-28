@@ -33,6 +33,7 @@ public final class Notice {
     }
 
     static void notify(Context c, String id, String title, String msg) {
+        if (ReminderScheduler.muted(c)) return;   // Mute notifications is on: no announcement or message pops up (they stay in the app)
         final boolean quiet = !MessageCheck.soundNow(c);   // outside the sound hours (Admin > GitHub; 9 am to 9 pm unless changed): shown, but with no sound
         final String chan = quiet ? CH_QUIET : CH;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
