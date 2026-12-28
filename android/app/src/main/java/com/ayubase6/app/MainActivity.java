@@ -295,7 +295,6 @@ public class MainActivity extends BridgeActivity {
             wv.getSettings().setDomStorageEnabled(true);
             wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
             android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
-            try { com.google.android.gms.ads.MobileAds.registerWebView(wv); } catch (Throwable ignored) {}
             installVideoFullscreen(wv);
         }
         // A new version of the app: the WebView's kept copies of the old pages are dropped, so every screen is the new one

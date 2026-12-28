@@ -29,8 +29,6 @@
 -keepclassmembers class * { @com.getcapacitor.PluginMethod public <methods>; }
 # The web view's JavaScript bridge
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
-# Ads in the web view
--keep class com.google.android.gms.ads.** { *; }
 # Readable stack traces in crash reports, while names stay obfuscated
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
