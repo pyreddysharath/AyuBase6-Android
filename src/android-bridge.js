@@ -735,7 +735,7 @@
     if(bar) return bar;
     if(!document.getElementById('ayu-ub-css')){
       var cs = document.createElement('style'); cs.id = 'ayu-ub-css';
-      var SC = 'env(safe-area-inset-bottom,0px)';   // the gap under the strip (gesture area, none with the 3-button bar): filled with scenery
+      var SC = 'var(--ayu-sab,env(safe-area-inset-bottom,0px))';   // the gap under the strip (gesture area, none with the 3-button bar): filled with scenery
       cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;flex-direction:column;box-sizing:border-box;width:100%;background:linear-gradient(180deg,var(--footer-accent,#1a86b5),color-mix(in srgb,var(--footer-accent,#1a86b5) 72%,#000));color:#fff;font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 -4px 16px color-mix(in srgb,var(--footer-accent,#1a86b5) 60%,transparent)}'
         + '#ayu-upd-bar.on{display:flex}'
         + '#ayu-upd-bar .ub-row{position:relative;display:flex;align-items:center;gap:7px;min-height:calc(34px + min(' + SC + ',14px));padding:3px 12px 8px;box-sizing:border-box}'
@@ -754,7 +754,7 @@
         + 'html.ayu-tp-bottom.ayu-has-upd-bar body{padding-bottom:calc(var(--ayu-bn,0px) + 48px)!important}html.ayu-tp-bottom.ayu-has-upd-bar #ayu-toast{bottom:calc(var(--ayu-bn,0px) + 60px)}'
         + 'html.ayu-has-upd-bar body #ayu-pfc:not(#ub1):not(#ub2):not(#ub3):not(#ub4):not(#ub5):not(#ub6):not(#ub7):not(#ub8):not(#ub9):not(#ub10):not(#ub11):not(#ub12):not(#ub13):not(#ub14):not(#ub15):not(#ub16):not(#ub17):not(#ub18):not(#ub19):not(#ub20):not(#ub21):not(#ub22):not(#ub23):not(#ub24):not(#ub25):not(#ub26):not(#ub27):not(#ub28):not(#ub29):not(#ub30){bottom:calc(var(--ayu-ub,0px) + 8px)!important}'   // the Info / Settings panel ends above the strip, so its last lines can be reached
         + 'html.ayu-has-upd-bar.ayu-fp2 body .app-footer:not(#ub1):not(#ub2):not(#ub3):not(#ub4):not(#ub5):not(#ub6):not(#ub7):not(#ub8):not(#ub9):not(#ub10):not(#ub11):not(#ub12):not(#ub13):not(#ub14):not(#ub15){height:calc(var(--fp2-h,500px) - var(--ayu-ub,0px))!important;max-height:calc(var(--fp2-h,500px) - var(--ayu-ub,0px))!important}'   // the scrolling area inside the panel ends above the strip too, so its copyright line at the end is not covered
-        + 'html.ayu-kbd #ayu-upd-bar{display:none!important}';
+        + '';
       document.head.appendChild(cs);
     }
     bar = document.createElement('div'); bar.id = 'ayu-upd-bar'; bar.setAttribute('role', 'status');
@@ -792,7 +792,14 @@
     var b = barBuild(), on = !!mode;
     b.classList.toggle('on', on); document.documentElement.classList.toggle('ayu-has-upd-bar', on);
     try{ var scn = b.querySelector('.ub-sc'); b.classList.toggle('hs', !!(scn && scn.offsetHeight > 3)); }catch(e){}   // the scenery strip under the row is showing: the row's own hills would double it
-    try{ document.documentElement.style.setProperty('--ayu-ub', on ? b.offsetHeight + 'px' : '0px'); }catch(e){}
+    try{   // the bottom gap under the bar is measured only while the keyboard is closed and kept while it is open, so the bar keeps its size and nothing below it jumps
+      if(!document.documentElement.classList.contains('ayu-kbd')){
+        var pr = document.getElementById('ayu-sab-probe');
+        if(!pr){ pr = document.createElement('div'); pr.id = 'ayu-sab-probe'; pr.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(pr); }
+        document.documentElement.style.setProperty('--ayu-sab', pr.offsetHeight + 'px');
+      }
+      document.documentElement.style.setProperty('--ayu-ub', on ? b.offsetHeight + 'px' : '0px');
+    }catch(e){}
     if(!on) return;
     var t = b.querySelector('.ub-t'), pb = b.querySelector('.ub-pb'), go = b.querySelector('.ub-go'), pct = dispPct();
     var two = function(a, c){ var e1 = document.createElement('span'), e2 = document.createElement('span'); e1.textContent = a; if(c) e2.textContent = c; t.textContent = ''; t.appendChild(e1); if(c) t.appendChild(e2); };
