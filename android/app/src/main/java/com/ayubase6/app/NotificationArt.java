@@ -26,6 +26,9 @@ final class NotificationArt {
         String key() { return Integer.toHexString(ic0); }
     }
 
+    /** The app's teal: the colour of every banner and message notification (announcements, festival wishes), the same on every tab. */
+    static final int BANNER = 0xFF11818D;
+
     // Same values as NUDGE_THEMES in the web app.
     static final Theme REMINDERS = new Theme(c("#f0f8fc"), c("#d9eef6"), c("#86c3e0"), c("#4098bd"), c("#4098bd"), c("#3a92b8"));   // Clock: blue
     static final Theme ROUTINES = new Theme(c("#f5faf0"), c("#e0f0d2"), c("#a9d98a"), c("#66b043"), c("#66b043"), c("#3e7a24"));   // Day: green

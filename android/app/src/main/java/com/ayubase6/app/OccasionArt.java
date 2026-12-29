@@ -322,7 +322,7 @@ final class OccasionArt {
                 if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
                 Intent in = new Intent(c, WishReceiver.class).setAction(WISH_ACTION)
                     .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("occasionDayNotificationMessage", "")).putExtra("at", at)
-                    .putExtra("color", o.optString("color", "")).putExtra("emo", emojiList(o.optJSONArray("occasionDayEmojis")));
+                    .putExtra("emo", emojiList(o.optJSONArray("occasionDayEmojis")));
                 PendingIntent pi = PendingIntent.getBroadcast(c, ("wish" + id).hashCode(), in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, Math.max(at, now + 5000L), pi);
             }
@@ -376,15 +376,13 @@ final class OccasionArt {
                     nm.createNotificationChannel(ch);
                 }
             }
-            int col = 0xFF1E8A4C;
-            try { String cs = in.getStringExtra("color"); if (cs != null && cs.matches("#[0-9a-fA-F]{6}")) col = android.graphics.Color.parseColor(cs); } catch (Exception ignored) { }
             // tapping it always opens the Alerts tab (Info menu), where the wish is kept
             Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
             PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
                 .setSmallIcon(R.drawable.ic_stat_lotus)
-                .setContentTitle(withEmojis(msg.trim(), in.getStringExtra("emo"))).setColor(col)
+                .setContentTitle(withEmojis(msg.trim(), in.getStringExtra("emo"))).setColor(NotificationArt.BANNER)
                 .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(withEmojis(msg.trim(), in.getStringExtra("emo"))).setBigContentTitle(""))   // opened out, the whole wish shows: nothing cut with ...
                 .setContentIntent(pi).setAutoCancel(true);
             Bitmap pic = randomIcon(c, f);
