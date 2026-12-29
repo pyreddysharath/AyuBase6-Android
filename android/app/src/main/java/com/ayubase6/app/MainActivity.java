@@ -230,7 +230,13 @@ public class MainActivity extends BridgeActivity {
             // The start screen (the lotus) now goes at the first frame: the window under it already holds the same lotus with the two corner circles, so lotus and edges are there together
             // (Option A) the lotus start screen stays until the page has painted its launch picture (bootReady), 5 s at most, then it goes straight to that picture
             if (WEB_LAUNCH) sp.setKeepOnScreenCondition(() -> !bootReady && android.os.SystemClock.uptimeMillis() - splashT0 < 5000);
-            sp.setOnExitAnimationListener(p -> p.remove());
+            // The start screen no longer vanishes at once: the plain lotus fades out slowly over the page's own launch screen (festival picture or the normal welcome), which is already painted underneath
+            sp.setOnExitAnimationListener(p -> {
+                try {
+                    final android.view.View sv = p.getView();
+                    sv.animate().alpha(0f).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).withEndAction(() -> { try { p.remove(); } catch (Throwable ignored2) {} }).start();
+                } catch (Throwable t) { try { p.remove(); } catch (Throwable ignored3) {} }
+            });
         } catch (Throwable ignored) {}
         // Full screen from the very first moment: the start screen is laid out over the whole screen (under the status and navigation bars) straight away,
         // so it does not shift when the page later switches the bars to transparent (that shift made the corner shapes look bigger, then smaller)
