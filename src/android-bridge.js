@@ -738,7 +738,7 @@
       var SC = 'var(--ayu-sab,env(safe-area-inset-bottom,0px))';   // the gap under the strip (gesture area, none with the 3-button bar): filled with scenery
       cs.textContent = '#ayu-upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147482000;display:none;flex-direction:column;box-sizing:border-box;width:100%;background:linear-gradient(180deg,var(--footer-accent,#1a86b5),color-mix(in srgb,var(--footer-accent,#1a86b5) 72%,#000));color:#fff;font:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 -4px 16px color-mix(in srgb,var(--footer-accent,#1a86b5) 60%,transparent)}'
         + '#ayu-upd-bar.on{display:flex}'
-        + '#ayu-upd-bar .ub-row{position:relative;display:flex;align-items:center;gap:7px;min-height:calc(34px + min(' + SC + ',14px));padding:6px 12px;box-sizing:border-box}'
+        + '#ayu-upd-bar .ub-row{position:relative;display:flex;align-items:center;gap:7px;min-height:calc(34px + min(' + SC + ',14px));padding:1px 12px 11px;box-sizing:border-box}'
         + '#ayu-upd-bar .ub-hl{position:absolute;left:0;bottom:0;width:100%;height:18px;pointer-events:none;display:block}'
         + '#ayu-upd-bar .ub-ic{flex:none;display:flex;position:relative}#ayu-upd-bar .ub-ic svg{width:20px;height:20px}'
         + '#ayu-upd-bar .ub-tx{flex:0 0 auto;min-width:7.2em;position:relative;font-size:11.5px;font-weight:800;line-height:1.15;text-align:left}#ayu-upd-bar .ub-t{display:block;white-space:nowrap}#ayu-upd-bar .ub-t span{display:block}'
