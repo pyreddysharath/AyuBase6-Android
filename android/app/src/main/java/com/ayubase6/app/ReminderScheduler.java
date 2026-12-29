@@ -1016,7 +1016,7 @@ final class ReminderScheduler {
                 // Like the alarm's Snooze / Stop: the last button (Stop / Start my day, or a lone Dismiss) is solid in the section colour, the first of two a light tint
                 boolean two = label2 != null;
                 artPlace(c, v, two);   // Dismiss + Start my day: the festival picture just above the buttons; a lone Dismiss: bottom right beside it
-                boolean small = two && label2.length() > 9;   // "Start my day": a little smaller so the last letter is not cut off on a narrow lock screen
+                boolean small = two;   // two buttons share one narrow line (the phone keeps room at the left for the icon and at the right for the arrow): always the compact size, so no label is ever cut   // "Start my day": a little smaller so the last letter is not cut off on a narrow lock screen
                 if (small) { v.setTextViewTextSize(R.id.nr_start, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); v.setTextViewTextSize(R.id.nr_notyet, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
                 pillButton(c, v, R.id.nr_start, theme, !two, small ? 12 : 16);
                 if (two) pillButton(c, v, R.id.nr_notyet, theme, true, small ? 12 : 16);
