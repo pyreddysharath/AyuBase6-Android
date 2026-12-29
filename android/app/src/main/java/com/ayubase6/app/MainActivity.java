@@ -403,9 +403,25 @@ public class MainActivity extends BridgeActivity {
         try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
     }
-    @Override public void onPause() { Notice.appVisible = false; super.onPause(); }
+    @Override public void onPause() { Notice.appVisible = false; super.onPause(); keepLaunchAlive(); }
+    // Leaving while the start-up screens are still up: the page keeps running in the background (for up to 12 s) so the launch finishes there, and coming back shows the finished app, not a launch screen carrying on from where it stopped
+    private void keepLaunchAlive() {
+        try {
+            if (launchDone || getBridge() == null || getBridge().getWebView() == null) return;
+            final android.webkit.WebView wv = getBridge().getWebView();
+            final android.os.Handler hh = new android.os.Handler(android.os.Looper.getMainLooper());
+            final long t0 = android.os.SystemClock.uptimeMillis();
+            hh.post(new Runnable() { @Override public void run() {
+                try {
+                    if (launchDone || android.os.SystemClock.uptimeMillis() - t0 > 12000) return;
+                    wv.onResume(); wv.resumeTimers();
+                    hh.postDelayed(this, 400);
+                } catch (Throwable ignored) {}
+            } });
+        } catch (Throwable ignored) {}
+    }
     // The launcher icon follows the festival: switched here, with the app out of sight, and by a daily check
-    @Override public void onStop() { super.onStop(); leftAt = android.os.SystemClock.uptimeMillis(); AyuDrive.appLeft(); }
+    @Override public void onStop() { super.onStop(); leftAt = android.os.SystemClock.uptimeMillis(); AyuDrive.appLeft(); keepLaunchAlive(); }
 
     // Coming back from another app: the page can be empty for a moment (Android has dropped it from memory), so after a long time away (5 minutes or more) the lotus is shown on the page colour for about a second, until the page has drawn again, then it fades away; short switches go straight to the page with no cover
     private long leftAt = 0;
