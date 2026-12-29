@@ -12,7 +12,7 @@ Prepared for when the app goes to Google Play. Check each answer against the app
 https://ayubase6.com/privacy.html
 
 ### Ads
-**Yes, my app contains ads.** (Google AdSense, shown in the app through Google's WebView API for Ads, only after the person agrees to Advertising.)
+**No, my app does not contain ads.**
 
 ### App access
 **Some or all functionality is restricted by login** once the trial and locking are switched on (guests can look around but cannot add reminders). Give the reviewers a **test Google account** (create a new Gmail account just for this; any Google account starts a free 30-day trial automatically) with its email and password, and the steps: open the app, tap **Sign in with Google**, choose that account. If everything is still unlocked for guests at the time of upload, answer **All functionality is available without special access** instead. Never put the password in this repository.
@@ -35,17 +35,13 @@ https://ayubase6.com/privacy.html
 - Health Connect: **not used**.
 
 ### Data safety
-- Does the app collect or share user data? **Yes** — because of ads (the Google Mobile Ads SDK).
-  - **Device or other IDs** (advertising ID): collected and shared, for **Advertising or marketing**; not processed ephemerally; collection is required for ads (people can refuse Advertising in the app's cookie settings).
-  - **App activity → App interactions** and **App info and performance → Diagnostics**: collected by the ads SDK for ads and analytics of ads.
-  - **Approximate location**: may be derived from the IP address by the ads SDK, for advertising.
+- Does the app collect or share user data? **Yes** — only for Google sign-in, the cloud copy and the feedback form (below). No advertising data is collected or shared.
 - Everything the person enters (health readings, routines, reminders, choices): **stays on the device** for guests. For people **signed in with Google** it is also **saved to their account in the cloud (Firebase)** so it can be restored on a new phone. Declare: **Health and fitness → Health info** and **Fitness info**, and **App activity** if you list reminders there — **collected, not shared**, optional (only when signed in), purpose **App functionality** (also tick **Account management** for the sign-in). Also declare **Personal info → Email address, Name** (sign-in and trial), purpose **App functionality / Account management**.
 - Feedback form: **name and message** are sent to the developer when the person submits feedback — **Personal info → Name**, **Messages → Other in-app messages**: collected, not shared, optional, for **App functionality / Developer communications**.
 - Data encrypted in transit: **Yes** (HTTPS).
 - People can ask for data deletion: **Yes**. In the app: menu → **Backup & Restore → Delete my cloud data** removes the cloud copy, and **Delete my account** opens the account deletion page. On the website: the profile icon → **Delete my account**. Web link to enter in Play Console (Data safety → Data deletion, and App content → Account deletion): **https://ayubase6.com/delete-account.html**. It deletes the cloud copy, the trial record (name, email, trial start date) and the Firebase sign-in record. On-device data is removed by clearing the app's data or uninstalling; feedback through the Feedback form.
 - Data types for signed-in people, add: **Personal info → Name** and **Email address** (from Google sign-in and the trial record; collected, not shared, for **App functionality** and **Account management**; deletable), and **Health and fitness / App activity** data saved in the cloud copy (collected, not shared, for **App functionality**, optional, deletable).
 - Privacy policy wording to add: *"If you sign in with Google, AyuBase6 saves a copy of your app data (reminders, health records and settings) in your own account on Google Firebase, so you can restore it on a new phone. Only you can read it. You can delete it any time from the menu (Delete my cloud data). Guests' data never leaves the phone."*
-- Check Google's current "Mobile Ads SDK data disclosure" page before submitting; it lists exactly what the ads SDK collects.
 
 ### Exact alarms (`SCHEDULE_EXACT_ALARM`)
 Reason, if asked: *"AyuBase6 is a reminder app. People set reminders for exact times (their own reminders, routine activities, water, eye breaks). Exact alarms are needed so each reminder arrives at the minute the person chose. The permission is requested in the app with an explanation, and the app still works without it (reminders may then be a few minutes late)."*
