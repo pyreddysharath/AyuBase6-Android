@@ -429,7 +429,7 @@ public class MainActivity extends BridgeActivity {
         try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
     }
-    @Override public void onPause() { Notice.appVisible = false; super.onPause(); keepLaunchAlive(); }
+    @Override public void onPause() { Notice.appVisible = false; super.onPause(); keepLaunchAlive(); if (launchDone && fsView == null) ReturnSnap.take(this); }
     // Leaving while the start-up screens are still up: the page keeps running in the background (for up to 12 s) so the launch finishes there, and coming back shows the finished app, not a launch screen carrying on from where it stopped
     private void keepLaunchAlive() {
         try {
@@ -455,6 +455,7 @@ public class MainActivity extends BridgeActivity {
     @Override public void onStart() {
         super.onStart();
         try {
+            if (leftAt != 0 && android.os.SystemClock.uptimeMillis() - leftAt < 300000L && resumeCover == null && getBridge() != null) { ReturnSnap.show(this, getBridge().getWebView()); return; }   // a short time away: the screen as it was covers the page until it has drawn again
             if (leftAt == 0 || android.os.SystemClock.uptimeMillis() - leftAt < 300000L || resumeCover != null) return;
             if (getBridge() == null || getBridge().getWebView() == null) return;
             final android.view.ViewGroup root = (android.view.ViewGroup) findViewById(android.R.id.content);
