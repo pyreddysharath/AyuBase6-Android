@@ -31,7 +31,33 @@ public class MainActivity extends BridgeActivity {
     // True once the launch screen is over: only then does a colour sent by the page repaint the start background (before that it would wipe the corner circles for a moment)
     static volatile boolean launchDone = false;
     static android.webkit.WebView scrollWv;
-    static void scrollBarsBack() { try { if (scrollWv != null) scrollWv.setVerticalScrollBarEnabled(true); } catch (Throwable ignored) {} }
+    // The scroll bar is drawn only while the finger is scrolling the page (and for a moment after, for the fling). Content changes, like opening a tab, never make it flash.
+    static volatile long lastTouchAt = 0;
+    static boolean scrollArmed = false;
+    static final Runnable scrollBarOff = () -> { try { if (scrollWv != null) scrollWv.setVerticalScrollBarEnabled(false); } catch (Throwable ignored) {} };
+    static void scrollBarsBack() {
+        try {
+            if (scrollWv == null || scrollArmed) return;
+            scrollArmed = true;
+            final android.webkit.WebView w = scrollWv;
+            w.setVerticalScrollBarEnabled(false);
+            w.setOnTouchListener((v, ev) -> {
+                int act = ev.getActionMasked();
+                if (act == android.view.MotionEvent.ACTION_MOVE) {
+                    lastTouchAt = android.os.SystemClock.uptimeMillis();
+                    w.removeCallbacks(scrollBarOff);
+                    w.setVerticalScrollBarEnabled(true);
+                } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
+                    w.removeCallbacks(scrollBarOff);
+                    w.postDelayed(scrollBarOff, 1800);
+                }
+                return false;
+            });
+            w.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+                if (android.os.SystemClock.uptimeMillis() - lastTouchAt > 2500) w.setVerticalScrollBarEnabled(false);
+            });
+        } catch (Throwable ignored) {}
+    }
     static void finishLaunch(final android.app.Activity a, final com.getcapacitor.PluginCall call) {
         launchDone = true;
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> scrollBarsBack(), 1500);
