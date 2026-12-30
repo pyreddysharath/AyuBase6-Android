@@ -669,7 +669,7 @@ final class AyuAuth {
     static void trialsByDate(Context c, String field, long from, long to, long afterT, String afterId, int n, final Result cb) {
         try {
             if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null || from <= 0 || to <= from) { cb.done(null, "signin"); return; }
-            final String f = "endAt".equals(field) ? "endAt" : "start";
+            final String f = "endAt".equals(field) ? "endAt" : ("blockedAt".equals(field) ? "blockedAt" : "start");
             Query q = FirebaseFirestore.getInstance().collection("trials")
                     .whereGreaterThanOrEqualTo(f, new Timestamp(new java.util.Date(from)))
                     .whereLessThan(f, new Timestamp(new java.util.Date(to)))
@@ -739,7 +739,7 @@ final class AyuAuth {
         r.put("extendedAt", ms(g, "extendedAt"));
         r.put("extendedBy", g.getString("extendedBy") == null ? "" : g.getString("extendedBy"));
         r.put("endAt", ms(g, "endAt"));
-        if (Boolean.TRUE.equals(g.getBoolean("blocked"))) r.put("blocked", true);   // deactivated by an admin
+        if (Boolean.TRUE.equals(g.getBoolean("blocked"))) { r.put("blocked", true); r.put("blockedAt", ms(g, "blockedAt")); }   // deactivated by an admin, and when
         return r;
     }
 
@@ -832,7 +832,7 @@ final class AyuAuth {
                 b.set(db.collection("removed").document(uid), note);
                 b.delete(db.collection("trials").document(uid));
             } else {
-                Map<String, Object> m = new HashMap<>(); m.put("blocked", on);
+                Map<String, Object> m = new HashMap<>(); m.put("blocked", on); m.put("blockedAt", on ? FieldValue.serverTimestamp() : null);
                 b.update(db.collection("trials").document(uid), m);
             }
         }

@@ -28,9 +28,10 @@ service cloud.firestore {
                         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nameLower', 'endAt'])
                           && request.resource.data.nameLower is string
                           && request.resource.data.endAt is timestamp)
-                        // an admin can deactivate or activate an account: only the blocked flag changes (the app, which reads this record at every start, shows the locked screen)
-                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked'])
-                          && request.resource.data.blocked is bool));
+                        // an admin can deactivate or activate an account: only the blocked flag and the time it was set change (the app, which reads this record at every start, shows the locked screen)
+                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked', 'blockedAt'])
+                          && request.resource.data.blocked is bool
+                          && (request.resource.data.get('blockedAt', null) == null || request.resource.data.blockedAt is timestamp)));
       // the owner can delete it (Delete my account, ayubase6.com/delete-account.html); an admin can delete any (Admin > Users, with the removed note below)
       allow delete: if (request.auth != null && request.auth.uid == uid) || isAdmin();
     }
