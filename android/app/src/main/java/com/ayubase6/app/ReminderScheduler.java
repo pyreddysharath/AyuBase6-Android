@@ -758,8 +758,9 @@ final class ReminderScheduler {
             v.setInt(id, "setBackgroundResource", NotificationArt.night(c) ? R.drawable.notif_pill_night : R.drawable.notif_pill_day);
             v.setTextColor(id, NotificationArt.titleColor(c, t));
         }
-        int pad = (int) (Math.max(5, sidePadDp - 9) * dn);   // a compact pill: little padding at the sides, top and bottom
-        v.setViewPadding(id, pad, (int) (2 * dn), pad + (int) (2 * dn), (int) (3 * dn));
+        // A roomy pill so the label is never cropped: a lone button gets 13 dp at the sides, buttons that share a line 9 dp (the right side a little more, for the bold letters' overhang)
+        int pad = (int) ((sidePadDp >= 16 ? 13 : 9) * dn);
+        v.setViewPadding(id, pad, (int) (2 * dn), pad + (int) (3 * dn), (int) (3 * dn));
     }
     /** The small icon beside the app name: the lotus, which Android fills with the notification's section colour. */
     static androidx.core.graphics.drawable.IconCompat smallIcon(Context c) {
