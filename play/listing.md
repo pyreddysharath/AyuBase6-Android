@@ -48,7 +48,7 @@ YOUR DATA
 
 Good to know
 • The information in AyuBase6 is general guidance, not medical advice. Talk to a doctor before changing your exercise, diet or medicines.
-• The app shows ads, after you agree to them.
+• The app has no ads.
 
 ## Category
 Health & Fitness
