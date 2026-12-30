@@ -739,6 +739,7 @@ final class AyuAuth {
         r.put("extendedAt", ms(g, "extendedAt"));
         r.put("extendedBy", g.getString("extendedBy") == null ? "" : g.getString("extendedBy"));
         r.put("endAt", ms(g, "endAt"));
+        r.put("nameLower", g.getString("nameLower") == null ? "" : g.getString("nameLower"));
         if (Boolean.TRUE.equals(g.getBoolean("blocked"))) { r.put("blocked", true); r.put("blockedAt", ms(g, "blockedAt")); }   // deactivated by an admin, and when
         return r;
     }
@@ -903,6 +904,25 @@ final class AyuAuth {
             if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
             Query q = FirebaseFirestore.getInstance().collection("trials").orderBy("email");
             if (after != null && !after.isEmpty()) q = q.startAfter(after);
+            q.limit(Math.max(1, Math.min(n, 50))).get(Source.SERVER).addOnCompleteListener(t -> {
+                try {
+                    if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }
+                    org.json.JSONArray rows = new org.json.JSONArray();
+                    for (DocumentSnapshot g : t.getResult().getDocuments()) rows.put(trialRow(g));
+                    JSONObject o = new JSONObject(); o.put("ok", true); o.put("rows", rows); cb.done(o, null);
+                } catch (Exception x) { cb.done(null, "offline"); }
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Admin > Users > All: one page of trial records in the chosen order (field start / endAt / nameLower, ascending or descending); the next page starts after (afterT or afterS, afterId). */
+    static void trialsSorted(Context c, String field, boolean desc, long afterT, String afterS, String afterId, int n, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null) { cb.done(null, "signin"); return; }
+            final String f = "endAt".equals(field) ? "endAt" : ("nameLower".equals(field) ? "nameLower" : "start");
+            final Query.Direction d = desc ? Query.Direction.DESCENDING : Query.Direction.ASCENDING;
+            Query q = FirebaseFirestore.getInstance().collection("trials").orderBy(f, d).orderBy(FieldPath.documentId(), d);
+            if (afterId != null && !afterId.isEmpty()) q = q.startAfter("nameLower".equals(f) ? (Object) (afterS == null ? "" : afterS) : (Object) new Timestamp(new java.util.Date(afterT)), afterId);
             q.limit(Math.max(1, Math.min(n, 50))).get(Source.SERVER).addOnCompleteListener(t -> {
                 try {
                     if (!t.isSuccessful() || t.getResult() == null) { cb.done(null, grantErr(t.getException())); return; }

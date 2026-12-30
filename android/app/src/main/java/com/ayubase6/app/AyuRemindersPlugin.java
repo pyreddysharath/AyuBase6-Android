@@ -248,6 +248,13 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void trialsPage(PluginCall call) { AyuAuth.trialsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
+    public void trialsSorted(PluginCall call) {
+        // afterT is milliseconds (a Long in the bridge data, which getDouble() does not accept), so it is read with optLong
+        org.json.JSONObject d = call.getData();
+        AyuAuth.trialsSorted(getContext(), call.getString("field", "start"), "desc".equals(call.getString("dir", "asc")), d.optLong("afterT", 0L),
+                call.getString("afterS", ""), call.getString("afterId", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
     public void subsPage(PluginCall call) { AyuAuth.subsPage(getContext(), call.getString("after", ""), call.getInt("n", 10), (st, err) -> authReply(call, st, err)); }
     /** What the 10:00 check found while the app was closed (notified messages), handed to the page once. */
     @PluginMethod

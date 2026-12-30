@@ -56,6 +56,7 @@
     trialsBlock: function(items,on){ return P.trialsBlock ? P.trialsBlock({ items:items||[], on:!!on }) : Promise.resolve({ error:'unavailable' }); },
     trialExtend: function(o){ return P.trialExtend ? P.trialExtend(o||{}) : Promise.resolve({ error:'unavailable' }); },
     deletedList: function(after,n){ return P.deletedList ? P.deletedList({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
+    trialsSorted: function(o){ o=o||{}; var a=o.after||{}; return P.trialsSorted ? P.trialsSorted({ field:(o.field==='endAt'||o.field==='nameLower')?o.field:'start', dir:o.dir==='desc'?'desc':'asc', afterT:o.field==='nameLower'?0:(a.v||0), afterS:o.field==='nameLower'?String(a.v||''):'', afterId:a.id||'', n:o.n||10 }) : Promise.resolve({ error:'unavailable' }); },
     trialsPage: function(after,n){ return P.trialsPage ? P.trialsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     subsPage: function(after,n){ return P.subsPage ? P.subsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     ghTokenExpiry: function(t){ return P.ghTokenExpiry ? P.ghTokenExpiry({ token:t||'' }) : Promise.resolve({ error:'unavailable' }); },
