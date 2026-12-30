@@ -33,8 +33,8 @@ BREAKS
 • Turn a reminder off straight from its notification
 
 VITALS
-• BMI, and lab values such as blood sugar (HbA1c, glucose), cholesterol and thyroid, with what they mean
-• Read values from a lab report PDF, and track your readings and your medicines over time
+• BMI and lab values such as blood sugar, cholesterol and thyroid, with general information about each
+• Read values from a lab report PDF, and keep a record of your readings over time
 
 CLOCK
 • Alarms, a timer, a stopwatch and a world clock
@@ -47,7 +47,7 @@ YOUR DATA
 • You can delete your cloud copy and your account at any time from the app
 
 Good to know
-• The information in AyuBase6 is general guidance, not medical advice. Talk to a doctor before changing your exercise, diet or medicines.
+• AyuBase6 is for general wellness and is not a medical device. It does not diagnose, treat, cure or prevent any medical condition. Please consult a healthcare professional before changing your exercise, diet or medication.
 • The app has no ads.
 
 ## Category
