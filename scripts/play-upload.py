@@ -43,5 +43,5 @@ if r.status_code >= 300 and "draft" in r.text.lower():
     print("The app is still a draft in Play Console, so the release is saved as a draft.")
     r = s.put(API + "/edits/%s/tracks/%s" % (edit, track), json=release("draft"))
 ok(r, "setting the %s release" % track)
-ok(s.post(API + "/edits/%s:commit" % edit, json={}), "committing the edit")
+ok(s.post(API + "/edits/%s:commit?changesNotSentForReview=true" % edit, json={}), "committing the edit")   # the store listing / app content changes stay in Publishing overview for you to send; this upload never sends them for review
 print("Done: version code %s is on the %s track (%s)." % (code, track, status))
