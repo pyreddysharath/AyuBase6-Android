@@ -52,6 +52,8 @@
     trialsByDate: function(o){ o=o||{}; return P.trialsByDate ? P.trialsByDate({ field:o.field==='endAt'?'endAt':'start', from:o.from||0, to:o.to||0, afterT:(o.after&&o.after.t)||0, afterId:(o.after&&o.after.id)||'', n:o.n||20 }) : Promise.resolve({ error:'unavailable' }); },
     trialsBackfill: function(after){ return P.trialsBackfill ? P.trialsBackfill({ after:after||'' }) : Promise.resolve({ error:'unavailable' }); },
     extendedList: function(){ return P.extendedList ? P.extendedList() : Promise.resolve({ error:'unavailable' }); },
+    trialsDelete: function(items){ return P.trialsDelete ? P.trialsDelete({ items:items||[] }) : Promise.resolve({ error:'unavailable' }); },
+    trialsBlock: function(items,on){ return P.trialsBlock ? P.trialsBlock({ items:items||[], on:!!on }) : Promise.resolve({ error:'unavailable' }); },
     trialExtend: function(o){ return P.trialExtend ? P.trialExtend(o||{}) : Promise.resolve({ error:'unavailable' }); },
     deletedList: function(after,n){ return P.deletedList ? P.deletedList({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },
     trialsPage: function(after,n){ return P.trialsPage ? P.trialsPage({ after:after||'', n:n||10 }) : Promise.resolve({ error:'unavailable' }); },

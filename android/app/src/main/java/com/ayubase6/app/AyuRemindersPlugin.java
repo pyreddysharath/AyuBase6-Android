@@ -228,6 +228,16 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void extendedList(PluginCall call) { AyuAuth.extendedList(getContext(), (st, err) -> authReply(call, st, err)); }
     @PluginMethod
+    public void trialsDelete(PluginCall call) {
+        org.json.JSONObject d = call.getData();
+        AyuAuth.trialsDelete(getContext(), d == null ? null : d.optJSONArray("items"), (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
+    public void trialsBlock(PluginCall call) {
+        org.json.JSONObject d = call.getData();
+        AyuAuth.trialsBlock(getContext(), d == null ? null : d.optJSONArray("items"), d != null && d.optBoolean("on", false), (st, err) -> authReply(call, st, err));
+    }
+    @PluginMethod
     public void trialExtend(PluginCall call) {
         AyuAuth.trialExtend(getContext(), call.getString("uid", ""), (long) call.getDouble("from", 0d).doubleValue(), (long) call.getDouble("to", 0d).doubleValue(), (st, err) -> authReply(call, st, err));
     }

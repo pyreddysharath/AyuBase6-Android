@@ -27,9 +27,19 @@ service cloud.firestore {
                           && request.resource.data.extendedBy == request.auth.token.email.lower())
                         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nameLower', 'endAt'])
                           && request.resource.data.nameLower is string
-                          && request.resource.data.endAt is timestamp));
-      // the owner can delete it (Delete my account, ayubase6.com/delete-account.html)
-      allow delete: if request.auth != null && request.auth.uid == uid;
+                          && request.resource.data.endAt is timestamp)
+                        // an admin can deactivate or activate an account: only the blocked flag changes (the app, which reads this record at every start, shows the locked screen)
+                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked'])
+                          && request.resource.data.blocked is bool));
+      // the owner can delete it (Delete my account, ayubase6.com/delete-account.html); an admin can delete any (Admin > Users, with the removed note below)
+      allow delete: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+    }
+
+    // Left by an admin when a trial record is deleted from Admin > Users: the next time that person opens the app it sees the note, signs out and removes it (their next sign-in starts a new trial).
+    match /removed/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['email', 'at']);
+      allow delete: if (request.auth != null && request.auth.uid == uid) || isAdmin();
     }
 
     // Kept when an account is deleted: only the email (the document id, lower case) and the date the free trial started, so one email gets one free trial.

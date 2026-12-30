@@ -144,6 +144,19 @@ final class AyuAuth {
                 if (!t1.isSuccessful()) { cb.done(cached(c), null); return; }
                 DocumentSnapshot ts = t1.getResult();
                 if (ts != null && ts.exists()) { gift(c, u, email, ts, db, g1, g2, cb); return; }
+                // No trial record. If an admin deleted it, a "removed" note is left: the person is signed out once (the note is removed), and the next sign-in starts a new trial.
+                // (If the note cannot be read, for example the rules are not published yet, this goes on as for a new account.)
+                db.collection("removed").document(u.getUid()).get().addOnCompleteListener(tn -> {
+                    if (tn.isSuccessful() && tn.getResult() != null && tn.getResult().exists()) {
+                        db.collection("removed").document(u.getUid()).delete().addOnCompleteListener(td -> {
+                            try { FirebaseAuth.getInstance().signOut(); } catch (Throwable ignored) { }
+                            try { prefs(c).edit().remove("state").apply(); } catch (Throwable ignored) { }
+                            JSONObject o = base(false);
+                            try { o.put("removed", true); } catch (Exception ignored) { }
+                            cb.done(o, null);
+                        });
+                        return;
+                    }
                 // This account has no trial record. If this email deleted an account before, its trial start was kept: use that date, so deleting does not give a new trial.
                 // (If the kept record cannot be read, for example the rules are not published yet, a new trial starts as before.)
                 db.collection("trialsKept").document(email).get().addOnCompleteListener(tk -> {
@@ -168,6 +181,7 @@ final class AyuAuth {
                         });
                     });
                 });
+                });
             });
         } catch (Throwable t) { cb.done(cached(c), null); }
     }
@@ -182,6 +196,7 @@ final class AyuAuth {
             o.put("trialStart", st == null ? System.currentTimeMillis() : st.toDate().getTime());
             Timestamp ex = trial == null ? null : trial.getTimestamp("extendedTo", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);   // an admin extended this trial
             if (ex != null) o.put("trialEnd", ex.toDate().getTime());
+            if (trial != null && Boolean.TRUE.equals(trial.getBoolean("blocked"))) o.put("blocked", true);   // an admin deactivated this account: the page shows the locked card
         } catch (Exception ignored) { }
         if (email.isEmpty()) { remember(c, o); cb.done(o, null); return; }
         // The gift row may sit in "grants" or "Grants" (capitals do not matter for the collection name; the document id stays the lower-case email).
@@ -724,6 +739,7 @@ final class AyuAuth {
         r.put("extendedAt", ms(g, "extendedAt"));
         r.put("extendedBy", g.getString("extendedBy") == null ? "" : g.getString("extendedBy"));
         r.put("endAt", ms(g, "endAt"));
+        if (Boolean.TRUE.equals(g.getBoolean("blocked"))) r.put("blocked", true);   // deactivated by an admin
         return r;
     }
 
@@ -766,6 +782,67 @@ final class AyuAuth {
     }
 
     /** Extends one trial: only the extension fields change, never the start date (the Firestore rules allow nothing else). */
+    /** Admin > Users > delete: removes the trial records (and leaves a "removed" note for each, so the person is signed out at their next start). items: [{uid, email}]. Answers {done, failed:[email...]}. */
+    static void trialsDelete(Context c, org.json.JSONArray items, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null || items == null) { cb.done(null, "signin"); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            final int n = items.length(), size = 200;
+            final JSONObject out = new JSONObject();
+            final org.json.JSONArray failed = new org.json.JSONArray();
+            final int[] done = { 0 };
+            final String[] err = { null };
+            chunk(db, items, 0, size, n, true, false, done, failed, err, () -> {
+                try { out.put("done", done[0]); out.put("failed", failed); } catch (Exception ignored) { }
+                cb.done(done[0] > 0 || n == 0 ? out : null, done[0] > 0 || n == 0 ? null : (err[0] == null ? "offline" : err[0]));
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** Admin > Users > deactivate / activate: sets the blocked flag on the trial records. items: [{uid, email}]. */
+    static void trialsBlock(Context c, org.json.JSONArray items, final boolean on, final Result cb) {
+        try {
+            if (!available(c) || FirebaseAuth.getInstance().getCurrentUser() == null || items == null) { cb.done(null, "signin"); return; }
+            final FirebaseFirestore db = FirebaseFirestore.getInstance();
+            final int n = items.length(), size = 400;
+            final JSONObject out = new JSONObject();
+            final org.json.JSONArray failed = new org.json.JSONArray();
+            final int[] done = { 0 };
+            final String[] err = { null };
+            chunk(db, items, 0, size, n, false, on, done, failed, err, () -> {
+                try { out.put("done", done[0]); out.put("failed", failed); } catch (Exception ignored) { }
+                cb.done(done[0] > 0 || n == 0 ? out : null, done[0] > 0 || n == 0 ? null : (err[0] == null ? "offline" : err[0]));
+            });
+        } catch (Throwable t) { cb.done(null, "offline"); }
+    }
+
+    /** One batch of the list at a time (a batch holds at most 500 writes); a batch that fails is listed in "failed", the rest go on. */
+    private static void chunk(final FirebaseFirestore db, final org.json.JSONArray items, final int from, final int size, final int n, final boolean del, final boolean on,
+                              final int[] done, final org.json.JSONArray failed, final String[] err, final Runnable fin) {
+        if (from >= n) { fin.run(); return; }
+        final int to = Math.min(n, from + size);
+        WriteBatch b = db.batch();
+        final java.util.List<String> mails = new java.util.ArrayList<>();
+        for (int i = from; i < to; i++) {
+            org.json.JSONObject it = items.optJSONObject(i); if (it == null) continue;
+            String uid = it.optString("uid", ""), email = it.optString("email", ""); if (uid.isEmpty()) continue;
+            mails.add(email);
+            if (del) {
+                Map<String, Object> note = new HashMap<>(); note.put("email", email); note.put("at", FieldValue.serverTimestamp());
+                b.set(db.collection("removed").document(uid), note);
+                b.delete(db.collection("trials").document(uid));
+            } else {
+                Map<String, Object> m = new HashMap<>(); m.put("blocked", on);
+                b.update(db.collection("trials").document(uid), m);
+            }
+        }
+        b.commit().addOnCompleteListener(t -> {
+            if (t.isSuccessful()) done[0] += mails.size();
+            else { err[0] = grantErr(t.getException()); for (String m : mails) failed.put(m); }
+            chunk(db, items, to, size, n, del, on, done, failed, err, fin);
+        });
+    }
+
     static void trialExtend(Context c, String uid, long from, long to, final Result cb) {
         try {
             final FirebaseUser u = available(c) ? FirebaseAuth.getInstance().getCurrentUser() : null;
