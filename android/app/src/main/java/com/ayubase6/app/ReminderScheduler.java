@@ -759,8 +759,9 @@ final class ReminderScheduler {
             v.setTextColor(id, NotificationArt.titleColor(c, t));
         }
         // A roomy pill so the label is never cropped: a lone button gets 13 dp at the sides, buttons that share a line 9 dp (the right side a little more, for the bold letters' overhang)
+        // measured on a phone: the letters are drawn about 4 dp further right than the left padding suggests and run about 7 dp into the right padding, so the left is trimmed and the right added to make the gap before and after the label look the same
         int pad = (int) ((sidePadDp >= 16 ? 13 : 9) * dn);
-        v.setViewPadding(id, pad, (int) (2 * dn), pad + (int) (3 * dn), (int) (3 * dn));
+        v.setViewPadding(id, pad - (int) (4 * dn), (int) (2 * dn), pad + (int) (7 * dn), (int) (3 * dn));
     }
     /** The small icon beside the app name: the lotus, which Android fills with the notification's section colour. */
     static androidx.core.graphics.drawable.IconCompat smallIcon(Context c) {
