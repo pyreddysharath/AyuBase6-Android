@@ -737,7 +737,7 @@ final class ReminderScheduler {
             if (row && start != null && !counting && done != null && notYet != null) {   // Rub palms: Start, Done and Not yet all fit on one line, in smaller, shorter buttons
                 for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) {
                     v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
-                    if (android.os.Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(id, 28f, android.util.TypedValue.COMPLEX_UNIT_DIP);
+                    if (android.os.Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(id, 34f, android.util.TypedValue.COMPLEX_UNIT_DIP);
                     pillButton(c, v, id, th, id != R.id.nr_notyet, 12);
                 }
             }
