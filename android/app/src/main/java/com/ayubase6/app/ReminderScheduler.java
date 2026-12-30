@@ -736,8 +736,8 @@ final class ReminderScheduler {
             if (notYet != null) v.setTextViewText(R.id.nr_notyet, boldLabel("Not yet"));
             if (row && start != null && !counting && done != null && notYet != null) {   // Rub palms: Start, Done and Not yet all fit on one line, in smaller, shorter buttons
                 for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) {
-                    v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-                    if (android.os.Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(id, 32f, android.util.TypedValue.COMPLEX_UNIT_DIP);
+                    v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
+                    if (android.os.Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(id, 26f, android.util.TypedValue.COMPLEX_UNIT_DIP);
                     pillButton(c, v, id, th, id != R.id.nr_notyet, 12);
                 }
             }
@@ -758,8 +758,8 @@ final class ReminderScheduler {
             v.setInt(id, "setBackgroundResource", NotificationArt.night(c) ? R.drawable.notif_pill_night : R.drawable.notif_pill_day);
             v.setTextColor(id, NotificationArt.titleColor(c, t));
         }
-        int pad = (int) ((sidePadDp - 3) * dn);   // a slimmer pill: less padding at the sides, top and bottom
-        v.setViewPadding(id, pad, (int) (2 * dn), pad + (int) (8 * dn), (int) (3 * dn));
+        int pad = (int) (Math.max(5, sidePadDp - 9) * dn);   // a compact pill: little padding at the sides, top and bottom
+        v.setViewPadding(id, pad, (int) (2 * dn), pad + (int) (2 * dn), (int) (3 * dn));
     }
     /** The small icon beside the app name: the lotus, which Android fills with the notification's section colour. */
     static androidx.core.graphics.drawable.IconCompat smallIcon(Context c) {
@@ -1004,7 +1004,7 @@ final class ReminderScheduler {
                 boolean two = label2 != null;
                 artPlace(c, v, two);   // Dismiss + Start my day: the festival picture just above the buttons; a lone Dismiss: bottom right beside it
                 boolean small = two;   // two buttons share one narrow line (the phone keeps room at the left for the icon and at the right for the arrow): always the compact size, so no label is ever cut   // "Start my day": a little smaller so the last letter is not cut off on a narrow lock screen
-                if (small) { v.setTextViewTextSize(R.id.nr_start, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); v.setTextViewTextSize(R.id.nr_notyet, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
+                if (small) { v.setTextViewTextSize(R.id.nr_start, android.util.TypedValue.COMPLEX_UNIT_SP, 12f); v.setTextViewTextSize(R.id.nr_notyet, android.util.TypedValue.COMPLEX_UNIT_SP, 12f); }
                 pillButton(c, v, R.id.nr_start, theme, !two, small ? 12 : 16);
                 if (two) pillButton(c, v, R.id.nr_notyet, theme, true, small ? 12 : 16);
                 if (k == 0) { fitTitle(c, v, R.id.nr_title, title, true); v.setViewPadding(R.id.nr_row, 0, 0, 0, 0); }   // closed: the whole title on one line, the buttons right under it
