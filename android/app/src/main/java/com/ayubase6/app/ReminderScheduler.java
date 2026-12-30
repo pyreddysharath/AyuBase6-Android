@@ -737,7 +737,7 @@ final class ReminderScheduler {
             if (row && start != null && !counting && done != null && notYet != null) {   // Rub palms: Start, Done and Not yet all fit on one line, in smaller, shorter buttons
                 for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) {
                     v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
-                    if (android.os.Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(id, 26f, android.util.TypedValue.COMPLEX_UNIT_DIP);
+                    if (android.os.Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(id, 28f, android.util.TypedValue.COMPLEX_UNIT_DIP);
                     pillButton(c, v, id, th, id != R.id.nr_notyet, 12);
                 }
             }
@@ -760,7 +760,7 @@ final class ReminderScheduler {
         }
         // A roomy pill so the label is never cropped: a lone button gets 13 dp at the sides, buttons that share a line 9 dp (the right side a little more, for the bold letters' overhang)
         // measured on a phone: the letters are drawn about 4 dp further right than the left padding suggests and run about 7 dp into the right padding, so the left is trimmed and the right added to make the gap before and after the label look the same
-        int pad = (int) ((sidePadDp >= 16 ? 13 : 9) * dn);
+        int pad = (int) ((sidePadDp >= 16 ? 15 : 10) * dn);
         v.setViewPadding(id, pad - (int) (4 * dn), (int) (2 * dn), pad + (int) (7 * dn), (int) (3 * dn));
     }
     /** The small icon beside the app name: the lotus, which Android fills with the notification's section colour. */
