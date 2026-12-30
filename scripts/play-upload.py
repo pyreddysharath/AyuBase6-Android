@@ -43,5 +43,10 @@ if r.status_code >= 300 and "draft" in r.text.lower():
     print("The app is still a draft in Play Console, so the release is saved as a draft.")
     r = s.put(API + "/edits/%s/tracks/%s" % (edit, track), json=release("draft"))
 ok(r, "setting the %s release" % track)
-ok(s.post(API + "/edits/%s:commit?changesNotSentForReview=true" % edit, json={}), "committing the edit")   # the store listing / app content changes stay in Publishing overview for you to send; this upload never sends them for review
+# Play wants the flag "changesNotSentForReview=true" while other changes are waiting in Publishing overview, and refuses it once nothing is waiting: try plain first, add the flag only if Play asks for it
+r = s.post(API + "/edits/%s:commit" % edit, json={})
+if r.status_code >= 300 and "please set the query parameter changesnotsentforreview" in r.text.lower():
+    print("Other changes are waiting in Play Console's Publishing overview; committing without sending them for review.")
+    r = s.post(API + "/edits/%s:commit?changesNotSentForReview=true" % edit, json={})
+ok(r, "committing the edit")
 print("Done: version code %s is on the %s track (%s)." % (code, track, status))
