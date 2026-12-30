@@ -442,7 +442,7 @@ public class AlarmService extends Service {
             // collapsed: one row, small Snooze / Stop on the right, no alarm clock
             android.widget.RemoteViews sm = new android.widget.RemoteViews(getPackageName(), R.layout.notif_alarm_small);
             sm.setTextViewText(R.id.nas_title, ttl); sm.setTextColor(R.id.nas_title, col);
-            sm.setTextViewText(R.id.nas_text, shownBody()); if (shownBody().isEmpty()) sm.setViewVisibility(R.id.nas_text, android.view.View.GONE);
+            sm.setViewVisibility(R.id.nas_text, android.view.View.GONE);   // collapsed: the whole title and the buttons below it; the message shows when opened
             if (snz) sm.setOnClickPendingIntent(R.id.nas_snooze, action("snooze", 7311)); else sm.setViewVisibility(R.id.nas_snooze, android.view.View.GONE);
             sm.setOnClickPendingIntent(R.id.nas_stop, action("stop", 7312));
             if (third) { sm.setViewVisibility(R.id.nas_done, android.view.View.VISIBLE); sm.setTextViewText(R.id.nas_done, thirdLabel); sm.setOnClickPendingIntent(R.id.nas_done, action(thirdAct, wakeKey ? 7314 : 7313)); }

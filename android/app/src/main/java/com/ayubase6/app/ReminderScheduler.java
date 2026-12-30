@@ -654,37 +654,29 @@ final class ReminderScheduler {
     }
 
 
-    /** Collapsed / lock-screen / heads-up notes are clipped by the phone at about 64 dp: pick the biggest text size at which the whole title and message fit,
-     *  so nothing is cut (now always 14 sp, the same as the opened note; a long message is shortened with an ellipsis). `reserveDp` is the width taken beside the text (for example a Start button on the title line). */
-    static void fitSmall(Context c, android.widget.RemoteViews v, int titleId, int textId, String title, String body, float reserveDp) {
+    /** Collapsed / lock-screen / heads-up notes are clipped by the phone at about 64 dp, so they show the whole title only (the message shows when the note is opened).
+     *  With a button row under the title the title stays on one line and its size shrinks (down to 11 sp) until all of it fits; without buttons it may use two lines. */
+    static void fitTitle(Context c, android.widget.RemoteViews v, int titleId, String title, boolean withRow) {
         try {
             android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
             float fs = c.getResources().getConfiguration().fontScale; if (fs < 0.8f) fs = 1f;
             float avail = Math.max(120f, dm.widthPixels / dm.density - 124f);
-            int tl = title == null ? 0 : title.length(), bl = body == null ? 0 : body.length();
-            float[] sizes = {14f};   // one size for every level: the same as the opened note (no shrinking); a long message ends with "…" instead
-            float pick = sizes[sizes.length - 1]; int tLines = 1, bLines = 2;
-            for (float sp : sizes) {
-                float cw = sp * fs * 0.54f, lh = sp * fs * 1.28f;
-                int t = tl == 0 ? 0 : (int) Math.ceil(tl * cw / Math.max(60f, avail - reserveDp)), b = bl == 0 ? 0 : (int) Math.ceil(bl * cw / avail);
-                t = Math.max(t, tl == 0 ? 0 : 1);
-                if ((t + b) * lh <= 56f) { pick = sp; tLines = Math.max(1, t); bLines = Math.max(1, b); break; }
-                pick = sp; tLines = Math.max(1, Math.min(t, 1)); bLines = Math.max(1, (int) Math.floor(56f / lh) - tLines);   // smallest size: as many lines as fit
-            }
-            v.setTextViewTextSize(titleId, android.util.TypedValue.COMPLEX_UNIT_SP, pick);
-            v.setBoolean(titleId, "setSingleLine", false); v.setInt(titleId, "setMaxLines", Math.max(1, tLines));
-            if (bl > 0) { v.setTextViewTextSize(textId, android.util.TypedValue.COMPLEX_UNIT_SP, pick); v.setInt(textId, "setMaxLines", Math.max(1, bLines)); }
+            int tl = title == null ? 0 : title.length();
+            float sp = 14f;
+            if (withRow) while (sp > 11f && tl * sp * fs * 0.58f > avail) sp -= 1f;
+            v.setTextViewTextSize(titleId, android.util.TypedValue.COMPLEX_UNIT_SP, sp);
+            v.setBoolean(titleId, "setSingleLine", false); v.setInt(titleId, "setMaxLines", withRow ? 1 : 2);
         } catch (Throwable ignored) { }
     }
 
-    /** The reminder as the app draws it. Closed (`open` false): one line of text with Start and the bell beside it.
-     *  Open: the whole text, then Start and the bell on the last line (without Start the bell stays beside the text). */
+    /** The reminder as the app draws it. Closed (`open` false): the whole title, with Start (or the countdown, Done / Not yet) right below it; no message text.
+     *  Open: the title, the whole message, then Start (or the countdown, Done / Not yet) on the last line. */
     private static android.widget.RemoteViews offView(Context c, String title, String body, PendingIntent start, boolean open, long countMs, PendingIntent done, PendingIntent notYet, int tint, NotificationArt.Theme th) {
         android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_reminder);
         v.setTextViewText(R.id.nr_title, title == null ? "" : title);
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
         if (open) { v.setInt(R.id.nr_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.nr_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
-        else fitSmall(c, v, R.id.nr_title, R.id.nr_text, title, body, start != null || countMs > 0 ? 84f : 0f);   // closed: the text size is chosen so the whole title and message show
+        else { v.setViewVisibility(R.id.nr_text, android.view.View.GONE); fitTitle(c, v, R.id.nr_title, title, start != null || countMs > 0 || done != null); }   // closed: the whole title, then the buttons; the message shows when opened
         final boolean steps = open && stepsNow != null && stepsNow.length == 5 && countMs > 0;   // Breathing after Start (opened): heading, step rows, Rest box; the countdown is on the current row
         if (steps) {
             final int[] sid = {R.id.nr_s1, R.id.nr_s2, R.id.nr_s3, R.id.nr_s4, R.id.nr_s5}, cid = {R.id.nr_c1, R.id.nr_c2, R.id.nr_c3, R.id.nr_c4, R.id.nr_c5};
@@ -711,20 +703,17 @@ final class ReminderScheduler {
             countMs = 0;   // no separate countdown row underneath
         }
         boolean counting = countMs > 0;   // Eyes (20-20-20) after Start: the countdown sits where the Start button was
-        boolean row = open && (start != null || counting || done != null);
+        boolean row = start != null || counting || done != null;   // the buttons sit under the title, closed or open
         v.setViewVisibility(R.id.nr_row, row ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (open) v.setViewPadding(R.id.nr_row, 0, (int) (8 * c.getResources().getDisplayMetrics().density), 0, 0);   // closed keeps the row close under the title so the note stays within the phone's height
         breakArt(c, v, R.id.nr_art, R.id.nr_content, th, tint, !row && start != null && !counting, !open);   // collapsed with a Start button beside the text: no festival picture, so the title and text keep their room
         v.setViewVisibility(R.id.nr_off_side, android.view.View.GONE);
         v.setViewVisibility(R.id.nr_off, android.view.View.GONE);
-        v.setViewVisibility(R.id.nr_start_side, !row && start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
         v.setViewVisibility(R.id.nr_start, start != null && !counting ? android.view.View.VISIBLE : android.view.View.GONE);
-        v.setViewVisibility(R.id.nr_count_side, !row && counting ? android.view.View.VISIBLE : android.view.View.GONE);
-        v.setViewVisibility(R.id.nr_count, row && counting ? android.view.View.VISIBLE : android.view.View.GONE);
+        v.setViewVisibility(R.id.nr_count, counting ? android.view.View.VISIBLE : android.view.View.GONE);
         if (counting) {
             long base = android.os.SystemClock.elapsedRealtime() + countMs;
-            for (int id : new int[]{R.id.nr_count_side, R.id.nr_count}) {
-                v.setChronometerCountDown(id, true); v.setChronometer(id, base, "%s", true);
-            }
+            v.setChronometerCountDown(R.id.nr_count, true); v.setChronometer(R.id.nr_count, base, "%s", true);
         }
         // Day Plan: Done and Not yet are drawn here so that Done can be in the section colour
         v.setViewVisibility(R.id.nr_done, row && done != null ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -732,8 +721,8 @@ final class ReminderScheduler {
         if (done != null) v.setOnClickPendingIntent(R.id.nr_done, done);
         if (notYet != null) v.setOnClickPendingIntent(R.id.nr_notyet, notYet);
         // Start, the countdown and Done in the section colour
-        for (int id : new int[]{R.id.nr_start, R.id.nr_start_side, R.id.nr_count, R.id.nr_count_side, R.id.nr_done, R.id.nr_notyet}) v.setTextColor(id, tint);
-        if (start != null) { v.setOnClickPendingIntent(R.id.nr_start, start); v.setOnClickPendingIntent(R.id.nr_start_side, start); }
+        for (int id : new int[]{R.id.nr_start, R.id.nr_count, R.id.nr_done, R.id.nr_notyet}) v.setTextColor(id, tint);
+        if (start != null) { v.setOnClickPendingIntent(R.id.nr_start, start); }
         // The buttons look like the alarm's Snooze / Stop: the main one solid in the section colour with white text, the other a light tint with dark text
         if (th != null) {
             // A festival picture takes 56 dp at the right, so the buttons get a little narrower (a label never wraps)
@@ -742,8 +731,6 @@ final class ReminderScheduler {
             for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setBoolean(id, "setSingleLine", true);
             if (fest) for (int id : new int[]{R.id.nr_start, R.id.nr_done, R.id.nr_notyet}) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
             pillButton(c, v, R.id.nr_start, th, true, sp);
-            v.setTextViewTextSize(R.id.nr_start_side, android.util.TypedValue.COMPLEX_UNIT_SP, 13f);   // a slimmer Start beside the text leaves more room for the title and message
-            pillButton(c, v, R.id.nr_start_side, th, true, 8);
             pillButton(c, v, R.id.nr_done, th, true, sp);
             pillButton(c, v, R.id.nr_notyet, th, false, sp);
             if (notYet != null) v.setTextViewText(R.id.nr_notyet, boldLabel("Not yet"));
@@ -1010,7 +997,7 @@ final class ReminderScheduler {
                 v.setTextViewText(R.id.nr_start, boldLabel(label1));
                 v.setViewVisibility(R.id.nr_notyet, p2 != null ? android.view.View.VISIBLE : android.view.View.GONE);
                 if (p2 != null) { v.setTextViewText(R.id.nr_notyet, boldLabel(label2 + "\u200A\u200A\u200A")); /* a little slack so the last letter is never cut off */ v.setOnClickPendingIntent(R.id.nr_notyet, p2); v.setTextColor(R.id.nr_notyet, tint); }
-                v.setViewVisibility(R.id.nr_text, body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                v.setViewVisibility(R.id.nr_text, k == 0 || body == null || body.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);   // closed (k 0): the title and the buttons; the message shows when opened
                 v.setTextColor(R.id.nr_title, NotificationArt.night(c) ? 0xFFFFFFFF : 0xFF111111);   // title and text white (dark phones) or black; only the buttons carry the section colour
                 v.setBoolean(R.id.nr_start, "setSingleLine", true); v.setBoolean(R.id.nr_notyet, "setSingleLine", true);
                 // Like the alarm's Snooze / Stop: the last button (Stop / Start my day, or a lone Dismiss) is solid in the section colour, the first of two a light tint
@@ -1020,7 +1007,8 @@ final class ReminderScheduler {
                 if (small) { v.setTextViewTextSize(R.id.nr_start, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); v.setTextViewTextSize(R.id.nr_notyet, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
                 pillButton(c, v, R.id.nr_start, theme, !two, small ? 12 : 16);
                 if (two) pillButton(c, v, R.id.nr_notyet, theme, true, small ? 12 : 16);
-                v.setBoolean(R.id.nr_title, "setSingleLine", false); v.setInt(R.id.nr_title, "setMaxLines", 2);   // a long title wraps instead of being cut   // a label never wraps
+                if (k == 0) { fitTitle(c, v, R.id.nr_title, title, true); v.setViewPadding(R.id.nr_row, 0, 0, 0, 0); }   // closed: the whole title on one line, the buttons right under it
+                else { v.setBoolean(R.id.nr_title, "setSingleLine", false); v.setInt(R.id.nr_title, "setMaxLines", 2); }   // opened: a long title wraps instead of being cut
                 vs[k] = v;
             }
             b.setLargeIcon((android.graphics.Bitmap) null);   // the title and the buttons need the full width: no picture at the right (as in the other app notes)
@@ -1043,10 +1031,9 @@ final class ReminderScheduler {
         v.setTextViewText(R.id.ns_title, title == null ? "" : title);
         v.setTextColor(R.id.ns_title, col);
         boolean has = body != null && !body.isEmpty();
-        v.setViewVisibility(R.id.ns_text, has ? android.view.View.VISIBLE : android.view.View.GONE);
-        if (has) { v.setTextViewText(R.id.ns_text, body); v.setInt(R.id.ns_text, "setMaxLines", lines); }
-        if (lines <= 2) fitSmall(c, v, R.id.ns_title, R.id.ns_text, title, body, 0f);   // collapsed / lock screen / heads-up: the whole text fits
-        else { v.setInt(R.id.ns_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.ns_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
+        v.setViewVisibility(R.id.ns_text, has && lines > 2 ? android.view.View.VISIBLE : android.view.View.GONE);   // collapsed / lock screen / heads-up: the whole title only; the message shows when opened
+        if (lines <= 2) fitTitle(c, v, R.id.ns_title, title, false);
+        else { if (has) v.setTextViewText(R.id.ns_text, body); v.setInt(R.id.ns_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.ns_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
         return v;
     }
 
