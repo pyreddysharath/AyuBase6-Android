@@ -85,7 +85,9 @@ final class ReminderRules {
     // Reminders repeat every N minutes inside the hours "from" to "to" inclusive (overnight windows allowed).
     // With "anchor" (ms, set by the phone app when the reminder was turned on or changed) the count starts from
     // that moment; without it (the phone app now, and the push server) the first ring is at "from".
-    private static boolean inReminderSlot(JSONObject r, int m, long epochMin) {
+    // Quiet time ("quiet": hours with no Health Break; on the break rules "q" = 1): nothing rings inside them, and each break
+    // starts again when one ends plus its own stagger ("off" minutes), counting from there.
+    private static boolean inReminderSlot(JSONObject r, int m, long epochMin, JSONArray quiet) {
         Double a = num(r, "from"), b = num(r, "to"), every = num(r, "every");
         if (every == null || every <= 0) return false;
         double from = a == null ? 0 : a, to = b == null ? 0 : b;
@@ -95,12 +97,38 @@ final class ReminderRules {
         else if (m >= from) delta = m - from;
         else if (m <= to) delta = m + 1440 - from;
         else return false;
+        double start = 0;   // where this stretch of the count begins, in minutes after "from"
+        if (quiet != null && quiet.length() > 0 && r.optInt("q", 0) == 1) {
+            double off = r.optInt("off", 0);
+            for (int i = 0; i < quiet.length(); i++) {
+                JSONObject q = quiet.optJSONObject(i);
+                if (q == null) continue;
+                double qs = q.optDouble("from", 0), qe = q.optDouble("to", 0);
+                if (!(qs < qe)) continue;
+                double base = ((qs - from) % 1440 + 1440) % 1440;
+                for (int shift = -1440; shift <= 0; shift += 1440) {   // the quiet time that began the day before the window also counts
+                    double s0 = base + shift, e0 = s0 + (qe - qs);
+                    if (e0 <= 0) continue;
+                    if (delta >= s0 && delta < e0 + off) return false;
+                    if (e0 + off <= delta) start = Math.max(start, e0 + off);
+                }
+            }
+        }
         Double anchor = num(r, "anchor");
         if (anchor != null) {
             long anchorMin = (long) Math.floor(anchor / 60000d), ev = (long) Math.floor(every);
             return ev > 0 && epochMin > anchorMin && (epochMin - anchorMin) % ev == 0;
         }
-        return delta % every == 0;
+        return (delta - start) % every == 0;
+    }
+
+    /** Is this minute of the day inside a Quiet time? */
+    private static boolean inQuiet(JSONArray quiet, int m) {
+        for (int i = 0; quiet != null && i < quiet.length(); i++) {
+            JSONObject q = quiet.optJSONObject(i);
+            if (q != null && m >= q.optDouble("from", 0) && m < q.optDouble("to", 0)) return true;
+        }
+        return false;
     }
 
     static List<Due> due(JSONObject rules, Local local, long epochMin) {
@@ -113,11 +141,11 @@ final class ReminderRules {
             JSONObject r = reminders.optJSONObject(i);
             if (r == null || !KEY.matcher(r.optString("key")).matches()) continue;
             if (!dayAllowed(r, local.dow)) continue;
-            if (inReminderSlot(r, m, epochMin)) out.add(new Due(r.optString("key"), str(r.opt("title"), 80), str(r.opt("body"), 200), "alerts").vib(r));
+            if (inReminderSlot(r, m, epochMin, rules.optJSONArray("quiet"))) out.add(new Due(r.optString("key"), str(r.opt("title"), 80), str(r.opt("body"), 200), "alerts").vib(r));
         }
 
         JSONObject ex = rules.optJSONObject("exercise");
-        if (ex != null && hasInt(ex.optJSONArray("weekdays"), local.dow) && hasInt(ex.optJSONArray("times"), m)) {
+        if (ex != null && hasInt(ex.optJSONArray("weekdays"), local.dow) && hasInt(ex.optJSONArray("times"), m) && !inQuiet(rules.optJSONArray("quiet"), m)) {
             out.add(new Due("eyeex", str(ex.opt("title"), 80), str(ex.opt("body"), 200), "alerts").vib(ex));
         }
 
