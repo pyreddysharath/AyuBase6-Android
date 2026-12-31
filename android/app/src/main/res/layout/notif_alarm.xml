@@ -17,14 +17,14 @@
         <TextView android:id="@+id/na_snooze" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp"
             android:gravity="center" android:paddingStart="4dp" android:paddingEnd="4dp" android:singleLine="true"
             android:layout_marginEnd="8dp" android:background="@drawable/alarm_btn_snooze"
-            android:textColor="#ffffff" android:textStyle="bold" android:textSize="14sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" />
+            android:textColor="#ffffff" android:textStyle="bold" android:textSize="13dp" android:includeFontPadding="false" />
         <TextView android:id="@+id/na_stop" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp"
             android:gravity="center" android:paddingStart="4dp" android:paddingEnd="4dp" android:singleLine="true"
             android:layout_marginEnd="8dp" android:background="@drawable/alarm_btn_stop" android:text="Stop"
-            android:textColor="#ffffff" android:textStyle="bold" android:textSize="14sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" />
+            android:textColor="#ffffff" android:textStyle="bold" android:textSize="13dp" android:includeFontPadding="false" />
         <TextView android:id="@+id/na_done" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp"
             android:gravity="center" android:paddingStart="4dp" android:paddingEnd="4dp" android:singleLine="true"
             android:background="@drawable/alarm_btn_up" android:visibility="gone"
-            android:text="✓ Done" android:textColor="#4a3500" android:textStyle="bold" android:textSize="14sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" />
+            android:text="✓ Done" android:textColor="#4a3500" android:textStyle="bold" android:textSize="13dp" android:includeFontPadding="false" />
     </LinearLayout>
 </LinearLayout>
