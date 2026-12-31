@@ -11,16 +11,16 @@
             android:textAppearance="@style/TextAppearance.Compat.Notification" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="6dp">
-        <TextView android:id="@+id/nas_snooze" android:layout_width="0dp" android:layout_weight="1.4" android:layout_height="28dp"
-            android:gravity="center" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true"
+        <TextView android:id="@+id/nas_snooze" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="0dp"
+            android:gravity="center" android:paddingStart="7dp" android:paddingEnd="7dp" android:paddingTop="5dp" android:paddingBottom="5dp" android:singleLine="true"
             android:layout_marginEnd="6dp" android:background="@drawable/alarm_btn_snooze" android:text="Snooze"
             android:textColor="#ffffff" android:textStyle="bold" android:textSize="12dp" android:includeFontPadding="false" />
-        <TextView android:id="@+id/nas_stop" android:layout_width="0dp" android:layout_weight="0.85" android:layout_height="28dp"
-            android:gravity="center" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true"
+        <TextView android:id="@+id/nas_stop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="0dp"
+            android:gravity="center" android:paddingStart="7dp" android:paddingEnd="7dp" android:paddingTop="5dp" android:paddingBottom="5dp" android:singleLine="true"
             android:layout_marginEnd="6dp" android:background="@drawable/alarm_btn_stop" android:text="Stop"
             android:textColor="#ffffff" android:textStyle="bold" android:textSize="12dp" android:includeFontPadding="false" />
-        <TextView android:id="@+id/nas_done" android:layout_width="0dp" android:layout_weight="1" android:layout_height="28dp"
-            android:gravity="center" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true"
+        <TextView android:id="@+id/nas_done" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="0dp"
+            android:gravity="center" android:paddingStart="7dp" android:paddingEnd="7dp" android:paddingTop="5dp" android:paddingBottom="5dp" android:singleLine="true"
             android:background="@drawable/alarm_btn_up" android:visibility="gone"
             android:text="I’m up" android:textColor="#4a3500" android:textStyle="bold" android:textSize="12dp" android:includeFontPadding="false" />
     </LinearLayout>
