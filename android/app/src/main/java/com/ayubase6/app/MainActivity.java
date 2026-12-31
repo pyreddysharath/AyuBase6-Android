@@ -17,7 +17,6 @@ public class MainActivity extends BridgeActivity {
     // Start screen (logo + name + "Life Basics") stays over the page until the page has drawn its first screen
     // (the page tells us through the plugin), or 8 s at most, so there is no white screen.
     static volatile boolean bootReady = false;
-    static volatile boolean createdWithState = false;
     // Launch timing (shown once as a short note when the launch screen ends, so a slow start can be reported): ms since the app process started
     static volatile long tCreate = 0, tReady = 0;
     static long sinceStart(long t) { try { return t > 0 ? t - android.os.Process.getStartElapsedRealtime() : 0; } catch (Throwable e) { return 0; } }
@@ -247,7 +246,6 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         tCreate = android.os.SystemClock.elapsedRealtime();
-        createdWithState = savedInstanceState != null;   // for the admin start log: Android brought the screen back after ending it
         registerPlugin(AyuRemindersPlugin.class);
         registerPlugin(PlayUpdatePlugin.class);
         try {

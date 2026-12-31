@@ -359,7 +359,6 @@
   if(typeof P.clockSet === 'function' && typeof P.clockGet === 'function'){
     state.clockSet = function(o){ return P.clockSet(o || {}); };
     state.clockGet = function(){ return P.clockGet(); };
-    state.lastExit = function(){ return P.lastExit ? P.lastExit() : Promise.resolve(null); };
     try{ P.addListener('clockChanged', function(){ try{ window.dispatchEvent(new Event('ayu-clock-native')); }catch(e){} }); }catch(e){}
   }
   // Speak: the phone's own voices and a preview (reminders are read out by the phone, also with the app closed)

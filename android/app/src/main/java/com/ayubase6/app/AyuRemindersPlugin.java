@@ -114,49 +114,6 @@ public class AyuRemindersPlugin extends Plugin {
     @PluginMethod
     public void clockGet(PluginCall call) { call.resolve(clockState()); }
 
-    /** For the admin "Recent starts" log: why Android ended the previous run of the app (Android 11+ keeps this record itself), and whether this run is a new process. */
-    @PluginMethod
-    public void lastExit(PluginCall call) {
-        JSObject r = new JSObject();
-        try {
-            long procStart = System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
-            r.put("procStart", procStart);
-            r.put("savedState", MainActivity.createdWithState);
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.app.ActivityManager am = (android.app.ActivityManager) getContext().getSystemService(android.content.Context.ACTIVITY_SERVICE);
-                java.util.List<android.app.ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(getContext().getPackageName(), 0, 3);
-                org.json.JSONArray arr = new org.json.JSONArray();
-                for (android.app.ApplicationExitInfo e : l) {
-                    String n;
-                    switch (e.getReason()) {
-                        case android.app.ApplicationExitInfo.REASON_LOW_MEMORY: n = "low memory"; break;
-                        case android.app.ApplicationExitInfo.REASON_CRASH: n = "crash"; break;
-                        case android.app.ApplicationExitInfo.REASON_CRASH_NATIVE: n = "native crash"; break;
-                        case android.app.ApplicationExitInfo.REASON_ANR: n = "not responding"; break;
-                        case android.app.ApplicationExitInfo.REASON_USER_REQUESTED: n = "closed by the person"; break;
-                        case android.app.ApplicationExitInfo.REASON_USER_STOPPED: n = "user stopped"; break;
-                        case android.app.ApplicationExitInfo.REASON_PERMISSION_CHANGE: n = "permission change"; break;
-                        case android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED: n = "dependency died"; break;
-                        case android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: n = "excessive resource use"; break;
-                        case android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: n = "start failure"; break;
-                        case android.app.ApplicationExitInfo.REASON_SIGNALED: n = "signal"; break;
-                        case android.app.ApplicationExitInfo.REASON_EXIT_SELF: n = "app closed itself"; break;
-                        case android.app.ApplicationExitInfo.REASON_FREEZER: n = "frozen"; break;
-                        case android.app.ApplicationExitInfo.REASON_OTHER: n = "other (system)"; break;
-                        default: n = "code " + e.getReason();
-                    }
-                    org.json.JSONObject o = new org.json.JSONObject();
-                    o.put("at", e.getTimestamp()); o.put("why", n); o.put("imp", e.getImportance());
-                    String d = e.getDescription(); if (d != null && d.length() > 80) d = d.substring(0, 80);
-                    o.put("desc", d == null ? "" : d);
-                    arr.put(o);
-                }
-                r.put("exits", arr);
-            }
-        } catch (Throwable t) { r.put("error", String.valueOf(t)); }
-        call.resolve(r);
-    }
-
     private JSObject clockState() {
         JSObject r = new JSObject();
         android.content.Context c = getContext();
