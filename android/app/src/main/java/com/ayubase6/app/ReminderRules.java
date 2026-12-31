@@ -211,6 +211,7 @@ final class ReminderRules {
             JSONObject c = custom.optJSONObject(i);
             if (c == null || c.optString("name").isEmpty()) continue;
             if (!dayAllowed(c, local.dow)) continue;
+            if (c.optInt("q", 0) == 1 && inQuiet(rules.optJSONArray("quiet"), m)) continue;   // your own fixed-time breaks are silent in Quiet time too
             String until = c.optString("until", "");   // Medicine: the last day (yyyy-MM-dd); nothing after it
             if (until.length() == 10 && local.day.compareTo(until) > 0) continue;
             boolean isDue = false;
