@@ -70,7 +70,7 @@ public class MainActivity extends BridgeActivity {
         try {
             final android.view.View decor = a.getWindow().getDecorView();
             final int w = decor.getWidth(), h = decor.getHeight();
-            if (!launchFull || w <= 0 || h <= 0) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); return; }
+            if (!launchFull || w <= 0 || h <= 0 || !a.hasWindowFocus()) { launchFull = false; applyInsetsAgain(a); res.put("snap", false); call.resolve(res); return; }
             final android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
             final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
             android.view.PixelCopy.request(a.getWindow(), bmp, new android.view.PixelCopy.OnPixelCopyFinishedListener() {
@@ -425,11 +425,16 @@ public class MainActivity extends BridgeActivity {
     // Announcements: no notification while the app is in use (the banner shows in the app)
     @Override public void onResume() {
         super.onResume(); Notice.appVisible = true; Notice.clearTray(this); reapplyInsets(); if (fsView != null) fsBars(true);
+        // Google's update window (or any window over the app) only pauses the app, it does not stop it: the page was drawn behind it and can come back blank for a moment.
+        // The picture taken when the window opened covers the page until it has drawn again (a real stop/start is handled in onStart).
+        try { if (pausedOnly && launchDone && getBridge() != null) ReturnSnap.show(this, getBridge().getWebView()); } catch (Throwable ignored) {}
+        pausedOnly = false;
         try { ReminderScheduler.cancel(this, AyuRemindersPlugin.BACK_TAG); } catch (Exception ignored) {}   // back in the app: the "Tap to return" note goes
         try { OccasionArt.checkAsync(this); } catch (Exception ignored) {}
         PermWatch.noteOpen(this);   // remember Alarms & reminders / full-screen alarms; the "allow alarms" note and its timer go
     }
-    @Override public void onPause() { Notice.appVisible = false; super.onPause(); keepLaunchAlive(); if (launchDone && fsView == null) ReturnSnap.take(this); }
+    private boolean pausedOnly = false;
+    @Override public void onPause() { Notice.appVisible = false; super.onPause(); pausedOnly = true; keepLaunchAlive(); if (launchDone && fsView == null) ReturnSnap.take(this); }
     // Leaving while the start-up screens are still up: the page keeps running in the background (for up to 12 s) so the launch finishes there, and coming back shows the finished app, not a launch screen carrying on from where it stopped
     private void keepLaunchAlive() {
         try {
@@ -447,7 +452,7 @@ public class MainActivity extends BridgeActivity {
         } catch (Throwable ignored) {}
     }
     // The launcher icon follows the festival: switched here, with the app out of sight, and by a daily check
-    @Override public void onStop() { super.onStop(); leftAt = android.os.SystemClock.uptimeMillis(); AyuDrive.appLeft(); keepLaunchAlive(); }
+    @Override public void onStop() { super.onStop(); pausedOnly = false; leftAt = android.os.SystemClock.uptimeMillis(); AyuDrive.appLeft(); keepLaunchAlive(); }
 
     // Coming back from another app: the page can be empty for a moment (Android has dropped it from memory), so after a long time away (5 minutes or more) the lotus is shown on the page colour for about a second, until the page has drawn again, then it fades away; short switches go straight to the page with no cover
     private long leftAt = 0;
