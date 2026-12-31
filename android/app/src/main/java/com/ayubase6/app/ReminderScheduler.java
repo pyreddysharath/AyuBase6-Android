@@ -676,7 +676,12 @@ final class ReminderScheduler {
         v.setTextViewText(R.id.nr_title, title == null ? "" : title);
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
         if (open) { v.setInt(R.id.nr_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.nr_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
-        else { v.setViewVisibility(R.id.nr_text, android.view.View.GONE); fitTitle(c, v, R.id.nr_title, title, start != null || countMs > 0 || done != null); }   // closed: the whole title, then the buttons; the message shows when opened
+        else {   // closed: the whole title, then (for a Health Break) one short line, then the buttons; the whole message shows when opened
+            String sh = countMs > 0 || body == null || body.isEmpty() ? null : shortLine(title);
+            if (sh != null) { v.setTextViewText(R.id.nr_text, sh); v.setInt(R.id.nr_text, "setMaxLines", 1); }
+            else v.setViewVisibility(R.id.nr_text, android.view.View.GONE);
+            fitTitle(c, v, R.id.nr_title, title, start != null || countMs > 0 || done != null);
+        }
         final boolean steps = open && stepsNow != null && stepsNow.length == 5 && countMs > 0;   // Breathing after Start (opened): heading, step rows, Rest box; the countdown is on the current row
         if (steps) {
             final int[] sid = {R.id.nr_s1, R.id.nr_s2, R.id.nr_s3, R.id.nr_s4, R.id.nr_s5}, cid = {R.id.nr_c1, R.id.nr_c2, R.id.nr_c3, R.id.nr_c4, R.id.nr_c5};
@@ -1027,13 +1032,29 @@ final class ReminderScheduler {
             b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big).setCustomHeadsUpContentView(small);
         } catch (Exception e) { /* keep the standard notification */ }
     }
+    /** The one short line a collapsed Health Break note shows under its title (the full instruction shows when it is opened); null for any other note. */
+    static String shortLine(String title) {
+        if (title == null) return null;
+        String t = title.trim().toLowerCase(java.util.Locale.ROOT);
+        if (t.contains("exercise")) return "Follow the dot for 30 seconds";
+        if (t.contains("left")) return null;   // the running Eyes timer
+        if (t.startsWith("eyes")) return "Look 20 ft away for 20 sec";
+        if (t.equals("walk")) return "Walk or stretch for 2\u20135 min";
+        if (t.equals("water")) return "Drink 200\u2013300 ml of water";
+        if (t.startsWith("posture")) return "Sit tall, shoulders relaxed";
+        if (t.equals("stretch")) return "Neck, shoulders and wrists";
+        if (t.equals("breathing")) return "Box breathing, 4 rounds";
+        return null;
+    }
     private static RemoteViews stdView(Context c, int col, String title, String body, int lines, NotificationArt.Theme t) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_std);
         breakArt(c, v, R.id.ns_art, R.id.ns_content, t, col, true, lines <= 2);   // the standard notes (Walk, Water, Eyes...) carry no festival picture
         v.setTextViewText(R.id.ns_title, title == null ? "" : title);
         v.setTextColor(R.id.ns_title, col);
         boolean has = body != null && !body.isEmpty();
-        v.setViewVisibility(R.id.ns_text, has && lines > 2 ? android.view.View.VISIBLE : android.view.View.GONE);   // collapsed / lock screen / heads-up: the whole title only; the message shows when opened
+        String sh = lines <= 2 && has ? shortLine(title) : null;
+        v.setViewVisibility(R.id.ns_text, (has && lines > 2) || sh != null ? android.view.View.VISIBLE : android.view.View.GONE);   // collapsed / lock screen / heads-up: the title and, for a Health Break, one short line; the whole message shows when opened
+        if (sh != null) { v.setTextViewText(R.id.ns_text, sh); v.setInt(R.id.ns_text, "setMaxLines", 1); }
         if (lines <= 2) fitTitle(c, v, R.id.ns_title, title, false);
         else { if (has) v.setTextViewText(R.id.ns_text, body); v.setInt(R.id.ns_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.ns_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
         return v;
