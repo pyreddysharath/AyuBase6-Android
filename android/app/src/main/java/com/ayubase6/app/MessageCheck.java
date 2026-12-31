@@ -78,7 +78,9 @@ public class MessageCheck extends BroadcastReceiver {
         if (Notice.appVisible) return;      // the app is open: the page checks by itself (a night-time check shows its notification silently)
         final PendingResult pr = goAsync();
         new Thread(() -> {
-            try { handle(c, fetchMine(c)); schedule(c); } catch (Throwable ignored) { } finally { try { pr.finish(); } catch (Exception ignored) { } }
+            try { handle(c, fetchMine(c)); schedule(c); } catch (Throwable ignored) { }
+            try { OccasionArt.checkBackground(c); } catch (Throwable ignored) { }   // festival list: about once a day, in the background
+            try { pr.finish(); } catch (Exception ignored) { }
         }, "ayu-msg").start();
     }
 

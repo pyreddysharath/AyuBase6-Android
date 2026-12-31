@@ -83,6 +83,15 @@ final class OccasionArt {
         if (!tmp.renameTo(to)) { to.delete(); if (!tmp.renameTo(to)) { tmp.delete(); throw new java.io.IOException("rename"); } }
     }
 
+    /** Called from the hourly background alarm (app closed): asks GitHub about once a day, or at once when the last try failed, then sets the wish alarms again. */
+    static void checkBackground(Context ctx) {
+        try {
+            Context c = ctx.getApplicationContext(); SharedPreferences sp = sp(c);
+            if (!sp.getBoolean("fail", false) && System.currentTimeMillis() - sp.getLong("t", 0) < 20 * 3600 * 1000L) return;
+            check(c); scheduleWishes(c);
+        } catch (Throwable ignored) { }
+    }
+
     /** Ask GitHub what changed and download only that. Quietly gives up (and tries again in about 30 minutes) when GitHub cannot be reached. */
     static synchronized void check(Context c) {
         SharedPreferences sp = sp(c);
@@ -137,11 +146,11 @@ final class OccasionArt {
                     catch (Exception ex) { keep.remove(local.getPath()); }
                 }
             }
-            ed.putLong("t", now).apply();
+            ed.putLong("t", now).putBoolean("fail", false).apply();
             prune(root(c), keep);
             prune(launchDir(c), keepL);
         } catch (Throwable e) {
-            sp.edit().putLong("t", now - EVERY + 30 * 60000L).apply();
+            sp.edit().putLong("t", now - EVERY + 30 * 60000L).putBoolean("fail", true).apply();
         }
     }
 
