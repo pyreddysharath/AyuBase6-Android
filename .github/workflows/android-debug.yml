@@ -214,14 +214,33 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           GH_TOKEN: ${{ secrets.WEB_DEPLOY_TOKEN }}
+          TRACK: ${{ github.event.inputs.track || 'internal' }}
+          ACT_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] && exit 0
           [ -z "$GH_TOKEN" ] && exit 0
           pip install --quiet google-auth requests
-          # the file lives in the public website repo (config/play-status.json): the app's admin view reads it from there
-          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/pyreddysharath/AyuBase6.com.git" webstatus
-          python3 scripts/play-status.py com.ayubase6.app webstatus/config/play-status.json
-          cd webstatus
-          git config user.name "AyuBase6 build"; git config user.email "noreply@github.com"
-          git add config/play-status.json
-          git diff --cached --quiet || { git commit -m "Google Play versions file" && git pull -q --rebase origin main && git push origin HEAD:main; }
+          CODE="$(sed -n 's/^code=//p' play/version.properties)"; NAME="$(sed -n 's/^name=//p' play/version.properties)"
+          # the file lives in the public website repo (config/play-status.json): the app's admin view reads it from there.
+          # The uploaded code is written at once; the app shows it in amber until Google Play itself lists it, so the rest of this step
+          # only looks again every minute (up to 8 minutes) and writes the file once Google Play has caught up.
+          refresh() {
+            for try in 1 2 3; do
+              rm -rf webstatus
+              git clone -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/pyreddysharath/AyuBase6.com.git" webstatus || return 1
+              python3 scripts/play-status.py com.ayubase6.app webstatus/config/play-status.json "$@" || return 1
+              (cd webstatus && git config user.name "AyuBase6 build" && git config user.email "noreply@github.com" && git add config/play-status.json \
+                && { git diff --cached --quiet || { git commit -q -m "Google Play versions file" && git push -q origin HEAD:main; }; }) && return 0
+              sleep 3   # another build wrote the file at the same moment: read it again and merge
+            done
+            return 1
+          }
+          refresh "$TRACK" "$CODE" "$NAME" || echo "::warning::The Google Play versions file was not written."
+          for i in 1 2 3 4 5 6 7 8; do
+            python3 -c "import json,sys; d=json.load(open('webstatus/config/play-status.json')).get(sys.argv[1]) or {}; sys.exit(0 if d.get('play')==d.get('code') else 1)" "$TRACK" && break
+            sleep 60
+            # Google Play allows one open edit at a time: while another build is running (it uploads, then refreshes the file itself) these looks stop
+            [ "$(GH_TOKEN="$ACT_TOKEN" gh run list --workflow android-debug.yml --json databaseId,status --jq "[.[] | select((.status==\"in_progress\" or .status==\"queued\") and (.databaseId|tostring) != \"$RUN_ID\")] | length")" != "0" ] && break
+            refresh || true
+          done
