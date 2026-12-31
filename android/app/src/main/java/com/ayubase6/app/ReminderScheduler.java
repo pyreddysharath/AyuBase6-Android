@@ -677,9 +677,14 @@ final class ReminderScheduler {
         v.setTextViewText(R.id.nr_text, body == null ? "" : body);
         if (open) { v.setInt(R.id.nr_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.nr_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
         else {   // closed: the whole title, then (for a Health Break) one short line, then the buttons; the whole message shows when opened
-            String sh = countMs > 0 || body == null || body.isEmpty() ? null : shortLine(title);
-            if (sh != null) { v.setTextViewText(R.id.nr_text, sh); v.setInt(R.id.nr_text, "setMaxLines", 1); }
-            else v.setViewVisibility(R.id.nr_text, android.view.View.GONE);
+            v.setViewVisibility(R.id.nr_text, android.view.View.GONE);
+            boolean rowNow = start != null || countMs > 0 || done != null;
+            int nb = (start != null && countMs <= 0 ? 1 : 0) + (countMs > 0 ? 1 : 0) + (done != null ? 1 : 0) + (notYet != null ? 1 : 0);
+            Object[] sh = !rowNow ? null : fitShort(c, title, nb * 96f + 8f);   // the buttons keep their room first; the detail gets what is left
+            if (sh != null) {
+                v.setViewVisibility(R.id.nr_short, android.view.View.VISIBLE); v.setViewVisibility(R.id.nr_spacer, android.view.View.GONE);
+                v.setTextViewText(R.id.nr_short, (String) sh[0]); v.setTextViewTextSize(R.id.nr_short, android.util.TypedValue.COMPLEX_UNIT_SP, (Float) sh[1]);
+            }
             fitTitle(c, v, R.id.nr_title, title, start != null || countMs > 0 || done != null);
         }
         final boolean steps = open && stepsNow != null && stepsNow.length == 5 && countMs > 0;   // Breathing after Start (opened): heading, step rows, Rest box; the countdown is on the current row
@@ -852,6 +857,7 @@ final class ReminderScheduler {
 
     static void show(Context c, String tag, String title, String body, boolean silent, NotificationArt.Theme theme, String section, String tapKey, String[] actions, boolean vibrate, String sound, long countMs) {
         OccasionArt.next();   // each notification gets its own random festival picture
+        BREAK_NOTE.set(theme == NotificationArt.BREAKS);   // only a Health Break note gets the short detail (not a personal reminder that happens to be named Walk or Water)
         ART_BOTH.set(false); { String bk0 = theme == NotificationArt.BREAKS ? BreakArt.norm(tapKey) : null; if (bk0 == null && theme == NotificationArt.BREAKS) bk0 = "stretch"; ART_KEY.set(bk0); }   // every Health Break gets its faint icon; one with no icon of its own gets the stretch figure
         ensureChannels(c);
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
@@ -1032,18 +1038,29 @@ final class ReminderScheduler {
             b.setStyle(new NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big).setCustomHeadsUpContentView(small);
         } catch (Exception e) { /* keep the standard notification */ }
     }
-    /** The one short line a collapsed Health Break note shows under its title (the full instruction shows when it is opened); null for any other note. */
-    static String shortLine(String title) {
-        if (title == null) return null;
+    /** The short detail a collapsed Health Break note shows under its title, longest wording first (the whole message shows when opened); null for any other note. */
+    private static final ThreadLocal<Boolean> BREAK_NOTE = new ThreadLocal<>();
+    static String[] shortVariants(String title) {
+        if (title == null || !Boolean.TRUE.equals(BREAK_NOTE.get())) return null;
         String t = title.trim().toLowerCase(java.util.Locale.ROOT);
-        if (t.contains("exercise")) return "Follow the dot for 30 seconds";
+        if (t.contains("exercise")) return new String[]{"Follow the dot for 30 seconds", "Follow the dot, 30 sec", "Follow the dot"};
         if (t.contains("left")) return null;   // the running Eyes timer
-        if (t.startsWith("eyes")) return "Look 20 ft away for 20 sec";
-        if (t.equals("walk")) return "Walk or stretch for 2\u20135 min";
-        if (t.equals("water")) return "Drink 200\u2013300 ml of water";
-        if (t.startsWith("posture")) return "Sit tall, shoulders relaxed";
-        if (t.equals("stretch")) return "Neck, shoulders and wrists";
-        if (t.equals("breathing")) return "Box breathing, 4 rounds";
+        if (t.startsWith("eyes")) return new String[]{"Look 20 ft away for 20 sec", "Look 20 ft away", "Look far away"};
+        if (t.equals("walk")) return new String[]{"Walk or stretch for 2\u20135 min", "Walk or stretch 2\u20135 min", "Walk 2\u20135 min"};
+        if (t.equals("water")) return new String[]{"Drink 200\u2013300 ml of water", "Drink 200\u2013300 ml", "Drink water"};
+        if (t.startsWith("posture")) return new String[]{"Sit tall, shoulders relaxed", "Sit tall, relax", "Sit tall"};
+        if (t.equals("stretch")) return new String[]{"Neck, shoulders and wrists", "Neck, shoulders, wrists", "Stretch 1\u20132 min"};
+        if (t.equals("breathing")) return new String[]{"Box breathing, 4 rounds", "Box breathing", "Breathe slowly"};
+        return null;
+    }
+    /** The wording of the short detail that fits {room} dp of this phone's width and text size, and the text size to draw it at (13 sp, else 12 sp); null when none fits (then no detail is shown, never a cut one). */
+    static Object[] fitShort(Context c, String title, float reservedDp) {
+        String[] vs = shortVariants(title);
+        if (vs == null) return null;
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float fs = c.getResources().getConfiguration().fontScale; if (fs < 0.8f) fs = 1f;
+        float avail = dm.widthPixels / dm.density - 124f - reservedDp;   // the icon at the left and the arrow at the right keep about 124 dp
+        for (float sp : new float[]{13f, 12f}) for (String v : vs) if (v.length() * sp * fs * 0.58f <= avail) return new Object[]{v, sp};
         return null;
     }
     private static RemoteViews stdView(Context c, int col, String title, String body, int lines, NotificationArt.Theme t) {
@@ -1052,9 +1069,9 @@ final class ReminderScheduler {
         v.setTextViewText(R.id.ns_title, title == null ? "" : title);
         v.setTextColor(R.id.ns_title, col);
         boolean has = body != null && !body.isEmpty();
-        String sh = lines <= 2 && has ? shortLine(title) : null;
-        v.setViewVisibility(R.id.ns_text, (has && lines > 2) || sh != null ? android.view.View.VISIBLE : android.view.View.GONE);   // collapsed / lock screen / heads-up: the title and, for a Health Break, one short line; the whole message shows when opened
-        if (sh != null) { v.setTextViewText(R.id.ns_text, sh); v.setInt(R.id.ns_text, "setMaxLines", 1); }
+        Object[] sh = lines <= 2 && has ? fitShort(c, title, 0f) : null;
+        v.setViewVisibility(R.id.ns_text, (has && lines > 2) || sh != null ? android.view.View.VISIBLE : android.view.View.GONE);   // collapsed / lock screen / heads-up: the title and, for a Health Break, one short detail that fits; the whole message shows when opened
+        if (sh != null) { v.setTextViewText(R.id.ns_text, (String) sh[0]); v.setTextViewTextSize(R.id.ns_text, android.util.TypedValue.COMPLEX_UNIT_SP, (Float) sh[1]); v.setInt(R.id.ns_text, "setMaxLines", 1); }
         if (lines <= 2) fitTitle(c, v, R.id.ns_title, title, false);
         else { if (has) v.setTextViewText(R.id.ns_text, body); v.setInt(R.id.ns_text, "setMaxLines", 10); if (body != null && body.length() > 240) v.setTextViewTextSize(R.id.ns_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f); }
         return v;
