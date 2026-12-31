@@ -521,9 +521,9 @@ final class ReminderScheduler {
                     if (soundIdx == 0) {
                         show(c, "nudge-" + d.key, d.title, d.body, false, art, d.section, d.key, actionsFor(d.key), d.vibrate, d.sound);
                     } else {
-                        // Several due together: the sound plays once; the others appear quietly now and ring one by one, 25 s apart
+                        // Several due together: the sound plays once; the others appear quietly now and ring one by one, 45 s apart
                         show(c, "nudge-" + d.key, d.title, d.body, true, art, d.section, d.key, actionsFor(d.key), false, d.sound);
-                        final ReminderRules.Due dd = d; final long gapSec = 25L * soundIdx; final Context app = c.getApplicationContext();
+                        final ReminderRules.Due dd = d; final long gapSec = 45L * soundIdx; final Context app = c.getApplicationContext();
                         GAP.schedule(() -> { try { show(app, "nudge-" + dd.key, dd.title, dd.body, false, art, dd.section, dd.key, actionsFor(dd.key), dd.vibrate, dd.sound); } catch (Throwable ignored) { } },
                                 gapSec, java.util.concurrent.TimeUnit.SECONDS);
                     }

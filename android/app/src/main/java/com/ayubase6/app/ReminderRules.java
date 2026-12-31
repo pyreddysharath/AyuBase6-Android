@@ -84,7 +84,7 @@ final class ReminderRules {
 
     // Reminders repeat every N minutes inside the hours "from" to "to" inclusive (overnight windows allowed).
     // With "anchor" (ms, set by the phone app when the reminder was turned on or changed) the count starts from
-    // that moment; without it (the push server's rules) it starts at "from".
+    // that moment; without it (the phone app now, and the push server) the first ring is at "from".
     private static boolean inReminderSlot(JSONObject r, int m, long epochMin) {
         Double a = num(r, "from"), b = num(r, "to"), every = num(r, "every");
         if (every == null || every <= 0) return false;
@@ -100,7 +100,6 @@ final class ReminderRules {
             long anchorMin = (long) Math.floor(anchor / 60000d), ev = (long) Math.floor(every);
             return ev > 0 && epochMin > anchorMin && (epochMin - anchorMin) % ev == 0;
         }
-        if (r.optBoolean("afterFrom", false) && delta == 0) return false;   // the phone app: the first ring is one interval after From (the push server's rules keep From)
         return delta % every == 0;
     }
 
