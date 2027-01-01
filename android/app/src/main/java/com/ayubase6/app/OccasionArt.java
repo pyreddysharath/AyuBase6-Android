@@ -330,7 +330,7 @@ final class OccasionArt {
                 long at = OccasionRules.wishAt(o.optString("occasionDay", ""), ZoneId.systemDefault());
                 if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
                 Intent in = new Intent(c, WishReceiver.class).setAction(WISH_ACTION)
-                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("occasionDayNotificationMessage", "")).putExtra("at", at);
+                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("occasionDayNotificationMessage", "")).putExtra("wish", o.optString("occasionDayNotificationWish", "")).putExtra("at", at);
                 PendingIntent pi = PendingIntent.getBroadcast(c, ("wish" + id).hashCode(), in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, Math.max(at, now + 5000L), pi);
             }
@@ -338,7 +338,7 @@ final class OccasionArt {
     }
 
     /** The wish notification itself (channel, look, tap): the same for the real wish and for the Admin preview. False when notifications are off. */
-    private static boolean postWish(Context c, String id, String wish) {
+    private static boolean postWish(Context c, String id, String wish, String line) {
         if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return false;
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -354,30 +354,32 @@ final class OccasionArt {
         PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
             .setSmallIcon(R.drawable.ic_stat_lotus)
-            .setContentTitle(wish).setColor(NotificationArt.BANNER)   // the message alone: no picture, no emojis
-            .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(wish).setBigContentTitle(""))   // opened out, the whole wish shows: nothing cut with ...
+            .setContentTitle(wish).setColor(NotificationArt.BANNER)   // the greeting as the title, then one line made for that festival: no picture, no emojis
+            .setContentText(line.isEmpty() ? null : line)
+            .setStyle(line.isEmpty() ? new androidx.core.app.NotificationCompat.BigTextStyle().bigText(wish).setBigContentTitle("")
+                                     : new androidx.core.app.NotificationCompat.BigTextStyle().bigText(line))   // opened out, the whole line shows: nothing cut with ...
             .setContentIntent(pi).setAutoCancel(true);
         try { androidx.core.app.NotificationManagerCompat.from(c).notify(("wish" + id).hashCode(), b.build()); } catch (SecurityException e) { return false; }
         return true;
     }
 
     /** Admin > Preview: the wish as the phone really shows it, now. Not counted as shown and not kept in the Alerts tab. */
-    static boolean previewWish(Context c, String msg) {
-        try { return msg != null && !msg.trim().isEmpty() && postWish(c, "preview", msg.trim()); } catch (Throwable t) { return false; }
+    static boolean previewWish(Context c, String msg, String line) {
+        try { return msg != null && !msg.trim().isEmpty() && postWish(c, "preview", msg.trim(), line == null ? "" : line.trim()); } catch (Throwable t) { return false; }
     }
 
     /** The alarm went off: show the wish once. */
     static void showWish(Context c, Intent in) {
         try {
-            String id = in.getStringExtra("id"), f = in.getStringExtra("folder"), msg = in.getStringExtra("msg");
+            String id = in.getStringExtra("id"), f = in.getStringExtra("folder"), msg = in.getStringExtra("msg"), line = in.getStringExtra("wish");
             long at = in.getLongExtra("at", -1);
             if (id == null || msg == null || msg.trim().isEmpty() || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, System.currentTimeMillis())) return;
             SharedPreferences sp = sp(c);
             JSONArray w; try { w = new JSONArray(sp.getString("wished", "[]")); } catch (Exception e) { w = new JSONArray(); }
             for (int i = 0; i < w.length(); i++) if (id.equals(w.optString(i))) return;   // already shown
-            String wish = msg.trim();
-            if (!postWish(c, id, wish)) return;
-            MessageCheck.addPending(c, "wish-" + id, wish);   // kept in the Alerts tab as well
+            String wish = msg.trim(), more = line == null ? "" : line.trim();
+            if (!postWish(c, id, wish, more)) return;
+            MessageCheck.addPending(c, "wish-" + id, more.isEmpty() ? wish : wish + ". " + more);   // kept in the Alerts tab as well
             w.put(id); while (w.length() > 40) w.remove(0);
             sp.edit().putString("wished", w.toString()).apply();
         } catch (Throwable ignored) { }
