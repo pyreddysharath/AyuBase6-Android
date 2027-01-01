@@ -338,14 +338,6 @@ final class OccasionArt {
         } catch (Throwable ignored) { }
     }
 
-    private static Bitmap randomIcon(Context c, String folder) {
-        try {
-            File[] fs = new File(root(c), folder).listFiles((d, n) -> OccasionRules.imageName(n));
-            if (fs == null || fs.length == 0) return null;
-            return tidy(BitmapFactory.decodeFile(fs[RND.nextInt(fs.length)].getPath()));
-        } catch (Throwable e) { return null; }
-    }
-
     /** The festival's `occasionDayEmojis` as one string (separated by a line break), at most 12, each at most 8 characters. */
     private static String emojiList(JSONArray a) {
         if (a == null) return "";
@@ -359,12 +351,12 @@ final class OccasionArt {
         return sb.toString();
     }
 
-    /** The wish title: two different emojis picked at random from the festival's list, one on each side of the message. */
+    /** The wish text: the message, then two different emojis picked at random from the festival's list, at the end of its last line. */
     private static String withEmojis(String msg, String emo) {
         if (emo == null || emo.trim().isEmpty()) return msg;
         String[] e = emo.split("\n");
         int a = RND.nextInt(e.length), b = e.length > 1 ? (a + 1 + RND.nextInt(e.length - 1)) % e.length : a;
-        return e[a] + " " + msg + " " + e[b];
+        return a == b ? msg + " " + e[a] : msg + " " + e[a] + e[b];
     }
 
     /** The alarm went off: show the wish once. */
@@ -389,15 +381,14 @@ final class OccasionArt {
             Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
             PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String wish = withEmojis(msg.trim(), in.getStringExtra("emo"));   // one wish text for the notification and the Alerts tab (no picture: the festival emojis close the line)
             androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
                 .setSmallIcon(R.drawable.ic_stat_lotus)
-                .setContentTitle(withEmojis(msg.trim(), in.getStringExtra("emo"))).setColor(NotificationArt.BANNER)
-                .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(withEmojis(msg.trim(), in.getStringExtra("emo"))).setBigContentTitle(""))   // opened out, the whole wish shows: nothing cut with ...
+                .setContentTitle(wish).setColor(NotificationArt.BANNER)
+                .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(wish).setBigContentTitle(""))   // opened out, the whole wish shows: nothing cut with ...
                 .setContentIntent(pi).setAutoCancel(true);
-            Bitmap pic = randomIcon(c, f);
-            b.setLargeIcon(pic != null ? pic : BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher));
             try { androidx.core.app.NotificationManagerCompat.from(c).notify(("wish" + id).hashCode(), b.build()); } catch (SecurityException e) { return; }
-            MessageCheck.addPending(c, "wish-" + id, withEmojis(msg.trim(), in.getStringExtra("emo")));   // kept in the Alerts tab as well
+            MessageCheck.addPending(c, "wish-" + id, wish);   // kept in the Alerts tab as well
             w.put(id); while (w.length() > 40) w.remove(0);
             sp.edit().putString("wished", w.toString()).apply();
         } catch (Throwable ignored) { }
