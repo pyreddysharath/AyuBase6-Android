@@ -294,6 +294,12 @@ public class AyuRemindersPlugin extends Plugin {
         if (getActivity() == null) { authReply(call, null, "signin"); return; }
         getActivity().runOnUiThread(() -> AyuAuth.deleteAccount(getActivity(), (st, err) -> authReply(call, st, err)));
     }
+    /** Admin > Preview > Notification: post the festival wish now, exactly as the real one looks. */
+    @PluginMethod
+    public void occasionPreviewWish(PluginCall call) {
+        boolean ok = OccasionArt.previewWish(getContext(), call.getString("msg", ""));
+        JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r);
+    }
     @PluginMethod
     public void cloudDelete(PluginCall call) { AyuAuth.cloudDelete(getContext(), (st, err) -> authReply(call, st, err)); }
 

@@ -337,6 +337,35 @@ final class OccasionArt {
         } catch (Throwable ignored) { }
     }
 
+    /** The wish notification itself (channel, look, tap): the same for the real wish and for the Admin preview. False when notifications are off. */
+    private static boolean postWish(Context c, String id, String wish) {
+        if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return false;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(WISH_CH) == null) {
+                android.app.NotificationChannel ch = new android.app.NotificationChannel(WISH_CH, "Festival wishes", android.app.NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setDescription("A greeting on the day of a festival");
+                nm.createNotificationChannel(ch);
+            }
+        }
+        // tapping it always opens the Alerts tab (Info menu), where the wish is kept
+        Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
+        PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
+            .setSmallIcon(R.drawable.ic_stat_lotus)
+            .setContentTitle(wish).setColor(NotificationArt.BANNER)   // the message alone: no picture, no emojis
+            .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(wish).setBigContentTitle(""))   // opened out, the whole wish shows: nothing cut with ...
+            .setContentIntent(pi).setAutoCancel(true);
+        try { androidx.core.app.NotificationManagerCompat.from(c).notify(("wish" + id).hashCode(), b.build()); } catch (SecurityException e) { return false; }
+        return true;
+    }
+
+    /** Admin > Preview: the wish as the phone really shows it, now. Not counted as shown and not kept in the Alerts tab. */
+    static boolean previewWish(Context c, String msg) {
+        try { return msg != null && !msg.trim().isEmpty() && postWish(c, "preview", msg.trim()); } catch (Throwable t) { return false; }
+    }
+
     /** The alarm went off: show the wish once. */
     static void showWish(Context c, Intent in) {
         try {
@@ -346,26 +375,8 @@ final class OccasionArt {
             SharedPreferences sp = sp(c);
             JSONArray w; try { w = new JSONArray(sp.getString("wished", "[]")); } catch (Exception e) { w = new JSONArray(); }
             for (int i = 0; i < w.length(); i++) if (id.equals(w.optString(i))) return;   // already shown
-            if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null && nm.getNotificationChannel(WISH_CH) == null) {
-                    android.app.NotificationChannel ch = new android.app.NotificationChannel(WISH_CH, "Festival wishes", android.app.NotificationManager.IMPORTANCE_DEFAULT);
-                    ch.setDescription("A greeting on the day of a festival");
-                    nm.createNotificationChannel(ch);
-                }
-            }
-            // tapping it always opens the Alerts tab (Info menu), where the wish is kept
-            Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
-            PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            String wish = msg.trim();   // the message alone, for the notification and the Alerts tab: no picture, no emojis
-            androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
-                .setSmallIcon(R.drawable.ic_stat_lotus)
-                .setContentTitle(wish).setColor(NotificationArt.BANNER)
-                .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(wish).setBigContentTitle(""))   // opened out, the whole wish shows: nothing cut with ...
-                .setContentIntent(pi).setAutoCancel(true);
-            try { androidx.core.app.NotificationManagerCompat.from(c).notify(("wish" + id).hashCode(), b.build()); } catch (SecurityException e) { return; }
+            String wish = msg.trim();
+            if (!postWish(c, id, wish)) return;
             MessageCheck.addPending(c, "wish-" + id, wish);   // kept in the Alerts tab as well
             w.put(id); while (w.length() > 40) w.remove(0);
             sp.edit().putString("wished", w.toString()).apply();

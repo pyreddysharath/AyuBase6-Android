@@ -31,6 +31,8 @@
     if(window.ayuDrive && window.ayuDrive.setToken) window.ayuDrive.setToken(function(force){ if(!force && driveTok && Date.now() - driveAt < 45 * 60 * 1000) return Promise.resolve(driveTok); return driveToken(false); });
     else setTimeout(w, 300);
   })();
+  // Admin > Preview: the festival wish as a real notification now ({ ok:false } = notifications are off)
+  window.ayuOccWish = function(msg){ return P.occasionPreviewWish ? P.occasionPreviewWish({ msg:String(msg||'') }) : Promise.resolve({ ok:false, error:'unavailable' }); };
   // Real Google sign-in and the plan record (Firebase): the page uses it when the build has Firebase (available is true)
   window.ayuAuth = {
     state: function(){ return P.authState ? P.authState() : Promise.resolve({ available:false }); },
