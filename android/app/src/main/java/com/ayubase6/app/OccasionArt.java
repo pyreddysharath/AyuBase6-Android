@@ -352,12 +352,15 @@ final class OccasionArt {
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
         PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        android.text.SpannableString title = new android.text.SpannableString(wish);   // the greeting: bold, in the sea teal used across the app
+        title.setSpan(new android.text.style.ForegroundColorSpan(0xFF1D9A94), 0, title.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        title.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
             .setSmallIcon(R.drawable.ic_stat_lotus)
-            .setContentTitle(wish).setColor(NotificationArt.BANNER)   // the greeting as the title, then one line made for that festival: no picture, no emojis
+            .setContentTitle(title).setColor(NotificationArt.BANNER)   // the greeting in the app's teal as the title, then one short line made for that festival (plain text): no picture, no emojis
             .setContentText(line.isEmpty() ? null : line)
             .setStyle(line.isEmpty() ? new androidx.core.app.NotificationCompat.BigTextStyle().bigText(wish).setBigContentTitle("")
-                                     : new androidx.core.app.NotificationCompat.BigTextStyle().bigText(line))   // opened out, the whole line shows: nothing cut with ...
+                                     : new androidx.core.app.NotificationCompat.BigTextStyle().bigText(line).setBigContentTitle(title))   // opened out, the whole line shows: nothing cut with ...
             .setContentIntent(pi).setAutoCancel(true);
         try { androidx.core.app.NotificationManagerCompat.from(c).notify(("wish" + id).hashCode(), b.build()); } catch (SecurityException e) { return false; }
         return true;
