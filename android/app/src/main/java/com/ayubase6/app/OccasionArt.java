@@ -330,7 +330,7 @@ final class OccasionArt {
                 long at = OccasionRules.wishAt(o.optString("occasionDay", ""), ZoneId.systemDefault());
                 if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
                 Intent in = new Intent(c, WishReceiver.class).setAction(WISH_ACTION)
-                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("occasionDayNotificationMessage", "")).putExtra("wish", o.optString("occasionDayNotificationWish", "")).putExtra("at", at);
+                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("occasionDayNotificationMessage", "")).putExtra("wish", o.optString("occasionDayNotificationWish", "")).putExtra("emojis", o.optJSONArray("occasionDayEmojis") == null ? "" : o.optJSONArray("occasionDayEmojis").toString()).putExtra("at", at);
                 PendingIntent pi = PendingIntent.getBroadcast(c, ("wish" + id).hashCode(), in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, Math.max(at, now + 5000L), pi);
             }
@@ -366,9 +366,19 @@ final class OccasionArt {
         return true;
     }
 
+    /** The greeting with one emoji from the festival's `occasionDayEmojis` (picked at random) at its end; unchanged when the list is missing or empty. */
+    private static String withEmoji(String greeting, String emojisJson) {
+        try {
+            JSONArray a = new JSONArray(emojisJson == null || emojisJson.isEmpty() ? "[]" : emojisJson);
+            java.util.List<String> l = new java.util.ArrayList<>();
+            for (int i = 0; i < a.length(); i++) { String e = a.optString(i, "").trim(); if (!e.isEmpty()) l.add(e); }
+            return l.isEmpty() ? greeting : greeting + " " + l.get(new java.util.Random().nextInt(l.size()));
+        } catch (Exception e) { return greeting; }
+    }
+
     /** Admin > Preview: the wish as the phone really shows it, now. Not counted as shown and not kept in the Alerts tab. */
-    static boolean previewWish(Context c, String msg, String line) {
-        try { return msg != null && !msg.trim().isEmpty() && postWish(c, "preview", msg.trim(), line == null ? "" : line.trim()); } catch (Throwable t) { return false; }
+    static boolean previewWish(Context c, String msg, String line, String emojis) {
+        try { return msg != null && !msg.trim().isEmpty() && postWish(c, "preview", withEmoji(msg.trim(), emojis), line == null ? "" : line.trim()); } catch (Throwable t) { return false; }
     }
 
     /** The alarm went off: show the wish once. */
@@ -381,7 +391,7 @@ final class OccasionArt {
             JSONArray w; try { w = new JSONArray(sp.getString("wished", "[]")); } catch (Exception e) { w = new JSONArray(); }
             for (int i = 0; i < w.length(); i++) if (id.equals(w.optString(i))) return;   // already shown
             String wish = msg.trim(), more = line == null ? "" : line.trim();
-            if (!postWish(c, id, wish, more)) return;
+            if (!postWish(c, id, withEmoji(wish, in.getStringExtra("emojis")), more)) return;
             MessageCheck.addPending(c, "wish-" + id, more.isEmpty() ? wish : wish + ". " + more);   // kept in the Alerts tab as well
             w.put(id); while (w.length() > 40) w.remove(0);
             sp.edit().putString("wished", w.toString()).apply();

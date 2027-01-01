@@ -297,7 +297,7 @@ public class AyuRemindersPlugin extends Plugin {
     /** Admin > Preview > Notification: post the festival wish now, exactly as the real one looks. */
     @PluginMethod
     public void occasionPreviewWish(PluginCall call) {
-        boolean ok = OccasionArt.previewWish(getContext(), call.getString("msg", ""), call.getString("wish", ""));
+        boolean ok = OccasionArt.previewWish(getContext(), call.getString("msg", ""), call.getString("wish", ""), call.getString("emojis", ""));
         JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r);
     }
     @PluginMethod

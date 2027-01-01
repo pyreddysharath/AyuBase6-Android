@@ -32,7 +32,7 @@
     else setTimeout(w, 300);
   })();
   // Admin > Preview: the festival wish as a real notification now ({ ok:false } = notifications are off)
-  window.ayuOccWish = function(msg, wish){ return P.occasionPreviewWish ? P.occasionPreviewWish({ msg:String(msg||''), wish:String(wish||'') }) : Promise.resolve({ ok:false, error:'unavailable' }); };
+  window.ayuOccWish = function(msg, wish, emojis){ return P.occasionPreviewWish ? P.occasionPreviewWish({ msg:String(msg||''), wish:String(wish||''), emojis:JSON.stringify(Array.isArray(emojis)?emojis:[]) }) : Promise.resolve({ ok:false, error:'unavailable' }); };
   // Real Google sign-in and the plan record (Firebase): the page uses it when the build has Firebase (available is true)
   window.ayuAuth = {
     state: function(){ return P.authState ? P.authState() : Promise.resolve({ available:false }); },
