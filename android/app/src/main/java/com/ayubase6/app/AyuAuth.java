@@ -603,8 +603,10 @@ final class AyuAuth {
             final Task<QuerySnapshot> x = db.collection("trials").orderBy("extendedTo").limit(1000).get(Source.SERVER);   // the few extended trials: their new end date decides
             final Task<com.google.firebase.firestore.AggregateQuerySnapshot> dl = db.collection("trialsKept").count().get(AggregateSource.SERVER);   // Deleted = the kept records (one per email that deleted its account)
             final Task<QuerySnapshot> sx = db.collection("subs").whereGreaterThan("expiry", new Timestamp(new java.util.Date(now))).whereLessThanOrEqualTo("expiry", new Timestamp(new java.util.Date(now + 7 * DAY_MS))).limit(1000).get(Source.SERVER);
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> ad = db.collection("grants").whereEqualTo("admin", true).count().get(AggregateSource.SERVER);   // Admin = grants rows with admin: true
+            final Task<com.google.firebase.firestore.AggregateQuerySnapshot> bl = db.collection("trials").whereEqualTo("blocked", true).count().get(AggregateSource.SERVER);   // Deactivated = trials an admin blocked
             final long nowF = now;
-            Tasks.whenAllComplete(a, b, d, e, x, sx, dl).addOnCompleteListener(t -> {
+            Tasks.whenAllComplete(a, b, d, e, x, sx, dl, ad, bl).addOnCompleteListener(t -> {
                 try {
                     if (!a.isSuccessful() || !b.isSuccessful() || !d.isSuccessful()) { cb.done(null, grantErr(a.getException() != null ? a.getException() : b.getException())); return; }
                     long running = b.getResult().getCount(), ending = d.getResult().getCount();
@@ -630,6 +632,8 @@ final class AyuAuth {
                     if (sx.isSuccessful() && sx.getResult() != null) for (DocumentSnapshot g : sx.getResult().getDocuments()) if ("active".equals(g.getString("status"))) sEnding++;
                     o.put("subsEnding", sEnding);
                     if (dl.isSuccessful()) o.put("deleted", dl.getResult().getCount());
+                    if (ad.isSuccessful()) o.put("admins", ad.getResult().getCount());
+                    if (bl.isSuccessful()) o.put("blocked", bl.getResult().getCount());
                     o.put("at", System.currentTimeMillis());
                     cb.done(o, null);
                 } catch (Exception ex) { cb.done(null, "offline"); }
