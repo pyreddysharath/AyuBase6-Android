@@ -330,33 +330,11 @@ final class OccasionArt {
                 long at = OccasionRules.wishAt(o.optString("occasionDay", ""), ZoneId.systemDefault());
                 if (at < 0 || !OccasionRules.folderOk(f) || !OccasionRules.wishStillOk(at, now) || done.contains(id)) continue;
                 Intent in = new Intent(c, WishReceiver.class).setAction(WISH_ACTION)
-                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("occasionDayNotificationMessage", "")).putExtra("at", at)
-                    .putExtra("emo", emojiList(o.optJSONArray("occasionDayEmojis")));
+                    .putExtra("id", id).putExtra("folder", f).putExtra("msg", o.optString("occasionDayNotificationMessage", "")).putExtra("at", at);
                 PendingIntent pi = PendingIntent.getBroadcast(c, ("wish" + id).hashCode(), in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, Math.max(at, now + 5000L), pi);
             }
         } catch (Throwable ignored) { }
-    }
-
-    /** The festival's `occasionDayEmojis` as one string (separated by a line break), at most 12, each at most 8 characters. */
-    private static String emojiList(JSONArray a) {
-        if (a == null) return "";
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0, n = 0; i < a.length() && n < 12; i++) {
-            String e = a.optString(i, "").trim();
-            if (e.isEmpty() || e.length() > 8) continue;
-            if (n++ > 0) sb.append('\n');
-            sb.append(e);
-        }
-        return sb.toString();
-    }
-
-    /** The wish text: the message, then two different emojis picked at random from the festival's list, at the end of its last line. */
-    private static String withEmojis(String msg, String emo) {
-        if (emo == null || emo.trim().isEmpty()) return msg;
-        String[] e = emo.split("\n");
-        int a = RND.nextInt(e.length), b = e.length > 1 ? (a + 1 + RND.nextInt(e.length - 1)) % e.length : a;
-        return a == b ? msg + " " + e[a] : msg + " " + e[a] + e[b];
     }
 
     /** The alarm went off: show the wish once. */
@@ -381,7 +359,7 @@ final class OccasionArt {
             Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(ReminderScheduler.EXTRA_KEY, "ann").putExtra(ReminderScheduler.EXTRA_SECTION, "announcements");
             PendingIntent pi = PendingIntent.getActivity(c, ("wishtap" + id).hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            String wish = withEmojis(msg.trim(), in.getStringExtra("emo"));   // one wish text for the notification and the Alerts tab (no picture: the festival emojis close the line)
+            String wish = msg.trim();   // the message alone, for the notification and the Alerts tab: no picture, no emojis
             androidx.core.app.NotificationCompat.Builder b = ReminderScheduler.keepSmall(new androidx.core.app.NotificationCompat.Builder(c, WISH_CH))
                 .setSmallIcon(R.drawable.ic_stat_lotus)
                 .setContentTitle(wish).setColor(NotificationArt.BANNER)
