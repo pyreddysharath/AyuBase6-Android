@@ -135,8 +135,11 @@ final class ReminderRules {
         List<Due> out = new ArrayList<>();
         if (rules == null) return out;
         int m = local.min;
+        // Mute all (Breaks): "muteUntil" (ms; -1 = until turned off) silences every break: the built-in ones, Eye Exercise and your own
+        long mu = rules.optLong("muteUntil", 0);
+        boolean muted = mu < 0 || (mu > 0 && epochMin * 60000L < mu);
 
-        JSONArray reminders = rules.optJSONArray("reminders");
+        JSONArray reminders = muted ? null : rules.optJSONArray("reminders");
         if (reminders != null) for (int i = 0; i < reminders.length(); i++) {
             JSONObject r = reminders.optJSONObject(i);
             if (r == null || !KEY.matcher(r.optString("key")).matches()) continue;
@@ -144,7 +147,7 @@ final class ReminderRules {
             if (inReminderSlot(r, m, epochMin, rules.optJSONArray("quiet"))) out.add(new Due(r.optString("key"), str(r.opt("title"), 80), str(r.opt("body"), 200), "alerts").vib(r));
         }
 
-        JSONObject ex = rules.optJSONObject("exercise");
+        JSONObject ex = muted ? null : rules.optJSONObject("exercise");
         if (ex != null && hasInt(ex.optJSONArray("weekdays"), local.dow) && hasInt(ex.optJSONArray("times"), m) && !inQuiet(rules.optJSONArray("quiet"), m)) {
             out.add(new Due("eyeex", str(ex.opt("title"), 80), str(ex.opt("body"), 200), "alerts").vib(ex));
         }
@@ -211,6 +214,7 @@ final class ReminderRules {
             JSONObject c = custom.optJSONObject(i);
             if (c == null || c.optString("name").isEmpty()) continue;
             if (!dayAllowed(c, local.dow)) continue;
+            if (muted && c.optString("id").startsWith("cb-")) continue;   // your own fixed-time breaks (Personal Reminders and Medicine are not breaks)
             if (c.optInt("q", 0) == 1 && inQuiet(rules.optJSONArray("quiet"), m)) continue;   // your own fixed-time breaks are silent in Quiet time too
             String until = c.optString("until", "");   // Medicine: the last day (yyyy-MM-dd); nothing after it
             if (until.length() == 10 && local.day.compareTo(until) > 0) continue;
